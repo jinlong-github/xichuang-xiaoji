@@ -136,18 +136,37 @@ export function resolveImagePath(notePath, reference) {
   return parts.join("/");
 }
 
+function barePhotoEnd(text, start) {
+  let depth = 0;
+  let end = start;
+  for (; end < text.length && !/\s/.test(text[end]); end++) {
+    const char = text[end];
+    if (char === "\\" && /[()]/.test(text[end + 1])) end++;
+    else if (char === "(") depth++;
+    else if (char === ")") {
+      if (!depth) break;
+      depth--;
+    }
+  }
+  return depth === 0 ? end : start;
+}
+
 export function pictureParts(text) {
   const parts = [];
-  const image = /!\[([^\]\n]*)\]\(\s*(?:<([^>\n]+)>|([^()\s]+))/g;
-  const tail = /^\s*(?:(?:"[^"\n]*"|'[^'\n]*')\s*)?\)/;
-  for (const match of text.matchAll(image)) {
-    const end = match.index + match[0].length;
-    const rest = tail.exec(text.slice(end));
-    if (!rest) continue;
+  const image = /!\[([^\]\n]*)\]\(\s*(?:<([^>\n]+)>|(?=[^\s<)]))/g;
+  const tail = /\s*(?:(?:"[^"\n]*"|'[^'\n]*')\s*)?\)/y;
+  let match;
+  while ((match = image.exec(text))) {
+    const start = image.lastIndex;
+    const end = match[2] ? start : barePhotoEnd(text, start);
+    const path = match[2] ?? text.slice(start, end);
+    tail.lastIndex = end;
+    if (!path || !tail.test(text)) continue;
     parts.push({
-      start: match.index, end: end + rest[0].length,
-      alt: match[1], ref: match[2] ?? match[3]
+      start: match.index, end: tail.lastIndex, alt: match[1],
+      ref: path.replace(/\\([()])/g, "$1")
     });
+    image.lastIndex = tail.lastIndex;
   }
   return parts;
 }

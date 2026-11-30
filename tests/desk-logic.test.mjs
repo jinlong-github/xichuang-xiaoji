@@ -1,0 +1,149 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { bindDraftEditor } from "../demo/journal-editor.js";
+
+function desk(t, persist = async () => {}) {
+  const elements = {};
+  for (const key of ["title", "date", "place", "mine", "yours", "photo", "tags"]) {
+    elements[key] = { value: "", focus() {} };
+  }
+  const controls = new Map();
+  const form = {
+    elements,
+    querySelector(key) {
+      if (!controls.has(key)) controls.set(key, {});
+      return controls.get(key);
+    },
+    reset() {
+      for (const field of Object.values(elements)) field.value = "";
+    }
+  };
+  Object.defineProperty(elements, "namedItem", { value: key => elements[key] });
+  t.mock.method(globalThis, "FormData", function (f) {
+    return { get: key => f.elements[key].value };
+  });
+  const panel = { hidden: true }, commits = [], messages = [];
+  const editor = bindDraftEditor(form, panel, {
+    persist,
+    committed: (note, select) => commits.push({ note, select }),
+    notify: text => messages.push(text)
+  });
+  return {
+    editor, panel, elements, commits, messages,
+    input(key, value) { elements[key].value = value; form.oninput(); },
+    submit() { return form.onsubmit({ preventDefault() {} }); }
+  };
+}
+
+function existing(revision, title) {
+  return { id: "draft:1", revision, fields: { title, mine: "今天" }, date: "2026-12-01",
+    tags: [], assets: [] };
+}
+
+function confirmWith(t, confirm) {
+  const oldWindow = globalThis.window;
+  globalThis.window = { confirm };
+  t.after(() => { if (oldWindow) globalThis.window = oldWindow; else delete globalThis.window; });
+}
+
+test("typing during save keeps the current text and advances the next edit's revision", async t => {
+  let release;
+  const writes = [];
+  const d = desk(t, (note, revision) => {
+    writes.push({ note, revision });
+    if (writes.length === 1) return new Promise(resolve => { release = resolve; });
+  });
+  d.editor.open();
+  d.input("title", "散步");
+  d.input("mine", "第一段");
+  const first = d.submit();
+  await d.submit();
+  d.input("mine", "第一段和后来想起的一句");
+  release();
+  await first;
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].note.fields.mine, "第一段");
+  assert.equal(d.panel.hidden, false);
+  assert.equal(d.elements.mine.value, "第一段和后来想起的一句");
+  await d.submit();
+  assert.equal(writes[1].note.id, writes[0].note.id);
+  assert.equal(writes[1].revision, writes[0].note.revision);
+  assert.equal(writes[1].note.fields.mine, "第一段和后来想起的一句");
+  assert.equal(d.panel.hidden, true);
+});
+
+test("reopening a newer revision asks before replacing edits, then saves the new base", async t => {
+  const writes = [];
+  const d = desk(t, (note, revision) => writes.push(revision));
+  const first = existing("v1", "原版"), newer = existing("v2", "已在别处修改");
+  d.editor.open(first);
+  d.input("title", "我的修改");
+  let discard = false;
+  confirmWith(t, () => discard);
+  d.editor.open(newer);
+  assert.equal(d.elements.title.value, "我的修改");
+  discard = true;
+  d.editor.open(newer);
+  assert.equal(d.elements.title.value, "已在别处修改");
+  await d.submit();
+  assert.deepEqual(writes, ["v2"]);
+});
+
+test("failed saves keep the editor and allow retry", async t => {
+  let attempts = 0;
+  const d = desk(t, () => { if (++attempts === 1) throw new Error("存储已满"); });
+  d.editor.open(existing("v1", "小满"));
+  d.input("mine", "河边的灯");
+  await d.submit();
+  assert.equal(d.commits.length, 0);
+  assert.match(d.messages.at(-1), /存储已满/);
+  assert.equal(d.elements.mine.value, "河边的灯");
+  assert.equal(d.panel.hidden, false);
+  await d.submit();
+  assert.equal(d.commits.length, 1);
+  assert.equal(d.panel.hidden, true);
+});
+
+test("a completed save respects a different editor opened while storage was busy", async t => {
+  let release;
+  const d = desk(t, () => new Promise(resolve => { release = resolve; }));
+  confirmWith(t, () => true);
+  d.editor.open(existing("v1", "第一篇"));
+  d.input("mine", "去河边");
+  const writing = d.submit();
+  d.editor.open({ ...existing("v2", "第二篇"), id: "draft:2" });
+  d.input("mine", "去公园");
+  release();
+  await writing;
+  assert.equal(d.commits[0].select, false);
+  assert.equal(d.panel.hidden, false);
+  assert.equal(d.elements.mine.value, "去公园");
+});
+
+test("deleting the saved original preserves unsaved edits and its photo as a new note", async t => {
+  const d = desk(t);
+  const old = existing("v1", "带照片的小记");
+  old.assets.push({ path: "photos/original.jpg", blob: new Blob(["示例照片"]) });
+  d.editor.open(old);
+  d.input("mine", "将这几句另存");
+  assert.equal(d.editor.removed(old), true);
+  await d.submit();
+  const saved = d.commits[0].note;
+  assert.notEqual(saved.id, old.id);
+  assert.equal(saved.fields.mine, "将这几句另存");
+  assert.equal(saved.assets[0], old.assets[0]);
+});
+
+test("a phone file picker can save a JPEG supplied with a generic MIME type", async t => {
+  const d = desk(t);
+  d.editor.open(existing("v1", "纸灯"));
+  const bytes = [255, 216, 24, 0, 255, 217];
+  d.input("photo", new File([Uint8Array.from(bytes)], "相片.JPG", {
+    type: "application/octet-stream"
+  }));
+  await d.submit();
+  const asset = d.commits[0].note.assets[0];
+  assert.equal(asset.path, "photos/original.jpg");
+  assert.equal(asset.blob.type, "image/jpeg");
+  assert.deepEqual([...new Uint8Array(await asset.blob.arrayBuffer())], bytes);
+});

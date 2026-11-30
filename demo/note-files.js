@@ -47,16 +47,24 @@ function loosePhotos(notes, entries, errors) {
   return photos;
 }
 
-function assetsFor(note, photos) {
-  const result = [];
-  for (const path of new Set(note.photos.map(photo => photo.path))) {
-    const file = photos.get(path);
-    if (!file) continue;
-    const type = rasterType(path);
-    if (file.type && file.type !== type && file.type !== "application/octet-stream") continue;
-    result.push({ path, blob: file.slice(0, file.size, type) });
+export function localPhotoBlob(file, path = file?.name) {
+  if (!file) return null;
+  const type = rasterType(path);
+  if (!type) return null;
+  if (file.type && file.type !== type && file.type !== "application/octet-stream") return null;
+  return file.type === type ? file : file.slice(0, file.size, type);
+}
+
+function attachPhotos(notes, photos) {
+  const assets = new Map();
+  for (const note of notes) {
+    note.assets = [];
+    for (const path of new Set(note.photos.map(photo => photo.path))) {
+      if (!assets.has(path)) assets.set(path, localPhotoBlob(photos.get(path), path));
+      const blob = assets.get(path);
+      if (blob) note.assets.push({ path, blob });
+    }
   }
-  return result;
 }
 
 export async function readFolder(files, loose = false) {
@@ -75,7 +83,7 @@ export async function readFolder(files, loose = false) {
     }
   }
   const photos = loose ? loosePhotos(notes, entries, errors) : entries;
-  for (const note of notes) note.assets = assetsFor(note, photos);
+  attachPhotos(notes, photos);
   return { notes, errors };
 }
 

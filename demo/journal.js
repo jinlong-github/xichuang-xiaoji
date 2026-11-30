@@ -1,116 +1,48 @@
-import { createMarkdown, findNotes, parseNote, rasterType } from "./markdown.js";
+import { findNotes } from "./markdown.js";
 import { download, draftAction, readFolder } from "./note-files.js";
 import { archiveNotes } from "./note-archive.js";
 import { action, drawBody, element, makeDesk, makeForm } from "./journal-view.js";
-
-function localDay() {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-    .map(n => String(n).padStart(2, "0")).join("-");
-}
+import { bindDraftEditor, localDay, sourceDownload } from "./journal-editor.js";
 
 function message(state, text) {
   state.ui.status.textContent = text;
 }
 
-function sourceDownload(note) {
-  const file = note.path.split("/").pop();
-  download(new Blob([note.source], { type: "text/markdown;charset=utf-8" }), file);
-}
-
-function localId() {
-  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
-  const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
-}
-
-function readDraft(form, previous) {
-  const input = new FormData(form);
-  const text = key => String(input.get(key) || "").trim();
-  const fields = Object.fromEntries(["title", "date", "place", "mine", "yours"].map(key =>
-    [key, text(key)]));
-  const tags = text("tags").split(/[,，]/).map(tag => tag.trim()).filter(Boolean);
-  if (!fields.mine && !fields.yours) throw new Error("请至少写下一段回忆");
-  const paragraphs = ["# " + fields.title];
-  if (fields.mine) paragraphs.push("## 我记得", fields.mine);
-  if (fields.yours) paragraphs.push("## 你记得", fields.yours);
-  let assets = previous?.assets || [];
-  const photo = input.get("photo");
-  if (photo?.name) {
-    const kind = rasterType(photo.name);
-    if (!kind || (photo.type && photo.type !== kind)) throw new Error("请选择支持的照片格式");
-    const ext = photo.name.split(".").pop().toLowerCase();
-    const path = "photos/original." + ext;
-    assets = [{ path, blob: photo.slice(0, photo.size, kind) }];
-  }
-  if (assets.length) paragraphs.push("![小记配图](" + assets[0].path + ")");
-  const source = createMarkdown({ ...fields, tags, body: paragraphs.join("\n\n") });
-  const id = previous?.id ?? "draft:" + localId();
-  const path = fields.date + "-" + id.slice(6) + ".md";
-  return { ...parseNote(path, source), id, path, fields, assets, revision: localId() };
-}
-
-function showEditor(state, note) {
-  const { editor } = state.ui;
-  if (state.editing !== (note?.id || null)) {
-    if (state.dirty && !window.confirm("放弃表单中尚未保存的修改？")) return;
-    state.form.reset();
-    for (const [key, value] of Object.entries(note?.fields || {})) {
-      state.form.elements.namedItem(key).value = value;
-    }
-    state.form.elements.date.value = note?.date || localDay();
-    state.form.elements.tags.value = note?.tags.join("，") || "";
-    state.editing = note?.id || null;
-    state.previous = note;
-    state.dirty = false;
-  }
-  editor.hidden = false;
-  const title = state.form.querySelector("h2");
-  title.textContent = note ? "编辑小记" : "写一篇小记";
-  state.form.querySelector("[data-photo]").textContent = note?.assets.length ?
-    "已保存一张配图。未选择新文件时沿用原图。" : "";
-  state.form.elements.title.focus();
-}
-
-async function reloadDrafts(state) {
-  state.drafts = await draftAction("getAll");
-  redraw(state);
-}
-
-async function save(state, event) {
-  event.preventDefault();
-  const button = state.form.querySelector("[type=submit]");
-  button.disabled = true;
+async function reloadDrafts(state, reportError = true) {
+  const version = ++state.readVersion;
+  const before = state.drafts;
   try {
-    const note = readDraft(state.form, state.previous);
-    await draftAction("put", note, state.previous?.revision);
-    state.selected = note.id;
-    state.ui.search.value = "";
-    state.dirty = false;
-    state.editing = undefined;
-    state.previous = undefined;
-    state.ui.editor.hidden = true;
-    await reloadDrafts(state);
-    message(state, "已保存到当前浏览器。可导出 Markdown 和配图留作备份。");
+    const notes = await draftAction("getAll");
+    if (version !== state.readVersion) return;
+    // A write finished while this snapshot was being read. Fetch its committed version.
+    if (before !== state.drafts) return reloadDrafts(state, reportError);
+    state.drafts = notes;
+    redraw(state);
+  } catch {
+    if (reportError && version === state.readVersion) {
+      message(state, "无法读取浏览器存储。可以打开资料目录，或将表单下载为 Markdown。");
+    }
+  }
+}
+
+async function changeDraft(state, action, value, revision) {
+  try {
+    return await draftAction(action, value, revision);
   } catch (error) {
-    message(state, "保存未完成，表单仍保留。" + error.message);
-  } finally {
-    button.disabled = false;
+    // Refresh the list after a conflicting write; the editor keeps its unsaved text.
+    reloadDrafts(state, false);
+    throw error;
   }
 }
 
 async function removeNote(state, note) {
   if (!window.confirm("从这个浏览器删除《" + note.title + "》及其配图？")) return;
   try {
-    await draftAction("delete", note.id, note.revision);
-    if (state.editing === note.id) {
-      state.ui.editor.hidden = true;
-      state.dirty = false;
-      state.editing = undefined;
-      state.previous = undefined;
-    }
-    await reloadDrafts(state);
-    message(state, "已删除这篇本机小记。");
+    await changeDraft(state, "delete", note.id, note.revision);
+    state.drafts = state.drafts.filter(draft => draft.id !== note.id);
+    const kept = state.editor.removed(note);
+    redraw(state);
+    message(state, kept ? "已删除原小记。表单中的修改仍可另存为新小记。" : "已删除这篇本机小记。");
   } catch (error) {
     message(state, "删除未完成。" + error.message);
   }
@@ -153,7 +85,7 @@ function showNote(state, note) {
   const controls = element("div", undefined, "desk-actions");
   controls.append(action("下载 Markdown", () => sourceDownload(note)));
   if (note.id.startsWith("draft:")) {
-    controls.append(action("编辑", () => showEditor(state, note)));
+    controls.append(action("编辑", () => state.editor.open(note)));
     controls.append(action("删除", () => removeNote(state, note)));
   } else {
     controls.append(element("p", "目录原文可在本地编辑，改好后重新打开目录。", "desk-help"));
@@ -217,7 +149,7 @@ async function exportAll(state, button) {
 
 function bind(state, root) {
   const get = name => root.querySelector('[data-do="' + name + '"]');
-  get("write").onclick = () => showEditor(state, undefined);
+  get("write").onclick = () => state.editor.open();
   get("export").onclick = event => exportAll(state, event.currentTarget);
   for (const kind of ["folder", "files"]) {
     const input = root.querySelector('[data-file="' + kind + '"]');
@@ -226,32 +158,30 @@ function bind(state, root) {
     input.onchange = () => loadSelection(state, input);
   }
   state.ui.search.oninput = () => redraw(state);
-  state.form.onsubmit = event => save(state, event);
-  state.form.oninput = () => { state.dirty = true; };
-  state.form.querySelector("[data-cancel]").onclick = () => { state.ui.editor.hidden = true; };
-  state.form.querySelector("[data-backup]").onclick = () => {
-    try {
-      sourceDownload(readDraft(state.form, state.previous));
-      message(state, "已生成 Markdown 文件；单篇 Markdown 仅含配图的相对路径。");
-    } catch (error) {
-      message(state, error.message);
-    }
-  };
-  window.addEventListener("focus", () => reloadDrafts(state).catch(() => {
-    message(state, "无法读取浏览器存储，仍可读取资料目录。");
-  }));
 }
 
 export function mountJournal(root) {
   const ui = makeDesk(root);
   const state = {
-    ui, drafts: [], folder: [], looseFiles: [], urls: [], form: makeForm(), importVersion: 0,
-    selected: undefined, editing: undefined, dirty: false, previous: undefined
+    ui, drafts: [], folder: [], looseFiles: [], urls: [], importVersion: 0, readVersion: 0
   };
-  ui.editor.append(state.form);
+  const form = makeForm();
+  ui.editor.append(form);
+  state.editor = bindDraftEditor(form, ui.editor, {
+    persist: (note, revision) => changeDraft(state, "put", note, revision),
+    committed: (note, select) => {
+      state.drafts = [...state.drafts.filter(draft => draft.id !== note.id), note];
+      if (select) {
+        state.selected = note.id;
+        ui.search.value = "";
+      }
+      redraw(state);
+    },
+    notify: text => message(state, text)
+  });
   bind(state, root);
   redraw(state);
-  reloadDrafts(state).catch(() => {
-    message(state, "此浏览器未开放本地存储。可以打开资料目录，或将表单下载为 Markdown。");
-  });
+  const refresh = () => reloadDrafts(state);
+  refresh();
+  return refresh;
 }

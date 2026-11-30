@@ -10,10 +10,11 @@ const crcTable = Array.from({ length: 256 }, (_, index) => {
 });
 
 async function checksum(blob) {
+  const chunkSize = 1024 * 1024;
   let crc = 0xffffffff;
-  const reader = blob.stream().getReader();
-  for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-    for (const byte of chunk.value) crc = (crc >>> 8) ^ crcTable[(crc ^ byte) & 255];
+  for (let start = 0; start < blob.size; start += chunkSize) {
+    const bytes = new Uint8Array(await blob.slice(start, start + chunkSize).arrayBuffer());
+    for (let i = 0; i < bytes.length; i++) crc = (crc >>> 8) ^ crcTable[(crc ^ bytes[i]) & 255];
   }
   return (crc ^ 0xffffffff) >>> 0;
 }
@@ -44,17 +45,29 @@ function filesFor(notes) {
   return files;
 }
 
+function planArchive(files) {
+  if (files.size > 65535) throw new Error("文件数量超过 ZIP 的上限");
+  const encoder = new TextEncoder();
+  const entries = [];
+  let bodySize = 0;
+  let centralSize = 0;
+  for (const [path, blob] of files) {
+    const name = encoder.encode(path);
+    entries.push({ name, blob, offset: bodySize });
+    bodySize += 30 + name.length + blob.size;
+    centralSize += 46 + name.length;
+    if (name.length > 65535 || bodySize + centralSize >= 0xffffffff) {
+      throw new Error("资料超过 ZIP 的上限");
+    }
+  }
+  return { entries, bodySize, centralSize };
+}
+
 export async function archiveNotes(notes) {
-  const files = filesFor(notes);
+  const { entries, bodySize, centralSize } = planArchive(filesFor(notes));
   const body = [];
   const directory = [];
-  let offset = 0;
-  let centralSize = 0;
-  if (files.size > 65535) throw new Error("文件数量超过 ZIP 的上限");
-  for (const [path, blob] of files) {
-    const name = new TextEncoder().encode(path);
-    const next = offset + 30 + name.length + blob.size;
-    if (name.length > 65535 || next >= 0xffffffff) throw new Error("资料超过 ZIP 的上限");
+  for (const { name, blob, offset } of entries) {
     const crc = await checksum(blob);
     const local = header(30, 0x04034b50,
       [[4, 20], [6, 0x800], [12, 33], [26, name.length]],
@@ -64,11 +77,8 @@ export async function archiveNotes(notes) {
       [[16, crc], [20, blob.size], [24, blob.size], [42, offset]]);
     body.push(local, name, blob);
     directory.push(central, name);
-    offset = next;
-    centralSize += 46 + name.length;
   }
-  if (offset + centralSize >= 0xffffffff) throw new Error("资料超过 ZIP 的上限");
   const end = header(22, 0x06054b50,
-    [[8, files.size], [10, files.size]], [[12, centralSize], [16, offset]]);
+    [[8, entries.length], [10, entries.length]], [[12, centralSize], [16, bodySize]]);
   return new Blob([...body, ...directory, end], { type: "application/zip" });
 }

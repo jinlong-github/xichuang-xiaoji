@@ -10,6 +10,8 @@ const links = [...document.querySelectorAll("nav [data-view]")];
 const aliases = {timeline: "home", journal: "desk", birthday: "day", games: "game"};
 const search = document.querySelector("#search");
 const game = document.querySelector("#game");
+const deskPage = document.querySelector('[data-page="desk"]');
+let refreshDesk;
 const gameContext = {
   notes,
   photoURL: path => path,
@@ -21,6 +23,10 @@ function showView(moveFocus = false) {
   if (hash === "main") return;
   const name = Object.hasOwn(aliases, hash) ? aliases[hash] : hash;
   const active = pages.find(page => page.dataset.page === name) || pages[0];
+  if (active === deskPage && (deskPage.hidden || !refreshDesk)) {
+    if (refreshDesk) refreshDesk();
+    else refreshDesk = mountJournal(deskPage.querySelector("#journal"));
+  }
   pages.forEach(page => { page.hidden = page !== active; });
   links.forEach(link => {
     if (link.dataset.view === active.dataset.page) link.setAttribute("aria-current", "page");
@@ -39,12 +45,14 @@ function updateTimeline() {
   renderTimeline(findNotes(notes, search.value), search.value.trim());
 }
 
-mountJournal(document.querySelector("#journal"));
 mountRoom(document.querySelector("#room-demo"));
 const featured = document.querySelector('[data-action="featured"]');
 featured.addEventListener("click", () => openNote(notes[0]));
 search.addEventListener("input", updateTimeline);
 window.addEventListener("hashchange", () => showView(true));
+window.addEventListener("focus", () => {
+  if (!deskPage.hidden) refreshDesk?.();
+});
 renderAlbum(findNotes(notes));
 updateTimeline();
 showView();

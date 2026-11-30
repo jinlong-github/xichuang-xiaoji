@@ -126,6 +126,12 @@ async function checkNotebook(doc, page) {
   checkTextFields(form);
   checkWidth(doc, form, "写小记");
   await resizeEditor(doc, form);
+  doc.querySelector('nav a[data-view="home"]').click();
+  await until(() => page.hidden, "切离书桌失败");
+  doc.querySelector('nav a[data-view="desk"]').click();
+  await until(() => !page.hidden, "返回书桌失败");
+  expect(form === page.querySelector(".desk-form") && form.elements.title.value === longWord,
+    "切换栏目后未保留正在填写的小记");
   form.querySelector("[data-cancel]").click();
   const w = doc.defaultView;
   const dt = new w.DataTransfer();
@@ -187,6 +193,7 @@ async function verifySize(size) {
   const frame = openFrame(size);
   await until(() => frame.contentDocument?.querySelector("#timeline li"), "Demo 加载超时");
   const doc = frame.contentDocument;
+  expect(!doc.querySelector("#journal form"), "浏览首页时提前初始化了本地书桌");
   await doc.fonts.ready;
   expect(frame.contentWindow.innerWidth === size[0], "测试视口宽度异常");
   expect(frame.contentWindow.innerHeight === size[1], "测试视口高度异常");
