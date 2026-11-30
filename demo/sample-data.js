@@ -1,3 +1,4 @@
+import { memoryHeadings } from "./participants.js";
 // 《一把伞的两边》沿用仓库 examples/first-memory.md 中双方的原文。
 const stories = [
   {
@@ -50,7 +51,7 @@ const stories = [
   }
 ];
 
-export const voiceHeadings = ["我记得", "你记得", "留给以后的我们"];
+export const voiceHeadings = [...memoryHeadings, "留给以后的我们"];
 export const notes = stories.map(story => ({
   ...story,
   body: story.voices.join("\n"),

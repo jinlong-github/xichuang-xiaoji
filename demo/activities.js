@@ -2,7 +2,7 @@ import { setSamplePhoto } from "./sample-photo.js";
 
 const calendar = globalThis.Occasions;
 const storageKey = "xichuang-xiaoji.anniversary.v1";
-const sample = {name: "小满的生日", month: 4, day: 18};
+const sample = {name: "生日示例", month: 4, day: 18};
 let localDay = null;
 let dayLoaded = false;
 let dayTimer;

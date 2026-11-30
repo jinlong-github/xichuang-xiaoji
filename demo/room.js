@@ -1,4 +1,4 @@
-const roles = ["阿禾", "小满"];
+import { participants } from "./participants.js";
 
 export function newConsent() {
   return { share: [false, false], ai: [false, false] };
@@ -27,11 +27,11 @@ function namedCheckbox(text) {
 }
 
 function consentSummary(votes) {
-  return roles.map((name, index) => name + (votes[index] ? "已同意" : "未同意")).join("，");
+  return participants.map((name, index) => name + (votes[index] ? " 已同意" : " 未同意")).join("，");
 }
 
 const template = `
-  <p class="room-intro">用两位虚构人物试一遍共享与撤回。设置只在当前页面生效。</p>
+  <p class="room-intro">可以切换身份，体验这篇示例小记的共享与撤回。设置只在当前页面生效。</p>
   <div class="room-layout">
     <section class="panel room-controls" aria-label="示例小记的授权">
       <h2>一张留给春天的便签</h2>
@@ -52,7 +52,7 @@ export function mountRoom(root) {
   root.innerHTML = template;
   const model = newConsent();
   const select = root.querySelector("#room-role");
-  roles.forEach((name, i) => select.add(new Option(name, String(i))));
+  participants.forEach((name, i) => select.add(new Option(name, String(i))));
   const share = namedCheckbox("我同意将这篇小记共享给两人");
   const ai = namedCheckbox("我另外同意这篇小记用于 AI 检索");
   root.querySelector("#room-share").append(share);

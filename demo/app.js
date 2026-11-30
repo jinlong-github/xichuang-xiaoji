@@ -1,3 +1,4 @@
+import { participants } from "./participants.js";
 import { renderDay, renderGame } from "./activities.js";
 import { mountJournal } from "./journal.js";
 import { findNotes } from "./markdown.js";
@@ -45,6 +46,7 @@ function updateTimeline() {
   renderTimeline(findNotes(notes, search.value), search.value.trim());
 }
 
+document.querySelector("#cover-owners").textContent = participants.join(" 和 ");
 mountRoom(document.querySelector("#room-demo"));
 const featured = document.querySelector('[data-action="featured"]');
 featured.addEventListener("click", () => openNote(notes[0]));

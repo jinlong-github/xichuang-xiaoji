@@ -46,6 +46,18 @@ function confirmWith(t, confirm) {
   t.after(() => { if (oldWindow) globalThis.window = oldWindow; else delete globalThis.window; });
 }
 
+test("written Markdown credits each paragraph to the correct person", async t => {
+  const d = desk(t);
+  d.editor.open();
+  d.input("title", "车站");
+  d.input("mine", "我收着车票。");
+  d.input("yours", "我记得钟声。");
+  await d.submit();
+  const { source } = d.commits[0].note;
+  assert.ok(source.includes("## longlong 的回忆\n\n我收着车票。"));
+  assert.ok(source.includes("## jingjing 的回忆\n\n我记得钟声。"));
+});
+
 test("typing during save keeps the current text and advances the next edit's revision", async t => {
   let release;
   const writes = [];

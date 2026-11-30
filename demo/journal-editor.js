@@ -1,3 +1,4 @@
+import { memoryHeadings } from "./participants.js";
 import { createMarkdown, parseNote } from "./markdown.js";
 import { download, localPhotoBlob } from "./note-files.js";
 
@@ -26,8 +27,8 @@ function readDraft(form, previous) {
   const tags = text("tags").split(/[,，]/).map(tag => tag.trim()).filter(Boolean);
   if (!fields.mine && !fields.yours) throw new Error("请至少写下一段回忆");
   const paragraphs = ["# " + fields.title];
-  if (fields.mine) paragraphs.push("## 我记得", fields.mine);
-  if (fields.yours) paragraphs.push("## 你记得", fields.yours);
+  if (fields.mine) paragraphs.push("## " + memoryHeadings[0], fields.mine);
+  if (fields.yours) paragraphs.push("## " + memoryHeadings[1], fields.yours);
   let assets = previous?.assets || [];
   const photo = input.get("photo");
   if (photo?.name) {

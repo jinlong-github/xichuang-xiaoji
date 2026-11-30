@@ -25,8 +25,8 @@ test("existing example preserves both voices, metadata and original UTF-8 (BOM +
   assert.equal(note.date, "2026-04-18");
   assert.equal(note.place, "纸灯巷口");
   assert.deepEqual(note.tags, ["散步", "春雨"]);
-  assert.match(note.body, /## 我记得/);
-  assert.match(note.body, /## 你记得/);
+  assert.match(note.body, /## longlong 的回忆/);
+  assert.match(note.body, /## jingjing 的回忆/);
   assert.equal(note.source, source);
 });
 

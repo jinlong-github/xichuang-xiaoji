@@ -1,3 +1,4 @@
+import { memoryHeadings } from "./participants.js";
 import { pictureParts, resolveImagePath } from "./markdown.js";
 
 export function element(tag, text, style) {
@@ -56,8 +57,8 @@ export function makeForm() {
       <label>地点（选填）<input name="place" maxlength="180"></label>
       <label>标签（用逗号分隔）<input name="tags" maxlength="400"></label>
     </div>
-    <label>我记得<textarea name="mine" rows="3"></textarea></label>
-    <label>你记得<textarea name="yours" rows="3"></textarea></label>
+    <label>${memoryHeadings[0]}<textarea name="mine" rows="3"></textarea></label>
+    <label>${memoryHeadings[1]}<textarea name="yours" rows="3"></textarea></label>
     <label>配图（选填，可在编辑时替换）<input type="file" name="photo"
       accept=".jpg,.jpeg,.png,.gif,.webp,.avif"></label>
     <p class="desk-help">支持 JPEG、PNG、GIF、WebP、AVIF。HEIC 照片请先导出为 JPEG。</p>
