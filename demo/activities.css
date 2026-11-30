@@ -23,6 +23,8 @@
 
 .activity-calendar > * {
   margin: .3rem 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .activity-number {
@@ -46,7 +48,7 @@
 
 .activity-dates {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: .9rem;
 }
 
@@ -97,13 +99,25 @@
   align-items: center;
 }
 
-.activity-game-controls h3 {
-  overflow-wrap: anywhere;
+.activity-game-controls, .activity-form { min-width: 0; overflow-wrap: anywhere; }
+.activity-guess input, .activity-form input {
+  min-width: 0;
+  min-height: 2.75rem;
+  font-size: max(1rem, 16px);
 }
+.activity-layout .button, #game .button { min-height: 2.75rem; }
+.activity-guess, .activity-form .field { grid-template-columns: minmax(0, 1fr); }
 
 @media (max-width: 42rem) {
   .activity-layout,
   .activity-round {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
+}
+@media (max-width: 35rem) {
+  .activity-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+}
+@media (orientation: landscape) and (max-height: 32rem) and (min-width: 34rem) {
+  .activity-round { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .activity-photo { max-height: 60vh; }
 }

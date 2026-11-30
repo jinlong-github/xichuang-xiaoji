@@ -24,10 +24,12 @@ export function makeDesk(root) {
       <button type="button" data-do="write" class="desk-primary">写一篇小记</button>
       <button type="button" data-do="folder">打开资料目录</button>
       <input type="file" data-file="folder" webkitdirectory multiple hidden>
-      <button type="button" data-do="files">打开 Markdown 文件</button>
-      <input type="file" data-file="files" accept=".md,.markdown" multiple hidden>
+      <button type="button" data-do="files" aria-describedby="loose-hint">选择小记或配图</button>
+      <input type="file" data-file="files"
+        accept=".md,.markdown,.jpg,.jpeg,.png,.gif,.webp,.avif,text/markdown" multiple hidden>
       <button type="button" data-do="export">导出全部小记与配图</button>
     </div>
+    <p class="desk-help" id="loose-hint">无法选择目录时，可先选 Markdown，再补选配图。</p>
     <p class="desk-status" data-el="status" role="status"></p>
     <div data-el="editor" hidden></div>
     <div class="desk-split">
@@ -38,7 +40,7 @@ export function makeDesk(root) {
         <p class="desk-count" data-el="count" role="status"></p>
         <div data-el="list"></div>
       </section>
-      <article class="desk-detail" data-el="detail" aria-label="小记正文"></article>
+      <article class="desk-detail" data-el="detail" tabindex="-1" aria-label="小记正文"></article>
     </div>`;
   return Object.fromEntries(Array.from(root.querySelectorAll("[data-el]"), (node) =>
     [node.dataset.el, node]));
@@ -58,6 +60,7 @@ export function makeForm() {
     <label>你记得<textarea name="yours" rows="3"></textarea></label>
     <label>配图（选填，可在编辑时替换）<input type="file" name="photo"
       accept=".jpg,.jpeg,.png,.gif,.webp,.avif"></label>
+    <p class="desk-help">支持 JPEG、PNG、GIF、WebP、AVIF。HEIC 照片请先导出为 JPEG。</p>
     <p class="desk-help" data-photo></p>
     <div class="desk-actions">
       <button type="submit" class="desk-primary">保存到本机</button>

@@ -1,3 +1,5 @@
+import { setSamplePhoto } from "./sample-photo.js";
+
 const calendar = globalThis.Occasions;
 const storageKey = "xichuang-xiaoji.anniversary.v1";
 const sample = {name: "小满的生日", month: 4, day: 18};
@@ -139,7 +141,8 @@ export function renderDay(container) {
 function image(src, description, style) {
   const photo = node("img", undefined, style);
   photo.alt = description;
-  photo.src = src;
+  const sizes = style ? "(max-width: 42rem) 88vw, (max-width: 80rem) 43vw, 600px" : "9rem";
+  setSamplePhoto(photo, src, sizes);
   return photo;
 }
 
@@ -184,6 +187,7 @@ function guessForm(onReveal) {
   const form = node("form", undefined, "activity-guess stack");
   const answer = node("input");
   answer.required = true;
+  answer.enterKeyHint = "done";
   answer.maxLength = 80;
   answer.autocomplete = "off";
   const submit = node("button", "猜地点", "button");

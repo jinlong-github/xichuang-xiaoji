@@ -151,3 +151,38 @@ test("ZIP restores exact Markdown and photo bytes, deduplicating shared album fi
     assert.deepEqual(new Uint8Array(await note.assets[0].blob.arrayBuffer()), original);
   }
 });
+
+function loose(name, contents, type = "") {
+  return Object.assign(new Blob([contents], { type }), { name, webkitRelativePath: "" });
+}
+
+test("loose file import pairs one photo and restores its relative path in a ZIP", async () => {
+  const source = fixture + "\n![雨](<旅行/rainy day.jpg>)\n";
+  const pictures = loose("rainy day.jpg", "original JPEG bytes", "image/jpeg");
+  const note = loose("a.md", source);
+  const folderMode = await readFolder([note, pictures]);
+  assert.deepEqual(folderMode.notes[0].assets, []);
+  const { notes, errors } = await readFolder([note, pictures], true);
+  assert.deepEqual(errors, []);
+  assert.equal(notes[0].assets[0].path, "旅行/rainy day.jpg");
+  const zip = await archiveNotes(notes);
+  const restored = await readFolder(unzipStored(Buffer.from(await zip.arrayBuffer())));
+  assert.equal(restored.notes[0].source, source);
+  assert.equal(await restored.notes[0].assets[0].blob.text(), "original JPEG bytes");
+});
+
+test("loose import rejects ambiguous references and duplicate filenames", async () => {
+  const source = fixture + "\n![春雨](春/rain.jpg)\n![秋雨](秋/rain.jpg)";
+  const note = loose("entry.md", source);
+  const photo = loose("rain.jpg", "first", "image/jpeg");
+  const ambiguous = await readFolder([note, photo], true);
+  assert.deepEqual(ambiguous.notes[0].assets, []);
+  assert.match(ambiguous.errors[0], /不同路径/);
+  const uniqueRef = loose("one.md", fixture + "\n![春雨](春/rain.jpg)");
+  const duplicate = await readFolder([uniqueRef, photo, loose("rain.jpg", "other")], true);
+  assert.deepEqual(duplicate.notes[0].assets, []);
+  assert.match(duplicate.errors[0], /rain\.jpg.*同名/);
+  const conflict = await readFolder([note, loose("entry.md", fixture), uniqueRef], true);
+  assert.deepEqual(conflict.notes.map(item => item.path), ["one.md"]);
+  assert.match(conflict.errors[0], /entry\.md.*同名/);
+});

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <meta name="description" content="西窗小记，两个人一起写、一起翻的本地纪念册。">
   <title>西窗小记 · 两个人的纪念册</title>
@@ -38,7 +38,11 @@
         <button type="button" class="feature-open" data-action="featured"
           aria-labelledby="hero-title hero-read">
           <span class="feature-media">
-            <img id="hero-photo" src="assets/lanterns.jpg" alt="雨后石板巷边的两盏纸灯" fetchpriority="high">
+            <img id="hero-photo" src="assets/lanterns.jpg" alt="雨后石板巷边的两盏纸灯"
+              srcset="assets/lanterns-480.jpg 480w, assets/lanterns-900.jpg 900w,
+                assets/lanterns.jpg 1400w"
+              sizes="(max-width: 38rem) 92vw, (max-width: 86rem) 54vw, 46rem"
+              width="1400" height="933" fetchpriority="high">
           </span>
           <span class="feature-copy">
             <span class="feature-kicker">卷首 · 虚构手记</span>

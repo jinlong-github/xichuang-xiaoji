@@ -115,8 +115,17 @@ async function loadSelection(state, input) {
   const version = ++state.importVersion;
   message(state, "正在读取本地文件…");
   try {
-    const { notes, errors } = await readFolder(Array.from(input.files));
+    const loose = input.dataset.file === "files";
+    const picked = Array.from(input.files);
+    const onlyPictures = loose && picked.every(file => !/\.(md|markdown)$/i.test(file.name));
+    if (onlyPictures && !state.looseFiles.length) {
+      message(state, "请先选择 Markdown 小记，再补选配图。");
+      return;
+    }
+    const files = onlyPictures ? [...state.looseFiles, ...picked] : picked;
+    const { notes, errors } = await readFolder(files, loose);
     if (version !== state.importVersion) return;
+    state.looseFiles = loose ? files : [];
     state.folder = notes;
     state.ui.search.value = "";
     state.selected = findNotes(notes)[0]?.id;
@@ -143,6 +152,9 @@ function showNote(state, note) {
   } else {
     controls.append(element("p", "目录原文可在本地编辑，改好后重新打开目录。", "desk-help"));
   }
+  const back = action("返回小记目录", () => state.ui.list.querySelector('[aria-current="true"]').focus());
+  back.className = "desk-list-return";
+  controls.append(back);
   detail.append(controls);
 }
 
@@ -150,7 +162,12 @@ function listRow(state, note) {
   const row = action("", () => {
     state.selected = note.id;
     redraw(state);
-    state.ui.list.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+    if (window.matchMedia("(max-width: 42rem)").matches) {
+      state.ui.detail.focus({ preventScroll: true });
+      state.ui.detail.scrollIntoView({ block: "start" });
+    } else {
+      state.ui.list.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+    }
   });
   row.setAttribute("aria-current", String(state.selected === note.id));
   row.append(element("strong", note.title));
@@ -222,7 +239,7 @@ function bind(state, root) {
 export function mountJournal(root) {
   const ui = makeDesk(root);
   const state = {
-    ui, drafts: [], folder: [], urls: [], form: makeForm(), importVersion: 0,
+    ui, drafts: [], folder: [], looseFiles: [], urls: [], form: makeForm(), importVersion: 0,
     selected: undefined, editing: undefined, dirty: false, previous: undefined
   };
   ui.editor.append(state.form);

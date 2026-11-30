@@ -1,7 +1,14 @@
+import { setSamplePhoto } from "./sample-photo.js";
 import { voiceHeadings } from "./sample-data.js";
 
 const dialog = document.querySelector("#reader");
 const reader = document.querySelector("#reader-content");
+
+const readerSize = "(max-width: 46rem) 90vw, 41rem";
+const albumSize = [
+  "(max-width: 30rem) 91vw", "(max-width: 50rem) 45vw", "(max-width: 86rem) 30vw", "25rem"
+].join(", ");
+const entrySize = "(max-width: 36rem) 6rem, (max-width: 86rem) 16vw, 14rem";
 
 function node(tag, value, className) {
   const el = document.createElement(tag);
@@ -10,13 +17,13 @@ function node(tag, value, className) {
   return el;
 }
 
-function photo(note, isThumbnail = false) {
+function photo(note, size = readerSize) {
   const el = node("img");
-  el.src = note.photo;
   el.alt = note.alt;
   el.width = 1400;
   el.height = 933;
-  if (isThumbnail) el.loading = "lazy";
+  if (size !== readerSize) el.loading = "lazy";
+  setSamplePhoto(el, note.photo, size);
   return el;
 }
 
@@ -65,7 +72,7 @@ export function renderAlbum(notes) {
     const button = action("", () => openPhoto(note), "album-card");
     const text = node("span", "", "album-copy");
     text.append(node("span", note.place, "album-title"), node("span", note.date, "dateline"));
-    button.append(photo(note, true), text);
+    button.append(photo(note, albumSize), text);
     button.setAttribute("aria-label", "查看" + note.place + "的照片");
     gallery.append(button);
   });
@@ -81,7 +88,7 @@ function entry(note) {
   text.append(node("span", note.title, "entry-title"), node("span", note.excerpt, "entry-line"));
   const tags = [note.place, ...note.tags].join(" · ");
   text.append(node("span", tags, "entry-place"));
-  button.append(date, text, photo(note, true));
+  button.append(date, text, photo(note, entrySize));
   item.append(button);
   return item;
 }

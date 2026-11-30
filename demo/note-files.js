@@ -1,4 +1,4 @@
-import { parseNote, pictureParts, rasterType, resolveImagePath } from "./markdown.js";
+import { parseNote, rasterType } from "./markdown.js";
 
 export function safePath(path) {
   return path.split("/").every((part) =>
@@ -11,41 +11,71 @@ function filePath(file) {
   return path ? path.split("/").slice(1).join("/") : file.name;
 }
 
-function assetRefs(path, note, entries) {
-  const result = new Map();
-  for (const { ref } of pictureParts(note.body)) {
-    const resolved = resolveImagePath(path, ref);
-    const file = entries.get(resolved);
-    if (!file || result.has(resolved)) continue;
-    const type = rasterType(resolved);
-    if (file.type && file.type !== type && file.type !== "application/octet-stream") continue;
-    result.set(resolved, { path: resolved, blob: file.slice(0, file.size, type) });
-  }
-  return Array.from(result.values());
-}
-
-export async function readFolder(files) {
+function availableFiles(files, errors) {
   const entries = new Map();
   for (const file of files) {
     const path = filePath(file);
-    if (!path.split("/").some(part => part.startsWith(".")) && safePath(path)) {
+    if (!safePath(path) || path.split("/").some(part => part.startsWith("."))) continue;
+    if (entries.has(path)) {
+      if (entries.get(path)) errors.push(path + "（存在同名文件，请改名或打开资料目录）");
+      entries.set(path, null);
+    } else {
       entries.set(path, file);
     }
   }
+  return entries;
+}
+
+function loosePhotos(notes, entries, errors) {
+  // A file picker exposes basenames only. Bind only one source to one distinct reference.
+  const paths = new Map();
+  for (const note of notes) {
+    for (const { path } of note.photos) {
+      if (path.split("/").some(part => part.startsWith("."))) continue;
+      const name = path.split("/").pop();
+      if (!paths.has(name)) paths.set(name, new Set());
+      paths.get(name).add(path);
+    }
+  }
+  const photos = new Map();
+  for (const [name, targets] of paths) {
+    const source = entries.get(name);
+    if (!source) continue;
+    if (targets.size === 1) photos.set([...targets][0], source);
+    else errors.push(name + "（不同路径用了同名配图，请打开资料目录）");
+  }
+  return photos;
+}
+
+function assetsFor(note, photos) {
+  const result = [];
+  for (const path of new Set(note.photos.map(photo => photo.path))) {
+    const file = photos.get(path);
+    if (!file) continue;
+    const type = rasterType(path);
+    if (file.type && file.type !== type && file.type !== "application/octet-stream") continue;
+    result.push({ path, blob: file.slice(0, file.size, type) });
+  }
+  return result;
+}
+
+export async function readFolder(files, loose = false) {
   const notes = [];
   const errors = [];
+  const entries = availableFiles(files, errors);
   const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
   for (const [path, file] of entries) {
-    if (!/\.(?:md|markdown)$/i.test(path)) continue;
+    if (!file || !/\.(?:md|markdown)$/i.test(path)) continue;
     try {
       const source = decoder.decode(await file.arrayBuffer());
       const data = parseNote(path, source);
-      const assets = assetRefs(path, data, entries);
-      notes.push({ ...data, id: "folder:" + path, path, source, assets });
+      notes.push({ ...data, id: "folder:" + path, path });
     } catch (error) {
       errors.push(path + "（" + error.message + "）");
     }
   }
+  const photos = loose ? loosePhotos(notes, entries, errors) : entries;
+  for (const note of notes) note.assets = assetsFor(note, photos);
   return { notes, errors };
 }
 
