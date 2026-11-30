@@ -18,6 +18,12 @@ function sourceDownload(note) {
   download(new Blob([note.source], { type: "text/markdown;charset=utf-8" }), file);
 }
 
+function localId() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+}
+
 function readDraft(form, previous) {
   const input = new FormData(form);
   const text = key => String(input.get(key) || "").trim();
@@ -39,9 +45,9 @@ function readDraft(form, previous) {
   }
   if (assets.length) paragraphs.push("![小记配图](" + assets[0].path + ")");
   const source = createMarkdown({ ...fields, tags, body: paragraphs.join("\n\n") });
-  const id = previous?.id ?? "draft:" + crypto.randomUUID();
+  const id = previous?.id ?? "draft:" + localId();
   const path = fields.date + "-" + id.slice(6) + ".md";
-  return { ...parseNote(path, source), id, path, fields, assets, revision: crypto.randomUUID() };
+  return { ...parseNote(path, source), id, path, fields, assets, revision: localId() };
 }
 
 function showEditor(state, note) {

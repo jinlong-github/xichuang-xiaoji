@@ -1,0 +1,121 @@
+"""Build the public demo as one self-contained HTML file using Python 3's standard library."""
+
+import argparse
+import base64
+import html
+import json
+import re
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DEMO = ROOT / "demo"
+IMPORT = re.compile(r'^import \{ ([\w, ]+) \} from "\./([\w-]+\.js)";$', re.MULTILINE)
+EXPORT = re.compile(r"^export ((?:async )?function|const) (\w+)", re.MULTILINE)
+STYLESHEET = re.compile(r'<link rel="stylesheet" href="([\w-]+\.css)">')
+SCRIPT = re.compile(r'<script (type="module" )?src="([\w-]+\.js)"></script>')
+HERO = re.compile(r'<img id="hero-photo"[^>]+>', re.DOTALL)
+
+
+def build_javascript(entry):
+    """Link the project's acyclic modules, which export functions and immutable bindings."""
+    finished = set()
+    blocks = ['"use strict";', "const modules = Object.create(null);"]
+
+    def visit(name, parents):
+        if name in parents:
+            raise ValueError(f"Circular module import: {name}")
+        if name in finished:
+            return
+        source = (DEMO / name).read_text(encoding="utf-8")
+        for match in IMPORT.finditer(source):
+            visit(match[2], parents | {name})
+        exports = [match[2] for match in EXPORT.finditer(source)]
+        source = IMPORT.sub(lambda m: f"const {{ {m[1]} }} = modules[{json.dumps(m[2])}];", source)
+        source = EXPORT.sub(r"\1 \2", source)
+        if re.search(r"^\s*(import|export)\b", source, re.MULTILINE):
+            raise ValueError(f"Unsupported module declaration in {name}")
+        blocks.extend([f"modules[{json.dumps(name)}] = (() => {{", source,
+                       "return { " + ", ".join(exports) + " };", "})();"])
+        finished.add(name)
+
+    visit(entry, set())
+    blocks.append('const hero = document.querySelector("#hero-photo");')
+    blocks.append('modules["sample-photo.js"].setSamplePhoto(hero, hero.dataset.original, "");')
+    blocks.append('document.querySelector("#offline-album").hidden = true;')
+    blocks.append('document.body.classList.remove("offline-preview");')
+    return "(() => {\n" + "\n".join(blocks) + "\n})();"
+
+
+def fallback_story():
+    text = (ROOT / "examples/first-memory.md").read_text(encoding="utf-8")
+    _, _, body = text.split("---", 2)
+    paragraphs = []
+    for line in body.strip().splitlines():
+        if line.startswith("# "):
+            paragraphs.append("<h2>" + html.escape(line[2:]) + "</h2>")
+        elif line.startswith("## "):
+            paragraphs.append("<h3>" + html.escape(line[3:]) + "</h3>")
+        elif line.strip() and not line.startswith(">"):
+            paragraphs.append("<p>" + html.escape(line) + "</p>")
+    return "\n".join(paragraphs)
+
+
+def offline_gallery():
+    captions = {"lanterns": "纸灯巷口", "platform": "南山小站", "cups": "南街茶室"}
+    figures = []
+    for name, caption in captions.items():
+        path = f"assets/{name}.jpg"
+        data = base64.b64encode((DEMO / path).read_bytes()).decode("ascii")
+        photo = f'<img src="data:image/jpeg;base64,{data}" data-file="{path}" alt="{caption}">'
+        figures.append(f"<figure>{photo}<figcaption>{caption}</figcaption></figure>")
+    intro = (
+        '<section id="offline-album"><h1>西窗小记 · 离线版</h1>'
+        '<p>内置图文均为虚构。若要写小记、玩小游戏，请下载文件后'
+        '用支持 JavaScript 的浏览器打开。</p>'
+    )
+    return intro + fallback_story() + "\n".join(figures) + "</section>"
+
+
+def embed_script(match):
+    source = (build_javascript(match[2]) if match[1]
+              else (DEMO / match[2]).read_text(encoding="utf-8"))
+    source = re.sub(r"</script", r"<\\/script", source, flags=re.IGNORECASE)
+    return "<script>\n" + source + "\n</script>"
+
+
+def detached_hero(match):
+    tag = match[0]
+    tag = re.sub(r'\s+srcset="[^"]*"', "", tag)
+    tag = re.sub(r'\s+sizes="[^"]*"', "", tag)
+    return tag.replace(' src="', ' data-original="', 1)
+
+
+def build():
+    page = (DEMO / "index.html").read_text(encoding="utf-8")
+    page = STYLESHEET.sub(lambda m: "<style>\n" + (DEMO / m[1]).read_text(encoding="utf-8")
+                          + "\n</style>", page)
+    style = """<style>
+.offline-preview > :not(#offline-album) { display: none; }
+#offline-album { width: min(44rem, 90%); margin: 2rem auto; }
+#offline-album :is(figure, h2, h3, p) { margin-block: 1rem; }
+#offline-album img { width: 100%; height: auto; }
+</style>"""
+    page = page.replace("</head>", style + "\n</head>")
+    page = page.replace("<body>", '<body class="offline-preview">\n' + offline_gallery())
+    page, count = HERO.subn(detached_hero, page)
+    if count != 1:
+        raise ValueError("The page must contain one featured photo")
+    page = page.replace("公开演示 ·", "离线演示 ·").replace("<title>西窗小记 ·", "<title>西窗小记 · 离线版 ·")
+    return SCRIPT.sub(embed_script, page)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path, help="Destination .html file outside demo/")
+    output = parser.parse_args().output.resolve()
+    if output == DEMO or DEMO in output.parents or output.suffix.lower() != ".html":
+        parser.error("Choose a .html output outside the public demo directory")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(build(), encoding="utf-8")
+    print(f"{output} ({output.stat().st_size:,} bytes)")

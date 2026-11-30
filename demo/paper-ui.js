@@ -1,4 +1,4 @@
-import { setSamplePhoto } from "./sample-photo.js";
+import { originalPhotoURL, setSamplePhoto } from "./sample-photo.js";
 import { voiceHeadings } from "./sample-data.js";
 
 const dialog = document.querySelector("#reader");
@@ -54,7 +54,7 @@ export function openNote(note) {
 
 function openPhoto(note) {
   const fullSize = node("a", "打开原图", "button secondary");
-  fullSize.href = note.photo;
+  fullSize.href = originalPhotoURL(note.photo);
   fullSize.target = "_blank";
   fullSize.rel = "noopener";
   const heading = node("h2", note.place);
