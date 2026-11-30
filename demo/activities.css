@@ -1,0 +1,109 @@
+.activity-layout,
+.activity-round {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: clamp(1rem, 3vw, 2.5rem);
+  align-items: stretch;
+}
+
+.activity-calendar,
+.activity-round,
+.activity-invitation,
+.activity-picker,
+.activity-form {
+  padding: clamp(1.25rem, 4vw, 3rem);
+}
+
+.activity-calendar {
+  display: grid;
+  align-content: center;
+  text-align: center;
+  border-top: 4px solid var(--accent);
+}
+
+.activity-calendar > * {
+  margin: .3rem 0;
+}
+
+.activity-number {
+  color: var(--accent);
+  font-family: var(--serif);
+}
+
+.activity-number strong {
+  font-size: clamp(3.5rem, 9vw, 7rem);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.activity-number .activity-today {
+  font-size: clamp(2rem, 6vw, 4.5rem);
+}
+
+.activity-form [role="status"]:empty {
+  display: none;
+}
+
+.activity-dates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .9rem;
+}
+
+.activity-dates input {
+  min-width: 0;
+  width: 100%;
+}
+
+.activity-invitation > button,
+.activity-game-controls > button {
+  justify-self: start;
+  align-self: flex-start;
+}
+
+.activity-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr));
+  gap: .75rem;
+}
+
+.activity-thumb {
+  display: block;
+  overflow: hidden;
+  padding: .3rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.activity-thumb img,
+.activity-photo {
+  width: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.activity-thumb img {
+  aspect-ratio: 4 / 3;
+}
+
+.activity-photo {
+  max-height: 28rem;
+  object-fit: contain;
+  align-self: center;
+}
+
+.activity-round {
+  align-items: center;
+}
+
+.activity-game-controls h3 {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 42rem) {
+  .activity-layout,
+  .activity-round {
+    grid-template-columns: 1fr;
+  }
+}

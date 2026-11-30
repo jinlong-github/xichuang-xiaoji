@@ -1,0 +1,20 @@
+.room-intro { margin: 0 0 1.3rem; color: var(--muted); }
+.room-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.room-controls, .room-preview { display: grid; align-content: start; gap: .7rem; }
+.room-controls, .room-preview { padding: clamp(1.2rem, 2.5vw, 2rem); }
+.room-role { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: .6rem 0; }
+.room-role select {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: .25rem;
+  padding: .4rem .75rem;
+}
+.room-controls input { accent-color: var(--accent); margin-right: .55rem; }
+.room-controls small { color: var(--muted); font-size: .88rem; margin: -.45rem 0 .75rem 1.6rem; }
+.room-preview blockquote {
+  margin: .5rem 0;
+  padding: .5rem 1rem;
+  border-left: 2px solid var(--accent);
+  font: 1.15rem/1.85 var(--serif);
+}
+@media (max-width: 45rem) { .room-layout { grid-template-columns: 1fr; } }
