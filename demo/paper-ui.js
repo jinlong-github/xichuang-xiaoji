@@ -1,6 +1,6 @@
 import { originalPhotoURL, setSamplePhoto } from "./sample-photo.js";
 import { voiceHeadings } from "./sample-data.js";
-import { plateDate } from "./album-date.js";
+import { plateDate, memoryDate } from "./album-date.js";
 
 const dialog = document.querySelector("#reader");
 const reader = document.querySelector("#reader-content");
@@ -46,7 +46,7 @@ function showReader(title, view) {
 function storyPlate(note) {
   const plate = node("figure", "", "story-plate");
   const caption = node("figcaption");
-  caption.append(plateDate(note.date));
+  caption.append(plateDate(note.date, note.time));
   if (note.place) caption.append(node("span", note.place, "story-place"));
   plate.append(photo(note, sheetSize), caption);
   return plate;
@@ -84,7 +84,7 @@ function openPhoto(note) {
   const links = node("div", "", "row");
   links.append(fullSize, action("读当天的小记", () => openNote(note), "button"));
   const caption = node("div", "", "photo-caption");
-  caption.append(node("p", note.date + " · 虚构配图", "dateline"), heading, links);
+  caption.append(node("p", memoryDate(note) + " · 虚构配图", "dateline"), heading, links);
   reader.replaceChildren(photo(note), caption);
   showReader(note.place + "的照片", "photo");
 }
@@ -94,7 +94,8 @@ export function renderAlbum(notes) {
   notes.forEach(note => {
     const button = action("", () => openPhoto(note), "album-card");
     const text = node("span", "", "album-copy");
-    text.append(node("span", note.place, "album-title"), node("span", note.date, "dateline"));
+    text.append(node("span", note.place, "album-title"),
+      node("span", memoryDate(note), "dateline"));
     button.append(photo(note, albumSize, true), text);
     button.setAttribute("aria-label", "查看" + note.place + "的照片");
     gallery.append(button);

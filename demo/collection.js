@@ -4,6 +4,7 @@ import { findNotes } from "./markdown.js";
 import { draftAction } from "./note-files.js";
 import { element, action } from "./journal-view.js";
 import { memoryImage, memoryExcerpt, openMemory } from "./memory-ui.js";
+import { memoryDate } from "./album-date.js";
 
 const chapterLines = [
   "故事开始的地方，是刚好遇见你。",
@@ -75,7 +76,7 @@ function paintChapter(state) {
   const image = element("div", "", "chapter-photo");
   image.append(memoryImage(note, state.urls, false));
   const copy = element("div", "", "chapter-copy");
-  const meta = element("p", note.date.replaceAll("-", ".") + " · " + note.place, "chapter-date");
+  const meta = element("p", memoryDate(note, ".") + " · " + note.place, "chapter-date");
   const button = action("读这段回忆", () => openMemory(note));
   button.className = "button";
   copy.append(element("span", stage.label, "chapter-stage"), meta, element("h3", note.title));
@@ -93,8 +94,8 @@ function dailyCard(note, state) {
   const picture = element("div", "", "moment-image");
   picture.append(memoryImage(note, state.urls));
   const copy = element("span", "", "moment-copy");
-  const date = element("time", note.date.replaceAll("-", "."));
-  date.dateTime = note.date;
+  const date = element("time", memoryDate(note, "."));
+  date.dateTime = note.time ? note.date + "T" + note.time + ":00+08:00" : note.date;
   const meta = element("span", "", "moment-meta");
   meta.append(date, element("span", stageOf(note).label));
   copy.append(meta, element("strong", note.title));

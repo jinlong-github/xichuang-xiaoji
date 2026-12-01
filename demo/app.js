@@ -1,4 +1,4 @@
-import { participants } from "./participants.js";
+import { participants, encounterAt } from "./participants.js";
 import { renderDay, renderGame } from "./activities.js";
 import { mountJournal } from "./journal.js";
 import { findNotes } from "./markdown.js";
@@ -70,6 +70,9 @@ const heart = document.createElement("span");
 heart.textContent = "♡";
 heart.setAttribute("aria-hidden", "true");
 document.querySelector("#cover-owners").replaceChildren(owners[0], heart, owners[1]);
+const encounter = document.querySelector("#encounter-start");
+encounter.dateTime = encounterAt;
+encounter.textContent = encounterAt.slice(0, 16).replace("T", " ").replaceAll("-", "/");
 const refreshCollection = mountCollection(writeMemory);
 mountMotion();
 mountRoom(document.querySelector("#room-demo"));

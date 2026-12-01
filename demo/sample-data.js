@@ -1,4 +1,4 @@
-import { memoryHeadings } from "./participants.js";
+import { memoryHeadings, encounterAt } from "./participants.js";
 // 《一把伞的两边》沿用仓库 examples/first-memory.md 中双方的原文。
 const stories = [
   {
@@ -50,7 +50,8 @@ const stories = [
     ]
   },
   {
-    id: "hello", title: "故事开始于一句你好", date: "2026-03-08", place: "春日河畔",
+    id: "hello", title: "故事开始于一句你好", date: encounterAt.slice(0, 10),
+    time: encounterAt.slice(11, 16), place: "春日河畔",
     tags: ["相遇", "初见"], photo: "assets/spring.jpg",
     alt: "虚构情侣在开满樱花的河畔牵手散步",
     excerpt: "那天的风很轻，刚好把你带到我身边。",
