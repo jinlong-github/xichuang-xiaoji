@@ -42,7 +42,7 @@ function readTags(value) {
 }
 
 function readFields(lines) {
-  const fields = { title: "", date: "", place: "", tags: [] };
+  const fields = { title: "", date: "", time: "", place: "", tags: [] };
   let inTagList = false;
   for (const line of lines) {
     if (!line.trim() || line.trimStart().startsWith("#")) continue;
@@ -67,7 +67,7 @@ function cleanLine(value, field) {
   return value.trim();
 }
 
-function metadata({ title, date, place = "", tags = [] }) {
+function metadata({ title, date, time = "", place = "", tags = [] }) {
   const cleanTitle = cleanLine(title, "标题");
   if (!cleanTitle) throw new Error("请填写标题");
   const day = cleanLine(date, "日期");
@@ -76,10 +76,15 @@ function metadata({ title, date, place = "", tags = [] }) {
   if (!dateFormat.test(day) || day !== isoDay) {
     throw new Error("请填写有效日期，格式为 YYYY-MM-DD");
   }
+  const clock = cleanLine(time, "时间");
+  if (clock && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(clock)) {
+    throw new Error("请填写有效时间，格式为 HH:mm（北京时间）");
+  }
   const values = typeof tags === "string" ? tags.split(/[,，]/) : tags;
   if (!Array.isArray(values)) throw new Error("标签须为列表");
   const unique = new Set(values.map(value => cleanLine(value, "标签")).filter(Boolean));
-  return { title: cleanTitle, date: day, place: cleanLine(place, "地点"), tags: [...unique] };
+  return { title: cleanTitle, date: day, ...(clock ? {time: clock} : {}),
+    place: cleanLine(place, "地点"), tags: [...unique] };
 }
 
 export function parseNote(path, markdown) {
@@ -92,11 +97,12 @@ export function parseNote(path, markdown) {
   return { id: path, ...info, body, source: markdown, photos: localPhotos(body, path) };
 }
 
-export function createMarkdown({ title, date, place, tags, body }) {
-  const info = metadata({ title, date, place, tags });
+export function createMarkdown({ title, date, time, place, tags, body }) {
+  const info = metadata({ title, date, time, place, tags });
   if (typeof body !== "string" || !body.trim()) throw new Error("写一句正文再保存");
   const fields = ["---", "title: " + JSON.stringify(info.title)];
   fields.push("date: " + JSON.stringify(info.date));
+  if (info.time) fields.push("time: " + JSON.stringify(info.time));
   if (info.place) fields.push("place: " + JSON.stringify(info.place));
   if (info.tags.length) fields.push("tags: " + JSON.stringify(info.tags));
   return [...fields, "---", "", body].join("\n") + (body.endsWith("\n") ? "" : "\n");
@@ -105,10 +111,11 @@ export function createMarkdown({ title, date, place, tags, body }) {
 export function findNotes(notes, query = "") {
   const term = query.trim().toLocaleLowerCase();
   const visible = notes.filter(note => {
-    const fields = [note.title, note.date, note.place, ...note.tags, note.body];
+    const fields = [note.title, note.date, note.time || "", note.place, ...note.tags, note.body];
     return !term || fields.some(field => field.toLocaleLowerCase().includes(term));
   });
-  return visible.sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+  return visible.sort((a, b) => b.date.localeCompare(a.date)
+    || (b.time || "").localeCompare(a.time || "") || a.id.localeCompare(b.id));
 }
 
 export function rasterType(path) {

@@ -5,7 +5,7 @@ import base64
 import html
 import json
 import re
-from datetime import date
+from datetime import datetime, timedelta
 from pathlib import Path
 
 
@@ -20,7 +20,6 @@ PHOTOS = {
     "lanterns": ("纸灯巷口", "雨后的小巷里，纸灯映在青石板上"),
     "cups": ("南街茶室", "旧木桌上的两杯茶与橘子"),
     "platform": ("南山小站", "树荫下停靠的绿皮火车"),
-    "spring": ("春日河畔", "樱花树下，两个牵手的人走在河畔"),
     "cafe": ("草莓约会", "窗边的草莓饮品、蛋糕与轻轻搭在一起的手"),
     "seaside": ("一起看海", "粉色晚霞下，两个人牵手走在海边"),
 }
@@ -57,6 +56,18 @@ def build_javascript(entry):
     return "(() => {\n" + "\n".join(blocks) + "\n})();"
 
 
+def story_moment(identifier):
+    """Read the browser's single start and relative schedule without executing JavaScript."""
+    participants = (DEMO / "participants.js").read_text(encoding="utf-8")
+    timeline = (DEMO / "story-time.js").read_text(encoding="utf-8")
+    start = re.search(r'export const encounterAt = "([^"]+)";', participants)
+    offsets = re.search(r'const storyOffsets = Object.freeze\((\{.*?\})\);', timeline, re.S)
+    if not start or not offsets:
+        raise ValueError("The encounter start or story schedule is missing")
+    minutes = json.loads(offsets[1])[identifier]
+    return datetime.fromisoformat(start[1]) + timedelta(minutes=minutes)
+
+
 def fallback_story():
     text = (ROOT / "examples/first-memory.md").read_text(encoding="utf-8")
     _, header, body = text.split("---", 2)
@@ -79,8 +90,9 @@ def fallback_story():
             writing.append("<p>" + html.escape(line) + "</p>")
     if sections:
         writing.append("</section>")
-    day = date.fromisoformat(fields["date"])
-    stamp = f'<time datetime="{day}">{day.year} 年 {day.month} 月 {day.day} 日</time>'
+    instant = story_moment("rain")
+    stamp = (f'<time datetime="{instant.isoformat()}">'
+             f'{instant:%Y 年 %m 月 %d 日 %H:%M} · 北京时间</time>')
     plate = offline_figure("lanterns", fields["place"], stamp)
     return (f'<article class="story-sheet">{plate}<div class="story-copy">'
             + "\n".join(writing) + '</div></article>')
@@ -97,8 +109,11 @@ def offline_figure(name, caption, stamp=""):
 
 
 def offline_gallery():
+    start = story_moment("hello")
     intro = (
         '<main id="offline-album"><header class="offline-head"><h1>我们的时光集</h1>'
+        f'<p>相遇起点 <time datetime="{start.isoformat()}">{start:%Y/%m/%d %H:%M}</time>'
+        ' · 北京时间</p>'
         '<p>离线时光集 · 内置图文均为虚构。写小记或玩小游戏，请用支持 JavaScript 的浏览器打开。</p>'
         '</header>'
     )

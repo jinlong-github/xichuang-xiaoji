@@ -1,5 +1,6 @@
 import { checkJournalReading } from "./journal-reading.js";
 import { inspectAlbumReading } from "./album-reading.js";
+import { storyMoment } from "../demo/story-time.js";
 
 const sizes = [
   [320, 568], [360, 640], [390, 844], [844, 390],
@@ -11,8 +12,8 @@ const runButton = document.querySelector("#run");
 const results = document.querySelector("#results");
 const status = document.querySelector("#status");
 const longWord = "ResponsiveFixture".repeat(8);
-const rain = { title: "一把伞的两边", date: "2026-04-18", place: "纸灯巷口" };
-const together = { title: "花开时，刚好牵住你", date: "2026-04-02", place: "樱花河畔" };
+const rain = { title: "一把伞的两边", ...storyMoment("rain"), place: "纸灯巷口" };
+const together = { title: "晚霞里，刚好牵住你", ...storyMoment("together"), place: "日落海岸" };
 
 function expect(ok, reason) {
   if (!ok) throw new Error(reason);
@@ -140,7 +141,7 @@ async function checkNotebook(doc, page) {
   form.querySelector("[data-cancel]").click();
   const w = doc.defaultView;
   const dt = new w.DataTransfer();
-  const raw = ["---", "title: " + longWord, "date: 2026-04-18", "---", longWord].join("\n");
+  const raw = ["---", "title: " + longWord, "date: " + rain.date, "---", longWord].join("\n");
   dt.items.add(new w.File([raw], "phone-fixture.md", { type: "text/markdown" }));
   const picker = page.querySelector("[data-file=files]");
   picker.files = dt.files;
@@ -184,8 +185,8 @@ function checkMotion(doc) {
 function checkChapters(doc) {
   const expected = [
     ["encounter", "故事开始于一句你好"], ["know", "晚安之前，再聊五分钟"],
-    ["meet", "把屏幕里的你，带到身边"], ["love", "花开时，刚好牵住你"],
-    ["daily", "慢车停靠的午后"]
+    ["meet", "把屏幕里的你，带到身边"], ["love", "晚霞里，刚好牵住你"],
+    ["daily", "草莓留给你，今天也留给你"]
   ];
   expect(doc.querySelectorAll("#journey-tabs button").length === 5, "恋爱阶段数量不符");
   for (const [id, title] of expected) {
@@ -212,8 +213,11 @@ function checkSorting(doc) {
     expect(dates.every((date, index) => !index || (value === "oldest"
       ? date >= dates[index - 1] : date <= dates[index - 1])), "回忆时间顺序错误");
   }
-  inputSearch(doc, "2026-04-18");
+  inputSearch(doc, rain.date);
   expect(doc.querySelectorAll("#timeline li").length === 2, "同日检索未显示两条记录");
+  const sameDay = [...doc.querySelectorAll("#timeline time")].map(time => time.dateTime);
+  expect(sameDay[0] === storyMoment("tea").occurredAt && sameDay[1] === rain.occurredAt,
+    "同日两段回忆未按实际时分倒序排列");
   inputSearch(doc, "");
 }
 
@@ -226,7 +230,8 @@ async function openHomeWriter(doc) {
   await until(() => !desk.hidden && desk.querySelector(".desk-form")?.getClientRects().length,
     "首页记录入口未打开书桌表单");
   const form = desk.querySelector(".desk-form");
-  const values = { title: "时光集入口验收", date: "2026-04-18", mine: "一起吃了草莓蛋糕。",
+  const values = { title: "时光集入口验收", date: storyMoment("strawberry").date,
+    mine: "一起吃了草莓蛋糕。",
     yours: "最后一口留给了你。", stage: "daily" };
   for (const [name, value] of Object.entries(values)) form.elements[name].value = value;
   form.requestSubmit();
@@ -272,6 +277,10 @@ async function checkPersonalCollection(doc) {
 }
 
 async function checkHome(doc, page) {
+  const start = doc.querySelector("#encounter-start");
+  const encounter = storyMoment("hello");
+  expect(start?.dateTime === encounter.occurredAt && start.textContent.includes(encounter.time),
+    "首页相遇起点与故事时间不一致");
   doc.querySelector('[data-source="sample"]').click();
   touchTargets(doc.querySelectorAll("[data-source]"), "选择回忆来源");
   expect(doc.querySelector('[data-source="sample"]').getAttribute("aria-pressed") === "true",

@@ -2,11 +2,10 @@ import { memoryHeadings } from "./participants.js";
 import { createMarkdown, parseNote } from "./markdown.js";
 import { download, localPhotoBlob } from "./note-files.js";
 import { stageOf, tagsForStage, withoutStageTags } from "./journey-data.js";
+import { beijingDay } from "./story-time.js";
 
-export function localDay() {
-  const now = new Date();
-  return [now.getFullYear(), now.getMonth() + 1, now.getDate()]
-    .map(n => String(n).padStart(2, "0")).join("-");
+export function localDay(instant = new Date()) {
+  return beijingDay(instant);
 }
 
 export function sourceDownload(note) {

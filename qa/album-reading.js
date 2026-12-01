@@ -6,12 +6,14 @@ export function inspectAlbumReading(doc, expect, memory) {
   const images = sheet.querySelectorAll("img");
   expect(images.length === 1 && images[0].alt, "原文应只配一张有描述的照片");
   const date = picture.querySelector("time");
-  expect(date?.dateTime === memory.date && picture.textContent.includes(memory.place),
+  expect(date?.dateTime === (memory.occurredAt || memory.date)
+    && picture.textContent.includes(memory.place),
     "照片题记未关联同一天和地点");
   const calendar = picture.querySelector(".plate-date");
   expect(date.textContent.includes("月") && !calendar.open, "照片题记未显示公历中文月日");
   calendar.querySelector("summary").click();
-  expect(calendar.open && calendar.innerText.includes(date.dateTime), "无法展开完整公历日期");
+  expect(calendar.open && calendar.innerText.includes(memory.date)
+    && (!memory.time || calendar.innerText.includes(memory.time)), "无法展开完整公历日期与时分");
   calendar.querySelector("summary").click();
   expect(writing.querySelector("h2")?.textContent === memory.title, "阅读标题对应错误");
   const voices = [...writing.querySelectorAll(".story-voice")];

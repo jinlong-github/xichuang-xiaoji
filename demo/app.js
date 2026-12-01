@@ -7,6 +7,7 @@ import { mountRoom } from "./room.js";
 import { notes } from "./sample-data.js";
 import { mountCollection } from "./collection.js";
 import { mountMotion } from "./motion.js";
+import { memoryDate } from "./album-date.js";
 
 const pages = [...document.querySelectorAll("[data-page]")];
 const links = [...document.querySelectorAll(".primary-nav [data-view]")];
@@ -73,11 +74,13 @@ document.querySelector("#cover-owners").replaceChildren(owners[0], heart, owners
 const encounter = document.querySelector("#encounter-start");
 encounter.dateTime = encounterAt;
 encounter.textContent = encounterAt.slice(0, 16).replace("T", " ").replaceAll("-", "/");
+const featured = notes.find(note => note.id === "together");
+document.querySelector("#featured-date").textContent = memoryDate(featured, ".") + " · 模拟故事";
 const refreshCollection = mountCollection(writeMemory);
 mountMotion();
 mountRoom(document.querySelector("#room-demo"));
 document.querySelector('[data-action="featured"]').addEventListener("click", () => {
-  openNote(notes.find(note => note.id === "together"));
+  openNote(featured);
 });
 document.querySelector("[data-explore]").addEventListener("click", () => {
   document.querySelector("#journey").scrollIntoView({ block: "start" });

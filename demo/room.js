@@ -1,4 +1,6 @@
 import { participants } from "./participants.js";
+import { storyMoment } from "./story-time.js";
+import { memoryDate } from "./album-date.js";
 
 export function newConsent() {
   return { share: [false, false], ai: [false, false] };
@@ -34,8 +36,8 @@ const template = `
   <p class="room-intro">可以切换身份，体验这篇示例小记的共享与撤回。设置只在当前页面生效。</p>
   <div class="room-layout">
     <section class="panel room-controls" aria-label="示例小记的授权">
-      <h2>一张留给春天的便签</h2>
-      <p class="muted">2026 年 4 月 18 日 · 虚构小记</p>
+      <h2>一张留给明天的便签</h2>
+      <p class="muted">${memoryDate(storyMoment("room"))} · 模拟小记</p>
       <label class="room-role">以谁的身份体验 <select id="room-role"></select></label>
       <div id="room-share"></div><small id="room-share-status"></small>
       <div id="room-ai"></div><small id="room-ai-status"></small>
@@ -43,7 +45,7 @@ const template = `
     <section class="panel room-preview" aria-live="polite" aria-label="授权结果">
       <h2>两人看到的内容</h2>
       <p id="room-result"></p>
-      <blockquote id="room-body">我们在雨停之后，把写着“下次再来”的便签夹进了书里。</blockquote>
+      <blockquote id="room-body">吃完草莓蛋糕的晚上，我们把写着“明天也见面”的便签夹进了书里。</blockquote>
       <p id="room-index"></p>
     </section>
   </div>`;

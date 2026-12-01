@@ -121,7 +121,7 @@ function renderLine(body, line, note, urls, headingTag = "h3") {
 
 function journalDateline(note, tag) {
   const meta = element(tag, undefined, "desk-meta");
-  meta.append(plateDate(note.date));
+  meta.append(plateDate(note.date, note.time));
   if (note.place) {
     const place = element("span");
     place.append(element("span", "地点：", "sr-only"), note.place);

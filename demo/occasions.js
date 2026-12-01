@@ -39,7 +39,7 @@
   function gamePhotos(notes, photoURL) {
     const cards = [];
     for (const note of notes) {
-      if (!note.place || !note.place.trim()) continue;
+      if (!note.place || !note.place.trim() || note.photoShowsPlace === false) continue;
       for (const photo of note.photos) {
         const src = photoURL(photo.path);
         if (src) cards.push({src, place: note.place, noteId: note.id});

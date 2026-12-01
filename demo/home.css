@@ -76,6 +76,7 @@
 .memory-caption > span:last-child { color: #dc7297; font-size: 1.4rem; line-height: 1; }
 .photo-date { display: block; padding-inline: .3rem; color: #927582; font-size: .78rem; }
 .photo-date { text-align: right; }
+.photo-date { max-width: 70%; margin-left: auto; }
 .little-photo {
   position: absolute;
   width: 36%;

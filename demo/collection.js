@@ -128,7 +128,7 @@ function render(state) {
     button.setAttribute("aria-pressed", String(button.dataset.source === state.source));
   }
   document.querySelector("#source-help").textContent = state.source === "sample" ?
-    "示例故事与照片均为虚构，切换「我的记录」开始收藏自己的时光。" :
+    "以下故事按相遇起点模拟，切换「我的记录」收藏自己的时光。" :
     "你的记录保存在当前浏览器，换设备前可在书桌导出备份。";
   paintTabs(state);
   paintChapter(state);

@@ -22,9 +22,10 @@ test("existing example preserves both voices, metadata and original UTF-8 (BOM +
   const note = parseNote("2026/walk.md", source);
   assert.equal(note.id, "2026/walk.md");
   assert.equal(note.title, "一把伞的两边");
-  assert.equal(note.date, "2026-04-18");
+  assert.equal(note.date, "2026-11-28");
+  assert.equal(note.time, "15:40");
   assert.equal(note.place, "纸灯巷口");
-  assert.deepEqual(note.tags, ["散步", "春雨"]);
+  assert.deepEqual(note.tags, ["散步", "小雨", "日常"]);
   assert.match(note.body, /## longlong 的回忆/);
   assert.match(note.body, /## jingjing 的回忆/);
   assert.equal(note.source, source);
@@ -78,8 +79,8 @@ test("photo references resolve from the note, stay local and do not require a fi
 test("folder import keeps same-date notes and tolerates missing photos", async () => {
   const photo = file("备份/photos/rain.jpg", "virtual photo", "image/jpeg");
   const first = "\uFEFF" + fixture.replaceAll("\n", "\r\n") + "\r\n![雨](../photos/rain.jpg)";
-  const another = makeNote("另一篇", "2026-04-18", "河畔长椅");
-  const oldest = makeNote("上周", "2026-04-10");
+  const another = makeNote("另一篇", "2026-11-28", "河畔长椅");
+  const oldest = makeNote("前一天", "2026-11-27");
   const files = [
     file("备份/notes/b.md", another), file("备份/notes/a.md", first),
     file("备份/last.markdown", oldest), file("备份/README.md", "无关文件"),
@@ -91,7 +92,7 @@ test("folder import keeps same-date notes and tolerates missing photos", async (
   assert.equal(await sorted[0].assets[0].blob.text(), "virtual photo");
   assert.equal(errors.length, 1);
   assert.match(errors[0], /README\.md/);
-  assert.equal(findNotes(notes, "2026-04-18").length, 2);
+  assert.equal(findNotes(notes, "2026-11-28").length, 2);
   for (const term of ["纸灯", "散步", "左肩"]) assert.equal(findNotes(notes, term)[0], sorted[0]);
   const moved = await readFolder(files.slice(0, -1));
   assert.equal(findNotes(moved.notes)[0].assets.length, 0);
@@ -101,7 +102,7 @@ test("folder import keeps same-date notes and tolerates missing photos", async (
 test("reselecting the folder rereads its text and tags", async () => {
   const before = await readFolder([file("小记/a.md", fixture)]);
   assert.equal(findNotes(before.notes, "旅行").length, 0);
-  const edited = fixture.replace("tags: [散步, 春雨]", "tags: [旅行]");
+  const edited = fixture.replace("tags: [散步, 小雨, 日常]", "tags: [旅行]");
   const after = await readFolder([file("小记/a.md", edited)]);
   assert.equal(findNotes(after.notes, "旅行")[0].source, edited);
 });

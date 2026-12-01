@@ -1,8 +1,9 @@
 import { setSamplePhoto } from "./sample-photo.js";
+import { encounterAnniversary } from "./story-time.js";
 
 const calendar = globalThis.Occasions;
 const storageKey = "xichuang-xiaoji.anniversary.v1";
-const sample = {name: "生日示例", month: 4, day: 18};
+const sample = encounterAnniversary;
 let localDay = null;
 let dayLoaded = false;
 let dayTimer;
@@ -27,6 +28,7 @@ function readDay() {
   dayLoaded = true;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
+    if (saved?.name === "生日示例" && saved.month === 4 && saved.day === 18) return;
     if (saved && typeof saved.name === "string" && saved.name.trim()
       && calendar.validDay(saved.month, saved.day)) {
       localDay = {name: saved.name.trim().slice(0, 60), month: saved.month, day: saved.day};
@@ -60,7 +62,8 @@ function renderCalendar(card) {
   }
   const [year, month, day] = result.date.split("-").map(Number);
   const text = year + " 年 " + month + " 月 " + day + " 日";
-  card.replaceChildren(node("p", localDay ? "我的纪念日" : "虚构示例", "muted"), name, count);
+  card.replaceChildren(node("p", localDay ? "我的纪念日" : "下一次相遇纪念日", "muted"));
+  card.append(name, count);
   card.append(node("p", text + " · 北京时间", "muted"));
   // Refresh the count even when the tab is left open overnight.
   const beijingDay = 86400000;
