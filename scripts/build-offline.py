@@ -5,6 +5,7 @@ import base64
 import html
 import json
 import re
+from datetime import date
 from pathlib import Path
 
 
@@ -49,32 +50,53 @@ def build_javascript(entry):
 
 def fallback_story():
     text = (ROOT / "examples/first-memory.md").read_text(encoding="utf-8")
-    _, _, body = text.split("---", 2)
-    paragraphs = []
+    _, header, body = text.split("---", 2)
+    fields = {key: value.strip().strip('"') for key, value in
+              (line.split(":", 1) for line in header.splitlines() if ":" in line)}
+    writing = []
+    sections = 0
     for line in body.strip().splitlines():
         if line.startswith("# "):
-            paragraphs.append("<h2>" + html.escape(line[2:]) + "</h2>")
+            title = html.escape(line[2:])
+            writing.append(f'<header class="story-heading"><p>虚构手记</p><h2>{title}</h2></header>')
         elif line.startswith("## "):
-            paragraphs.append("<h3>" + html.escape(line[3:]) + "</h3>")
+            if sections:
+                writing.append("</section>")
+            kind = (f'class="story-voice" data-voice="{sections}"' if sections < 2
+                    else 'class="story-postscript"')
+            writing.append(f'<section {kind}><h3>{html.escape(line[3:])}</h3>')
+            sections += 1
         elif line.strip() and not line.startswith(">"):
-            paragraphs.append("<p>" + html.escape(line) + "</p>")
-    return "\n".join(paragraphs)
+            writing.append("<p>" + html.escape(line) + "</p>")
+    if sections:
+        writing.append("</section>")
+    day = date.fromisoformat(fields["date"])
+    stamp = f'<time datetime="{day}">{day.year} 年 {day.month} 月 {day.day} 日</time>'
+    plate = offline_figure("lanterns", fields["place"], stamp)
+    return (f'<article class="story-sheet">{plate}<div class="story-copy">'
+            + "\n".join(writing) + '</div></article>')
+
+
+def offline_figure(name, caption, stamp=""):
+    path = f"assets/{name}.jpg"
+    data = base64.b64encode((DEMO / path).read_bytes()).decode("ascii")
+    label = html.escape(caption, quote=True)
+    alt = {"lanterns": "雨后的小巷里，纸灯映在青石板上", "platform": "树荫下停靠的绿皮火车",
+           "cups": "旧木桌上的两杯茶与橘子"}[name]
+    photo = f'<img src="data:image/jpeg;base64,{data}" data-file="{path}" alt="{alt}">'
+    place = f'<span class="story-place">{label}</span>'
+    return f'<figure class="story-plate">{photo}<figcaption>{stamp}{place}</figcaption></figure>'
 
 
 def offline_gallery():
-    captions = {"lanterns": "纸灯巷口", "platform": "南山小站", "cups": "南街茶室"}
-    figures = []
-    for name, caption in captions.items():
-        path = f"assets/{name}.jpg"
-        data = base64.b64encode((DEMO / path).read_bytes()).decode("ascii")
-        photo = f'<img src="data:image/jpeg;base64,{data}" data-file="{path}" alt="{caption}">'
-        figures.append(f"<figure>{photo}<figcaption>{caption}</figcaption></figure>")
     intro = (
-        '<section id="offline-album"><h1>西窗小记 · 离线版</h1>'
-        '<p>内置图文均为虚构。若要写小记、玩小游戏，请下载文件后'
-        '用支持 JavaScript 的浏览器打开。</p>'
+        '<main id="offline-album"><header class="offline-head"><h1>西窗小记</h1>'
+        '<p>离线册页 · 内置图文均为虚构。写小记或玩小游戏，请用支持 JavaScript 的浏览器打开。</p>'
+        '</header>'
     )
-    return intro + fallback_story() + "\n".join(figures) + "</section>"
+    others = offline_figure("cups", "南街茶室") + offline_figure("platform", "南山小站")
+    return (intro + fallback_story() + '<section class="offline-photos"><h2>册中相片</h2>'
+            + others + '</section></main>')
 
 
 def embed_script(match):
@@ -97,9 +119,17 @@ def build():
                           + "\n</style>", page)
     style = """<style>
 .offline-preview > :not(#offline-album) { display: none; }
-#offline-album { width: min(44rem, 90%); margin: 2rem auto; }
-#offline-album :is(figure, h2, h3, p) { margin-block: 1rem; }
-#offline-album img { width: 100%; height: auto; }
+#offline-album { width: min(69rem, 100%); margin: 0 auto 2rem; }
+#offline-album[hidden] { display: none; }
+#offline-album figure { margin: 0; }
+#offline-album img { width: 100%; height: auto; display: block; }
+.offline-head, .offline-photos { padding: clamp(1.15rem, 3.25vw, 2.8rem); }
+.offline-head p { margin-top: .5rem; color: var(--muted); }
+.offline-photos { display: grid; gap: 1rem; }
+.offline-photos h2 { grid-column: 1 / -1; }
+@media (min-width: 42rem) {
+  .offline-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 </style>"""
     page = page.replace("</head>", style + "\n</head>")
     page = page.replace("<body>", '<body class="offline-preview">\n' + offline_gallery())

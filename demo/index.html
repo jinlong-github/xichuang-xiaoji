@@ -36,21 +36,27 @@
     <section data-page="home" aria-label="小记首页">
       <article class="feature">
         <button type="button" class="feature-open" data-action="featured"
-          aria-labelledby="hero-title hero-read">
+          aria-labelledby="hero-title hero-read" aria-describedby="hero-date hero-place hero-text">
           <span class="feature-media">
-            <img id="hero-photo" src="assets/lanterns.jpg" alt="雨后石板巷边的两盏纸灯"
-              srcset="assets/lanterns-480.jpg 480w, assets/lanterns-900.jpg 900w,
-                assets/lanterns.jpg 1400w"
-              sizes="(max-width: 38rem) 92vw, (max-width: 86rem) 54vw, 46rem"
-              width="1400" height="933" fetchpriority="high">
+            <span class="feature-print">
+              <img id="hero-photo" src="assets/lanterns.jpg" alt="雨后石板巷边的两盏纸灯"
+                srcset="assets/lanterns-480.jpg 480w, assets/lanterns-900.jpg 900w,
+                  assets/lanterns.jpg 1400w"
+                sizes="(max-width: 44rem) 86vw, (max-width: 86rem) 45vw, 38rem"
+                width="1400" height="933" fetchpriority="high">
+            </span>
+            <span class="feature-place" id="hero-place">纸灯巷口</span>
           </span>
           <span class="feature-copy">
-            <span class="feature-kicker"><span id="cover-owners">卷首</span> · 虚构手记</span>
-            <span id="hero-date" class="feature-date">2026.04.18 · 纸灯巷口</span>
+            <span class="feature-kicker">
+              <span>虚构手记</span>
+              <time id="hero-date" datetime="2026-04-18">2026.04.18</time>
+            </span>
             <span id="hero-title" class="feature-title">一把伞的两边</span>
             <span id="hero-text" class="feature-excerpt">
               到家一摸，你湿了左肩，我湿了右肩。
             </span>
+            <span id="cover-owners" class="feature-byline"></span>
             <span id="hero-read" class="read-link">读这篇小记</span>
           </span>
         </button>

@@ -1,3 +1,6 @@
+import { checkJournalReading } from "./journal-reading.js";
+import { inspectAlbumReading } from "./album-reading.js";
+
 const sizes = [
   [320, 568], [360, 640], [390, 844], [844, 390],
   [600, 960], [768, 1024], [1024, 768], [1440, 900]
@@ -154,6 +157,7 @@ async function checkNotebook(doc, page) {
   }, true);
   detail.querySelector("button").click();
   expect(fileName === "phone-fixture.md", "单篇 Markdown 下载链接未生成");
+  await checkJournalReading(page, expect, until);
 }
 
 async function exercise(doc, key, page) {
@@ -165,10 +169,11 @@ async function exercise(doc, key, page) {
     const featured = page.querySelector("[data-action=featured]");
     touchTargets([featured], "卷首小记");
     featured.click();
+    inspectAlbumReading(doc, expect);
     inspectReader(doc);
   }
   if (key === "album") {
-    const album = page.querySelector(".album-card");
+    const album = page.querySelector('.album-card[aria-label="查看纸灯巷口的照片"]');
     touchTargets([album], "相册入口");
     album.click();
     const original = doc.querySelector("#reader a[target=_blank]");
@@ -176,6 +181,10 @@ async function exercise(doc, key, page) {
     expect(original?.href === photo.src && !/-(480|900)\.jpg$/.test(original.href),
       "相册原图链接未指向原始 JPG");
     touchTargets([original], "原图链接");
+    const sameDay = doc.querySelector("#reader button.button");
+    touchTargets([sameDay], "从相册读当天的小记");
+    sameDay.click();
+    inspectAlbumReading(doc, expect);
     inspectReader(doc);
   }
   if (key === "day") touchTargets(page.querySelectorAll("form input, form button"), "纪念日表单");

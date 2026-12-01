@@ -46,7 +46,13 @@ function updateTimeline() {
   renderTimeline(findNotes(notes, search.value), search.value.trim());
 }
 
-document.querySelector("#cover-owners").textContent = participants.join(" 和 ");
+const coverOwners = participants.map((name, index) => {
+  const author = document.createElement("span");
+  author.className = index === 0 ? "owner-first" : "owner-second";
+  author.textContent = name;
+  return author;
+});
+document.querySelector("#cover-owners").replaceChildren(coverOwners[0], " 和 ", coverOwners[1]);
 mountRoom(document.querySelector("#room-demo"));
 const featured = document.querySelector('[data-action="featured"]');
 featured.addEventListener("click", () => openNote(notes[0]));

@@ -1,7 +1,7 @@
 import { findNotes } from "./markdown.js";
 import { download, draftAction, readFolder } from "./note-files.js";
 import { archiveNotes } from "./note-archive.js";
-import { action, drawBody, element, makeDesk, makeForm } from "./journal-view.js";
+import { action, drawNote, element, makeDesk, makeForm } from "./journal-view.js";
 import { bindDraftEditor, localDay, sourceDownload } from "./journal-editor.js";
 
 function message(state, text) {
@@ -79,9 +79,7 @@ async function loadSelection(state, input) {
 
 function showNote(state, note) {
   const { detail } = state.ui;
-  const meta = [note.date, note.place, ...note.tags].filter(Boolean).join(" · ");
-  detail.append(element("p", meta, "desk-meta"), element("h2", note.title));
-  drawBody(detail, note, state.urls);
+  drawNote(detail, note, state.urls);
   const controls = element("div", undefined, "desk-actions");
   controls.append(action("下载 Markdown", () => sourceDownload(note)));
   if (note.id.startsWith("draft:")) {

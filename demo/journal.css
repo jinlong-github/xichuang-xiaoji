@@ -61,9 +61,39 @@
   padding: .1rem 0 1rem clamp(1rem, 3vw, 2.7rem);
   overflow-wrap: anywhere;
 }
-#journal .desk-meta { font-size: .9rem; margin-block: 0 .4rem; }
-#journal .desk-prose { padding-bottom: 1.2rem; }
+#journal .desk-sheet { display: grid; gap: 1.25rem; margin-bottom: 1.5rem; }
+#journal .desk-writing { min-width: 0; max-width: 44rem; }
+#journal .desk-writing header { padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
+#journal .desk-meta, #journal .desk-tags { font-size: .9rem; color: var(--muted); }
+#journal .desk-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 .75rem;
+  font-family: var(--serif);
+}
+#journal .desk-photo .desk-meta { padding-inline: .25rem; }
+#journal .desk-tags { margin-top: .4rem; }
+#journal .desk-photo {
+  align-self: start;
+  padding: .35rem;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+#journal .desk-photo img { width: 100%; height: auto; max-height: 62vh; object-fit: contain; }
+#journal .desk-illustrated { display: flex; flex-wrap: wrap; }
+#journal .desk-illustrated > * { flex: 1 1 16.875rem; min-width: 0; }
+#journal .desk-prose { font: 1.04rem/1.9 var(--serif); }
 #journal .desk-prose h3 { margin-block: 1.1rem .4rem; }
+#journal .desk-prose h4 { margin-block: 1rem .35rem; }
+#journal .desk-prose [data-author] {
+  padding-inline-start: .55rem;
+  border-inline-start: 2px solid;
+  font-size: 1.08rem;
+}
+#journal [data-author="longlong"] { color: var(--indigo, #314f58); }
+#journal [data-author="jingjing"] { color: var(--rouge, #884d43); }
 #journal .desk-prose p { white-space: pre-wrap; }
 #journal .desk-prose blockquote { margin: 1rem 0; padding-left: 1rem; border-left: 2px solid #aaa; }
 #journal .desk-prose img { object-fit: contain; max-height: 30rem; margin: .8rem 0; }

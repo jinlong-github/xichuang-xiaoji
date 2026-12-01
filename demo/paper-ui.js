@@ -1,10 +1,12 @@
 import { originalPhotoURL, setSamplePhoto } from "./sample-photo.js";
 import { voiceHeadings } from "./sample-data.js";
+import { plateDate } from "./album-date.js";
 
 const dialog = document.querySelector("#reader");
 const reader = document.querySelector("#reader-content");
 
 const readerSize = "(max-width: 46rem) 90vw, 41rem";
+const sheetSize = "(max-width: 51.99rem) 92vw, (max-width: 70rem) 41vw, 28rem";
 const albumSize = [
   "(max-width: 30rem) 91vw", "(max-width: 50rem) 45vw", "(max-width: 86rem) 30vw", "25rem"
 ].join(", ");
@@ -17,12 +19,12 @@ function node(tag, value, className) {
   return el;
 }
 
-function photo(note, size = readerSize) {
+function photo(note, size = readerSize, lazy = false) {
   const el = node("img");
   el.alt = note.alt;
   el.width = 1400;
   el.height = 933;
-  if (size !== readerSize) el.loading = "lazy";
+  if (lazy) el.loading = "lazy";
   setSamplePhoto(el, note.photo, size);
   return el;
 }
@@ -34,22 +36,44 @@ function action(label, callback, className) {
   return button;
 }
 
-function showReader(title) {
+function showReader(title, view) {
+  dialog.dataset.view = view;
   dialog.setAttribute("aria-label", title);
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
   dialog.querySelector(".reader-close").focus({preventScroll: true});
 }
 
-export function openNote(note) {
-  const body = node("article", "", "story-text");
-  body.append(node("p", "虚构手记 · " + note.date + " · " + note.place, "dateline"));
-  body.append(node("h2", note.title), photo(note));
-  note.voices.forEach((voice, index) => {
-    body.append(node("h3", voiceHeadings[index]), node("p", voice));
+function storyPlate(note) {
+  const plate = node("figure", "", "story-plate");
+  const caption = node("figcaption");
+  caption.append(plateDate(note.date));
+  if (note.place) caption.append(node("span", note.place, "story-place"));
+  plate.append(photo(note, sheetSize), caption);
+  return plate;
+}
+
+function storyCopy(note) {
+  const copy = node("div", "", "story-copy");
+  const heading = node("header", "", "story-heading");
+  heading.append(node("p", "虚构手记"), node("h2", note.title));
+  copy.append(heading);
+  voiceHeadings.forEach((label, index) => {
+    const value = note.voices[index];
+    if (!value?.trim()) return;
+    const section = node("section", "", index === 2 ? "story-postscript" : "story-voice");
+    if (index < 2) section.dataset.voice = String(index);
+    section.append(node("h3", label), node("p", value));
+    copy.append(section);
   });
-  reader.replaceChildren(body);
-  showReader(note.title);
+  return copy;
+}
+
+export function openNote(note) {
+  const sheet = node("article", "", "story-sheet");
+  sheet.append(storyPlate(note), storyCopy(note));
+  reader.replaceChildren(sheet);
+  showReader(note.title, "note");
 }
 
 function openPhoto(note) {
@@ -63,7 +87,7 @@ function openPhoto(note) {
   const caption = node("div", "", "photo-caption");
   caption.append(node("p", note.date + " · 虚构配图", "dateline"), heading, links);
   reader.replaceChildren(photo(note), caption);
-  showReader(note.place + "的照片");
+  showReader(note.place + "的照片", "photo");
 }
 
 export function renderAlbum(notes) {
@@ -72,7 +96,7 @@ export function renderAlbum(notes) {
     const button = action("", () => openPhoto(note), "album-card");
     const text = node("span", "", "album-copy");
     text.append(node("span", note.place, "album-title"), node("span", note.date, "dateline"));
-    button.append(photo(note, albumSize), text);
+    button.append(photo(note, albumSize, true), text);
     button.setAttribute("aria-label", "查看" + note.place + "的照片");
     gallery.append(button);
   });
@@ -88,7 +112,7 @@ function entry(note) {
   text.append(node("span", note.title, "entry-title"), node("span", note.excerpt, "entry-line"));
   const tags = [note.place, ...note.tags].join(" · ");
   text.append(node("span", tags, "entry-place"));
-  button.append(date, text, photo(note, entrySize));
+  button.append(date, text, photo(note, entrySize, true));
   item.append(button);
   return item;
 }

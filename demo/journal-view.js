@@ -1,5 +1,6 @@
-import { memoryHeadings } from "./participants.js";
+import { memoryHeadings, participants } from "./participants.js";
 import { pictureParts, resolveImagePath } from "./markdown.js";
+import { plateDate } from "./album-date.js";
 
 export function element(tag, text, style) {
   const node = document.createElement(tag);
@@ -71,7 +72,7 @@ export function makeForm() {
   return form;
 }
 
-function placePicture(parent, part, note, urls) {
+function placePicture(parent, part, note, urls, loading = "lazy") {
   const path = resolveImagePath(note.path, part.ref);
   const asset = note.assets.find(item => item.path === path);
   const missing = () => element("span", "未加载配图 · " + (part.alt || part.ref), "desk-missing");
@@ -83,20 +84,21 @@ function placePicture(parent, part, note, urls) {
   const url = URL.createObjectURL(asset.blob);
   urls.push(url);
   image.alt = part.alt || "小记配图";
-  image.loading = "lazy";
+  image.loading = loading;
   image.addEventListener("error", () => image.replaceWith(missing()), { once: true });
   image.src = url;
   parent.append(image);
 }
 
-function renderLine(body, line, note, urls) {
+function renderLine(body, line, note, urls, headingTag = "h3") {
   if (!line.trim()) return;
   const heading = /^(#{1,6})\s+(.*)$/.exec(line);
-  if (heading && heading[2] === note.title) return;
-  let tag = heading ? "h3" : "p";
+  let tag = heading ? headingTag : "p";
   if (line.startsWith("> ")) tag = "blockquote";
   const text = heading ? heading[2] : line.replace(/^> /, "");
   const p = element(tag);
+  const author = heading ? memoryHeadings.indexOf(text) : -1;
+  if (author >= 0) p.dataset.author = participants[author];
   let start = 0;
   for (const part of pictureParts(text)) {
     p.append(text.slice(start, part.start));
@@ -107,8 +109,70 @@ function renderLine(body, line, note, urls) {
   body.append(p);
 }
 
-export function drawBody(container, note, urls) {
-  const body = element("div", undefined, "desk-prose");
-  for (const line of note.body.split("\n")) renderLine(body, line, note, urls);
-  container.append(body);
+function journalDateline(note, tag) {
+  const meta = element(tag, undefined, "desk-meta");
+  meta.append(plateDate(note.date));
+  if (note.place) {
+    const place = element("span");
+    place.append(element("span", "地点：", "sr-only"), note.place);
+    meta.append(place);
+  }
+  return meta;
+}
+
+function journalHeading(note, showDate) {
+  const header = element("header");
+  if (showDate) header.append(journalDateline(note, "div"));
+  header.append(element("h2", note.title));
+  if (note.tags.length) {
+    const tags = element("p", undefined, "desk-tags");
+    tags.append(element("span", "标签：", "sr-only"), note.tags.join(" · "));
+    header.append(tags);
+  }
+  return header;
+}
+
+function draftVoice(writing, value, index, note, urls) {
+  if (!value?.trim()) return;
+  const section = element("section", undefined, "desk-prose desk-voice");
+  const heading = element("h3", memoryHeadings[index]);
+  heading.dataset.author = participants[index];
+  section.append(heading);
+  for (const line of value.split("\n")) renderLine(section, line, note, urls, "h4");
+  writing.append(section);
+}
+
+function importedBody(writing, note, urls) {
+  const prose = element("div", undefined, "desk-prose");
+  const lines = note.body.split("\n");
+  const first = lines.findIndex(line => line.trim());
+  lines.forEach((line, index) => {
+    if (index === first && line.trimEnd() === "# " + note.title) return;
+    renderLine(prose, line, note, urls);
+  });
+  writing.append(prose);
+}
+
+export function drawNote(container, note, urls) {
+  const sheet = element("div", undefined, "desk-sheet");
+  const writing = element("div", undefined, "desk-writing");
+  const draft = note.id.startsWith("draft:") && Boolean(note.fields?.mine || note.fields?.yours);
+  const original = draft && note.assets[0];
+  writing.append(journalHeading(note, !original));
+  if (original) {
+    const figure = element("figure", undefined, "desk-photo");
+    const alt = "《" + note.title + "》的配图";
+    placePicture(figure, { ref: original.path, alt }, note, urls, "eager");
+    figure.append(journalDateline(note, "figcaption"));
+    sheet.classList.add("desk-illustrated");
+    sheet.append(figure);
+  }
+  if (draft) {
+    draftVoice(writing, note.fields.mine, 0, note, urls);
+    draftVoice(writing, note.fields.yours, 1, note, urls);
+  } else {
+    importedBody(writing, note, urls);
+  }
+  sheet.append(writing);
+  container.append(sheet);
 }
