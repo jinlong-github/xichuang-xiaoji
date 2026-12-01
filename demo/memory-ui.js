@@ -18,6 +18,7 @@ export function openMemory(note) {
   content.replaceChildren();
   drawNote(content, note, localUrls);
   dialog.dataset.view = "personal";
+  dialog.dataset.englishLabel = note.title;
   dialog.setAttribute("aria-label", note.title);
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
@@ -34,6 +35,7 @@ export function memoryExcerpt(note) {
 export function memoryImage(note, urls, lazy = true) {
   const picture = element("img");
   picture.alt = note.alt || note.title + "的配图";
+  if (!note.voices) picture.dataset.englishAlt = note.alt || "Photo: " + note.title;
   picture.width = 1400;
   picture.height = 933;
   if (lazy) picture.loading = "lazy";

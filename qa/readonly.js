@@ -193,9 +193,9 @@ function checkAccount(doc, session) {
   expect(page.textContent.includes("谁可以做什么"), "账户页缺少权限说明");
   expect(page.textContent.includes("两位成员和一位管理员"), "权限范围不清楚");
   expect(!page.querySelector(".account-users"), "游客可以访问用户管理");
-  const route = session.authenticated ? "/signout-with-chatgpt" : "/signin-with-chatgpt";
-  const link = page.querySelector('a[href^="' + route + '"]');
-  expect(link && link.target === "_top", "登录或退出入口不是顶层导航");
+  const link = session.authenticated ? [...page.querySelectorAll("button")]
+    .find(button => button.textContent === "退出登录") : page.querySelector('a[href="/login.html"]');
+  expect(link && (session.authenticated || link.target === "_top"), "登录或退出入口不可用");
   touchTargets([link], "账户登录入口");
   checkWidth(doc, page, "账户与权限");
 }
@@ -210,6 +210,29 @@ async function checkProtectedRoutes(doc, session) {
   }
 }
 
+async function checkPreferences(doc) {
+  const set = (name, value) => {
+    const select = doc.querySelector('[name="' + name + '"]');
+    select.value = value;
+    select.dispatchEvent(new doc.defaultView.Event("change", { bubbles: true }));
+  };
+  for (const value of ["ocean", "sage", "lavender", "rose"]) {
+    set("theme", value);
+    expect(doc.documentElement.dataset.theme === value, "主题未切换");
+  }
+  set("language", "en");
+  await until(() => doc.querySelector("#timeline-title").textContent === "Our timeline",
+    "时光轴未切换为英文");
+  checkWidth(doc, doc.querySelector("main"), "英文首页");
+  search(doc, "Two sides of an umbrella");
+  expect(doc.querySelectorAll(".axis-entry").length === 1, "英文标题搜索错误");
+  doc.querySelector('[data-layout="cards"]').click();
+  expect(doc.querySelectorAll(".moment-card").length === 1, "切换卡片后筛选丢失");
+  doc.querySelector('[data-layout="axis"]').click();
+  search(doc, "");
+  set("language", "zh-CN");
+}
+
 async function inspectSize(size, session) {
   const doc = await ready(openFrame(size));
   checkGuestControls(doc);
@@ -218,6 +241,7 @@ async function inspectSize(size, session) {
   expect(doc.querySelector("#encounter-start").textContent === "2026/11/22 22:20", "相遇起点错误");
   checkChapters(doc);
   checkSearchAndSort(doc);
+  await checkPreferences(doc);
   await checkAlbum(doc);
   await checkDay(doc);
   await checkProtectedRoutes(doc, session);

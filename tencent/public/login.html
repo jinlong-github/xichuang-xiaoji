@@ -5,12 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>账户登录 · 我们的时光集</title>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles-reader.css">
   <link rel="stylesheet" href="/access.css">
-  <script src="/login.js" defer></script>
+  <link rel="stylesheet" href="/appearance.css">
+  <meta name="theme-color" content="#fff3f7">
+  <script type="module" src="/login.js"></script>
 </head>
-<body>
+<body class="signin-page">
+  <div class="display-bar" data-appearance role="group" aria-label="显示设置"></div>
   <main class="panel account-identity">
-    <h1>账户登录</h1>
+    <h1><span aria-hidden="true">♡ </span>账户登录</h1>
     <form class="account-form" method="post" action="/api/login">
       <p><label>邮箱 <input name="email" type="email" autocomplete="username" required></label></p>
       <p><label>密码

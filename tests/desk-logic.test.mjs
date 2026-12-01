@@ -5,7 +5,7 @@ import { bindDraftEditor } from "../demo/journal-editor.js";
 function desk(t, persist = async () => {}) {
   const elements = {};
   const rights = {};
-  for (const key of ["title", "date", "place", "mine", "yours", "photo", "tags", "stage"]) {
+  for (const key of ["title", "date", "time", "place", "mine", "yours", "photo", "tags", "stage"]) {
     elements[key] = { value: "", focus() {} };
   }
   const controls = new Map();
@@ -297,4 +297,20 @@ test("published text and withdrawal both require publishing permission", async t
   assert.equal(d.commits.length, 0);
   assert.equal(d.elements.mine.value, "想补的一句");
   assert.match(d.messages.at(-1), /公开与撤回/);
+});
+
+test("entry editing preserves, changes and clears optional Beijing event time", async t => {
+  const d = desk(t);
+  const old = { ...existing("v1", "旧记录"), time: "22:20" };
+  d.editor.open(old);
+  assert.equal(d.elements.time.value, "22:20");
+  d.input("time", "09:05");
+  await d.submit();
+  const saved = d.commits[0].note;
+  assert.equal(saved.time, "09:05");
+  assert.match(saved.source, /time: "09:05"/);
+  d.editor.open(saved);
+  d.input("time", "");
+  await d.submit();
+  assert.doesNotMatch(d.commits[1].note.source, /^time:/m);
 });

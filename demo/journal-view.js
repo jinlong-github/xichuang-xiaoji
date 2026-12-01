@@ -1,3 +1,4 @@
+import { original } from "./language.js";
 import { memoryHeadings, participants } from "./participants.js";
 import { pictureParts, resolveImagePath } from "./markdown.js";
 import { plateDate } from "./album-date.js";
@@ -67,6 +68,7 @@ export function makeForm() {
     <div class="desk-fields">
       <label>标题<input name="title" required maxlength="180"></label>
       <label>日期<input name="date" type="date" required></label>
+      <label>时刻（选填，北京时间）<input name="time" type="time"></label>
       <label>恋爱阶段<select name="stage">${stageOptions()}</select></label>
       <label>地点（选填）<input name="place" maxlength="180"></label>
       <label>标签（用逗号分隔）<input name="tags" maxlength="400"></label>
@@ -117,7 +119,7 @@ function renderLine(body, line, note, urls, headingTag = "h3") {
   let tag = heading ? headingTag : "p";
   if (line.startsWith("> ")) tag = "blockquote";
   const text = heading ? heading[2] : line.replace(/^> /, "");
-  const p = element(tag);
+  const p = original(element(tag));
   const author = heading ? memoryHeadings.indexOf(text) : -1;
   if (author >= 0) p.dataset.author = participants[author];
   let start = 0;
@@ -135,7 +137,7 @@ function journalDateline(note, tag) {
   meta.append(plateDate(note.date, note.time));
   if (note.place) {
     const place = element("span");
-    place.append(element("span", "地点：", "sr-only"), note.place);
+    place.append(element("span", "地点：", "sr-only"), original(element("span", note.place)));
     meta.append(place);
   }
   return meta;
@@ -145,11 +147,12 @@ function journalHeading(note, showDate) {
   const header = element("header");
   header.append(element("p", stageOf(note).label, "desk-stage-label"));
   if (showDate) header.append(journalDateline(note, "div"));
-  header.append(element("h2", note.title));
+  header.append(original(element("h2", note.title)));
   const otherTags = withoutStageTags(note.tags);
   if (otherTags.length) {
     const tags = element("p", undefined, "desk-tags");
-    tags.append(element("span", "标签：", "sr-only"), otherTags.join(" · "));
+    tags.append(element("span", "标签：", "sr-only"));
+    tags.append(original(element("span", otherTags.join(" · "))));
     header.append(tags);
   }
   return header;

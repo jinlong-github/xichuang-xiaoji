@@ -1,3 +1,6 @@
+import { mountAppearance } from "/appearance.js";
+
+mountAppearance();
 const form = document.querySelector("form");
 form.addEventListener("submit", async event => {
   event.preventDefault();

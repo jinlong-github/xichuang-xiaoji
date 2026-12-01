@@ -1,3 +1,4 @@
+import { uiMessage } from "./language.js";
 import { memoryHeadings } from "./participants.js";
 import { createMarkdown, parseNote } from "./markdown.js";
 import { download, localPhotoBlob } from "./note-files.js";
@@ -41,6 +42,7 @@ function readDraft(form, previous) {
   const text = key => String(input.get(key) || "").trim();
   const fields = Object.fromEntries(["title", "date", "place", "mine", "yours"].map(key =>
     [key, text(key)]));
+  if (form.elements.time?.value) fields.time = form.elements.time.value;
   const inputTags = text("tags").split(/[,，]/).map(tag => tag.trim()).filter(Boolean);
   const tags = tagsForStage(inputTags, text("stage") || "daily");
   if (!fields.mine && !fields.yours) throw new Error("请至少写下一段回忆");
@@ -103,11 +105,12 @@ function syncEditorPermissions(state) {
 function openEditor(state, note) {
   const { session, form } = state;
   if (!session || session.note?.id !== note?.id || session.note?.revision !== note?.revision) {
-    if (session?.changes && !window.confirm("放弃表单中尚未保存的修改？")) return;
+    if (session?.changes && !window.confirm(uiMessage("放弃表单中尚未保存的修改？"))) return;
     form.reset();
     for (const [key, value] of Object.entries(note?.fields || {})) {
       form.elements.namedItem(key).value = value;
     }
+    if (form.elements.time) form.elements.time.value = note?.time || "";
     form.elements.date.value = note?.date || localDay();
     form.elements.tags.value = withoutStageTags(note?.tags).join("，");
     form.elements.stage.value = stageOf(note).id;

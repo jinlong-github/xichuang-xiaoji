@@ -108,10 +108,11 @@ export function createMarkdown({ title, date, time, place, tags, body }) {
   return [...fields, "---", "", body].join("\n") + (body.endsWith("\n") ? "" : "\n");
 }
 
-export function findNotes(notes, query = "") {
+export function findNotes(notes, query = "", extraFields) {
   const term = query.trim().toLocaleLowerCase();
   const visible = notes.filter(note => {
     const fields = [note.title, note.date, note.time || "", note.place, ...note.tags, note.body];
+    if (term && extraFields) fields.push(...extraFields(note));
     return !term || fields.some(field => field.toLocaleLowerCase().includes(term));
   });
   return visible.sort((a, b) => b.date.localeCompare(a.date)

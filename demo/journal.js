@@ -1,3 +1,4 @@
+import { uiMessage, original } from "./language.js";
 import { findNotes } from "./markdown.js";
 import { download, draftAction, readFolder, readLegacyDrafts } from "./note-files.js";
 import { downloadNoteAssets, privateCloudCopy } from "./cloud-notes.js";
@@ -62,7 +63,7 @@ async function changeDraft(state, action, value, revision) {
 
 async function removeNote(state, note) {
   requireNoteAction("delete", note);
-  if (!window.confirm("从时光集中删除《" + note.title + "》及其配图？")) return;
+  if (!window.confirm(uiMessage("从时光集中删除《" + note.title + "》及其配图？"))) return;
   try {
     if (state.editor.needsPhotoBackup(note)) {
       note.assets = (await downloadNoteAssets(note)).assets;
@@ -139,7 +140,7 @@ function listRow(state, note) {
     }
   });
   row.setAttribute("aria-current", String(state.selected === note.id));
-  row.append(element("strong", note.title));
+  row.append(original(element("strong", note.title)));
   const origin = note.id.startsWith("draft:") ? (note.published ? "公开" : "私密") : "文件预览";
   row.append(element("span", note.date + " · " + stageOf(note).label + " · " + origin));
   return row;
@@ -210,7 +211,7 @@ async function migrateLegacy(state, button) {
     const old = (await readLegacyDrafts()).filter(note => !existing.has(note.id));
     if (!canUseDesk(state)) return;
     if (!old.length) return message(state, "没有尚未迁移的旧版本机记录。");
-    if (!window.confirm("将 " + old.length + " 篇旧版记录存入时光集，默认为私密？")) return;
+    if (!window.confirm(uiMessage("将 " + old.length + " 篇旧版记录存入时光集，默认为私密？"))) return;
     for (const note of old) {
       requirePermission("notesCreate");
       if (!canUseDesk(state)) return;

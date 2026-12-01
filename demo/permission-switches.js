@@ -4,7 +4,9 @@ import { node, status, setCardBusy } from "./account-elements.js";
 
 function showSwitch(button, enabled) {
   button.setAttribute("aria-checked", String(enabled));
-  button.querySelector(".switch-value").textContent = enabled ? "开启" : "关闭";
+  const value = button.querySelector(".switch-value");
+  value.dataset.englishText = enabled ? "On" : "Off";
+  value.textContent = enabled ? "开启" : "关闭";
 }
 
 function bindSliding(button, change) {

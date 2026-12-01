@@ -1,3 +1,4 @@
+import { original } from "./language.js";
 import { originalPhotoURL, setSamplePhoto } from "./sample-photo.js";
 import { voiceHeadings } from "./sample-data.js";
 import { plateDate, memoryDate } from "./album-date.js";
@@ -24,6 +25,7 @@ function node(tag, value, className) {
 function photo(note, size = readerSize, lazy = false, urls = readerUrls) {
   const el = node("img");
   el.alt = note.alt || note.title + "的配图";
+  if (!note.voices) el.dataset.englishAlt = note.alt || "Photo: " + note.title;
   el.width = 1400;
   el.height = 933;
   if (lazy) el.loading = "lazy";
@@ -43,7 +45,9 @@ function action(label, callback, className) {
   return button;
 }
 
-function showReader(title, view) {
+function showReader(title, view, englishLabel) {
+  if (englishLabel !== undefined) dialog.dataset.englishLabel = englishLabel;
+  else delete dialog.dataset.englishLabel;
   dialog.dataset.view = view;
   dialog.setAttribute("aria-label", title);
   if (!dialog.open) dialog.showModal();
@@ -81,7 +85,7 @@ export function openNote(note) {
   if (!note.voices) {
     reader.replaceChildren();
     drawNote(reader, note, readerUrls);
-    showReader(note.title, "personal");
+    showReader(note.title, "personal", note.title);
     return;
   }
   const sheet = node("article", "", "story-sheet");
@@ -108,13 +112,15 @@ function openPhoto(note) {
   fullSize.target = "_blank";
   fullSize.rel = "noopener";
   const heading = node("h2", note.place || note.title);
+  if (!note.voices) original(heading);
   const links = node("div", "", "row");
   links.append(fullSize, action("读当天的小记", () => openNote(note), "button"));
   const caption = node("div", "", "photo-caption");
   const label = note.voices ? " · 虚构配图" : note.published ? " · 公开记录" : " · 私密记录";
   caption.append(node("p", memoryDate(note) + label, "dateline"), heading, links);
   reader.replaceChildren(photo(note), caption);
-  showReader((note.place || note.title) + "的照片", "photo");
+  const subject = note.place || note.title;
+  showReader(subject + "的照片", "photo", note.voices ? undefined : "Photo: " + subject);
 }
 
 export function renderAlbum(notes) {
@@ -123,10 +129,12 @@ export function renderAlbum(notes) {
   notes.filter(note => note.photo || note.assets?.length).forEach(note => {
     const button = action("", () => openPhoto(note), "album-card");
     const text = node("span", "", "album-copy");
-    text.append(node("span", note.place || note.title, "album-title"),
+    const name = node("span", note.place || note.title, "album-title");
+    text.append(note.voices ? name : original(name),
       node("span", memoryDate(note), "dateline"));
     button.append(photo(note, albumSize, true, albumUrls), text);
     button.setAttribute("aria-label", "查看" + (note.place || note.title) + "的照片");
+    if (!note.voices) button.dataset.englishLabel = "View photo: " + (note.place || note.title);
     gallery.append(button);
   });
   document.querySelector("#album").replaceChildren(gallery);
@@ -142,5 +150,9 @@ dialog.addEventListener("click", event => {
 });
 
 dialog.addEventListener("close", () => {
+  if (dialog.open) return;
+  reader.replaceChildren();
+  delete dialog.dataset.englishLabel;
+  dialog.setAttribute("aria-label", "阅读回忆");
   readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
 });

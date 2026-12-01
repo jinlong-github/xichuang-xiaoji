@@ -1,3 +1,4 @@
+import { mountAppearance } from "./appearance.js";
 import { participants, encounterAt } from "./participants.js";
 import { renderDay, renderGame, syncDayPermissions } from "./activities.js";
 import { mountJournal } from "./journal.js";
@@ -15,7 +16,7 @@ import { loadCloudNotes } from "./cloud-notes.js";
 
 const pages = [...document.querySelectorAll("[data-page]")];
 const links = [...document.querySelectorAll(".masthead [data-view]")];
-const aliases = { timeline: "home", journal: "desk", birthday: "day", games: "game" };
+const aliases = { timeline: "memory-timeline", journal: "desk", birthday: "day", games: "game" };
 const deskPage = document.querySelector('[data-page="desk"]');
 const game = document.querySelector("#game");
 let refreshDesk;
@@ -54,6 +55,7 @@ function requestedView() {
 function showView(moveFocus = false) {
   const name = requestedView();
   if (name === "main") return;
+  const timeline = name === "memory-timeline";
   const active = pages.find(page => page.dataset.page === name) || pages[0];
   if (active === deskPage && (deskPage.hidden || !refreshDesk)) {
     if (refreshDesk) refreshDesk();
@@ -68,7 +70,12 @@ function showView(moveFocus = false) {
   if (active.dataset.page === "day") renderDay(document.querySelector("#countdown"));
   if (active.dataset.page === "account") renderAccount(document.querySelector("#account-panel"));
   if (active.dataset.page === "room") mountRoom(document.querySelector("#room-demo"));
-  if (moveFocus) {
+  if (timeline) {
+    const section = document.querySelector("#memory-timeline");
+    section.tabIndex = -1;
+    section.focus({ preventScroll: true });
+    section.scrollIntoView();
+  } else if (moveFocus) {
     document.querySelector("#main").focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
@@ -162,6 +169,7 @@ function bindNavigation() {
 }
 
 async function start() {
+  mountAppearance();
   renderCover();
   mountMotion();
   bindNavigation();

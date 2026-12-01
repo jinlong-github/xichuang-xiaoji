@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="journal.css">
   <link rel="stylesheet" href="room.css">
   <link rel="stylesheet" href="access.css">
+  <link rel="stylesheet" href="appearance.css">
+  <link rel="stylesheet" href="timeline.css">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -35,6 +37,7 @@
       <a class="account-entry" id="account-entry" href="#account"
         data-view="account" aria-label="账户与权限">游客 · 登录</a>
     </div>
+    <div class="display-bar" data-appearance role="group" aria-label="显示设置"></div>
   </header>
   <main id="main" tabindex="-1">
     <noscript><p>请启用 JavaScript，或打开单文件离线版阅读示例图文。</p></noscript>
@@ -52,6 +55,7 @@
             <time id="encounter-start"></time><span>北京时间</span></p>
           <div class="hero-actions">
             <button class="button" type="button" data-explore>翻开我们的故事</button>
+            <a class="button secondary" href="#memory-timeline">查看时光轴</a>
             <button class="button secondary" type="button" data-write>记录此刻</button>
           </div>
         </div>
@@ -116,9 +120,9 @@
         <div class="journey-tabs" role="tablist" aria-label="恋爱阶段" id="journey-tabs"></div>
         <div id="chapter" role="tabpanel" aria-labelledby="stage-encounter"></div>
       </section>
-      <section class="daily-section" aria-labelledby="timeline-title">
+      <section class="daily-section" id="memory-timeline" aria-labelledby="timeline-title">
         <div class="section-heading">
-          <div><h2 id="timeline-title">时光里的每一天</h2></div>
+          <div><h2 id="timeline-title">我们的时光轴</h2></div>
           <button class="text-button" type="button" data-write>写下今天</button>
         </div>
         <div class="timeline-toolbar">
@@ -127,12 +131,22 @@
             <span class="sr-only">按日期、地点、标签或原文搜索小记</span>
             <input type="search" id="search" placeholder="找一段回忆…" maxlength="200">
           </label>
-          <label class="sort-picker">时间顺序
-            <select id="story-order"><option value="newest">最近的心动</option>
-              <option value="oldest">从相遇开始</option></select>
+          <label class="sort-picker">按事件时间排列
+            <select id="story-order"><option value="oldest">从早到晚</option>
+              <option value="newest">从晚到早</option></select>
           </label>
         </div>
         <p class="sr-only" role="status" id="matches"></p>
+        <div class="timeline-views" role="group" aria-label="浏览方式">
+          <label class="axis-source">选择记录来源
+            <select id="axis-source"><option value="sample">示例时光</option>
+              <option value="personal">我们的记录</option></select>
+          </label>
+          <button type="button" class="text-button" data-layout="axis" aria-pressed="true">
+            时光轴</button>
+          <button type="button" class="text-button" data-layout="cards" aria-pressed="false">
+            照片卡片</button>
+        </div>
         <div id="timeline"></div>
       </section>
       <section class="daily-invitation" aria-labelledby="invite-title">

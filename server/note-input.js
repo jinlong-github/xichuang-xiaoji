@@ -51,7 +51,9 @@ function validateFields(input, note) {
   if ([mine, yours].some(text => typeof text !== "string" || text.length > 100000)) {
     reject(400, "两人的回忆格式无效或过长。");
   }
-  return { title: note.title, date: note.date, place: note.place, mine, yours };
+  const fields = { title: note.title, date: note.date, place: note.place, mine, yours };
+  if (note.time) fields.time = note.time;
+  return fields;
 }
 
 async function validateAssets(env, form, input, note, id) {

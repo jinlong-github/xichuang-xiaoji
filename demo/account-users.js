@@ -1,3 +1,4 @@
+import { uiMessage } from "./language.js";
 import { accessState, apiFetch } from "./access.js";
 import { node, action, status, setCardBusy } from "./account-elements.js";
 import { mountPermissionSwitches } from "./permission-switches.js";
@@ -34,7 +35,7 @@ async function manageSlot(card, user, operation, report, update) {
   const message = operation === "invite" ? "为 " + labels[user.slot] +
     " 生成新邀请？原有未使用邀请将失效。" :
     "撤销 " + labels[user.slot] + " 的账户授权？重新加入需要新的邀请。";
-  if (!window.confirm(message)) return;
+  if (!window.confirm(uiMessage(message))) return;
   setCardBusy(card, true);
   report.textContent = "正在保存…";
   const base = "/api/users/" + user.slot;

@@ -1,3 +1,4 @@
+import { uiMessage, original } from "./language.js";
 import { setSamplePhoto } from "./sample-photo.js";
 import { encounterAnniversary } from "./story-time.js";
 import { accessState, apiFetch, can, requirePermission } from "./access.js";
@@ -30,6 +31,7 @@ function renderCalendar(card) {
   const record = localDay || sample;
   const result = calendar.countdown(record.month, record.day);
   const name = node("h3", record.name);
+  if (localDay) original(name);
   const count = node("p", undefined, "activity-number");
   if (result.days) {
     count.append("还剩 ", node("strong", String(result.days)), " 天");
@@ -95,8 +97,8 @@ function dayForm(container, record) {
   form.addEventListener("submit", event => {
     event.preventDefault();
     const value = {name: name.value.trim(), month: month.valueAsNumber, day: day.valueAsNumber};
-    if (!value.name) name.setCustomValidity("请填写纪念日名称");
-    if (!calendar.validDay(value.month, value.day)) day.setCustomValidity("这个月份没有这一天");
+    if (!value.name) name.setCustomValidity(uiMessage("请填写纪念日名称"));
+    if (!calendar.validDay(value.month, value.day)) day.setCustomValidity(uiMessage("这个月份没有这一天"));
     if (form.reportValidity()) updateDay(container, value);
   });
   return form;
@@ -241,7 +243,7 @@ function guessForm(onReveal) {
   answer.addEventListener("input", () => answer.setCustomValidity(""));
   form.addEventListener("submit", event => {
     event.preventDefault();
-    if (!answer.value.trim()) answer.setCustomValidity("请先写下一个地点");
+    if (!answer.value.trim()) answer.setCustomValidity(uiMessage("请先写下一个地点"));
     if (form.reportValidity()) onReveal(answer.value.trim());
   });
   return form;
@@ -258,7 +260,8 @@ function gameRound(container, context) {
   controls.append(title);
   if (revealed) {
     if (playing.guess) {
-      const right = playing.guess.normalize("NFKC") === card.place.normalize("NFKC");
+      const guess = playing.guess.normalize("NFKC").toLowerCase();
+      const right = [card.place, uiMessage(card.place)].some(p => p.toLowerCase() === guess);
       const feedback = right ? "猜对了！" : "你猜的是“" + playing.guess + "”，这次差了一点。";
       controls.append(node("p", feedback, "muted"));
     }
