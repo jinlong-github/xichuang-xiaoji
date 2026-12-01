@@ -215,7 +215,7 @@ async function inspectSize(size, session) {
   checkGuestControls(doc);
   touchTargets(doc.querySelectorAll(".masthead a"), "导航");
   checkWidth(doc, doc.querySelector("main"), "首页");
-  expect(doc.querySelector("#encounter-start").textContent === "2026/11/22 10:20", "相遇起点错误");
+  expect(doc.querySelector("#encounter-start").textContent === "2026/11/22 22:20", "相遇起点错误");
   checkChapters(doc);
   checkSearchAndSort(doc);
   await checkAlbum(doc);

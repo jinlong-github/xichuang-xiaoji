@@ -46,7 +46,7 @@ test("relative moments cross years and keep Beijing civil dates", () => {
   }
   assert.equal(beijingDay(new Date("2026-11-21T15:59:59Z")), "2026-11-21");
   assert.equal(beijingDay(new Date("2026-11-21T16:00:00Z")), "2026-11-22");
-  assert.equal(beijingDay(new Date("2026-11-22T10:20:00+08:00")), "2026-11-22");
+  assert.equal(beijingDay(new Date(encounterAt)), "2026-11-22");
   assert.throws(() => storyMoment("unknown"), /未知/);
 });
 

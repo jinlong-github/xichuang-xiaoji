@@ -3,14 +3,14 @@ import { encounterAt } from "./participants.js";
 // Elapsed minutes after the encounter; also read by the Python offline builder.
 const storyOffsets = Object.freeze({
   "hello": 0,
-  "closer": 2090,
-  "first-date": 4690,
-  "together": 7610,
-  "rain": 8960,
-  "tea": 9000,
-  "train": 10320,
-  "strawberry": 12010,
-  "room": 12160
+  "closer": 1370,
+  "first-date": 3970,
+  "together": 6890,
+  "rain": 8240,
+  "tea": 8280,
+  "train": 9600,
+  "strawberry": 11290,
+  "room": 11440
 });
 const beijingOffset = 8 * 60 * 60 * 1000;
 

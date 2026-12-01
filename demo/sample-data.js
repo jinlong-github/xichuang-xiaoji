@@ -7,7 +7,7 @@ const stories = [
     tags: ["相遇", "初识"], photo: "assets/lanterns.jpg",
     photoShowsPlace: false,
     alt: "纸灯小巷的虚构情境配图，初识发生在线上",
-    excerpt: "那天上午，一句你好出现在聊天框里。",
+    excerpt: "那天晚上，一句你好出现在聊天框里。",
     voices: [
       "第一次给你发消息，想好的开场白删了又写，最后只发出一句你好。",
       "看到那条消息时，我停下手里的事回了你。聊起喜欢的歌，发现我们收藏过同一段旋律。",
