@@ -36,13 +36,15 @@
     <noscript><p>请启用 JavaScript，或打开单文件离线版阅读示例图文。</p></noscript>
     <section data-page="home" aria-label="恋爱时光集">
       <div class="hero">
-        <div class="hero-glow" aria-hidden="true"></div>
         <div class="hero-copy">
+          <div class="hero-hearts" aria-hidden="true">
+            <span>♡</span><span>♥</span><span>✦</span></div>
+          <p class="hero-kicker">两个人，一本慢慢写的时光集</p>
           <p id="cover-owners" class="couple-names"></p>
           <h1>从第一次遇见，<br>到<span>每一天的我们。</span></h1>
           <p class="hero-intro">初见的心动，重逢的拥抱，还有一起度过的平凡日子。<br>
             都想好好收藏。</p>
-          <p class="encounter-start"><span>我们的相遇起点</span>
+          <p class="encounter-start"><span>♡ 我们的相遇起点</span>
             <time id="encounter-start"></time><span>北京时间</span></p>
           <div class="hero-actions">
             <button class="button" type="button" data-explore>翻开我们的故事</button>
@@ -50,27 +52,49 @@
           </div>
         </div>
         <div class="hero-gallery">
-          <span class="floating-heart heart-one" aria-hidden="true">♥</span>
-          <span class="floating-heart heart-two" aria-hidden="true">♡</span>
           <button class="memory-cover" type="button" data-action="featured"
             aria-label="打开示例故事 晚霞里，刚好牵住你">
+            <span class="photo-sticker">相爱 · 精选回忆</span>
             <img id="hero-photo" src="assets/seaside.jpg" width="1400" height="933"
               alt="虚构情侣在海边晚霞中牵手" fetchpriority="high"
               srcset="assets/seaside-480.jpg 480w, assets/seaside-900.jpg 900w,
                 assets/seaside.jpg 1400w"
-              sizes="(max-width: 48rem) 80vw, 38vw">
+              sizes="(max-width: 48rem) 90vw, 42vw">
             <span class="memory-caption"><span>晚霞里的约定</span><span>♡</span></span>
             <span class="photo-date" id="featured-date"></span>
+            <span class="photo-read">点开这段回忆</span>
           </button>
-          <figure class="little-photo">
-            <img src="assets/cafe.jpg" alt="两人分享的草莓甜点，虚构配图" width="1400" height="933"
-              srcset="assets/cafe-480.jpg 480w, assets/cafe-900.jpg 900w, assets/cafe.jpg 1400w"
-              sizes="(max-width: 48rem) 34vw, 15vw">
-            <figcaption>今天的甜，分你一半。</figcaption>
-          </figure>
-          <span class="hero-sparkle" aria-hidden="true">✦</span>
         </div>
       </div>
+      <nav class="feature-cards" aria-label="时光集快捷入口">
+        <a class="feature-card feature-album" href="#album">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="5" y="5" width="22" height="22" rx="5"></rect>
+              <circle cx="12" cy="12" r="2"></circle><path d="m7 24 7-7 4 4 4-5 5 7"></path>
+            </svg></span>
+          <span class="feature-copy"><strong>心动相册</strong>
+            <span>把每一次心动，装进照片里。</span></span>
+        </a>
+        <a class="feature-card feature-days" href="#day">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="5" y="7" width="22" height="21" rx="5"></rect>
+              <path d="M10 3v8M22 3v8M5 14h22M12 20l4 4 5-6"></path>
+            </svg></span>
+          <span class="feature-copy"><strong>特别的日子</strong>
+            <span>记得相遇，也期待下一个纪念日。</span></span>
+        </a>
+        <button class="feature-card feature-write" type="button" data-write>
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="5" y="6" width="22" height="21" rx="5"></rect>
+              <path d="m7 10 9 7 9-7M11 22h10"></path>
+            </svg></span>
+          <span class="feature-copy"><strong>写下此刻</strong>
+            <span>一张照片、两句话，收藏今天。</span></span>
+        </button>
+      </nav>
       <section class="collection" id="journey" aria-labelledby="journey-title">
         <div class="collection-heading">
           <div><h2 id="journey-title">我们的恋爱时光</h2></div>

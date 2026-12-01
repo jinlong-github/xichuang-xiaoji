@@ -13,6 +13,7 @@ const chapterLines = [
   "从这一刻起，每个以后都想和你一起。",
   "平凡日子里，你是我最想收藏的温柔。"
 ];
+const stageSymbols = ["✦", "✉", "❋", "♡", "☀"];
 
 function readSource() {
   try { return localStorage.getItem("xichuang-collection") || "sample"; }
@@ -37,7 +38,9 @@ function paintTabs(state) {
     button.setAttribute("aria-controls", "chapter");
     button.id = "stage-" + stage.id;
     button.tabIndex = state.stage === stage.id ? 0 : -1;
-    button.append(element("span", stage.label, "stage-label"));
+    const symbol = element("span", stageSymbols[index], "stage-icon");
+    symbol.setAttribute("aria-hidden", "true");
+    button.append(symbol, element("span", stage.label, "stage-label"));
     const count = entries.filter(note => stageOf(note).id === stage.id).length;
     button.append(element("small", count ? count + " 段回忆" : "等你记录"));
     button.addEventListener("keydown", event => {
@@ -101,7 +104,10 @@ function dailyCard(note, state) {
   copy.append(meta, element("strong", note.title));
   copy.append(element("span", memoryExcerpt(note), "moment-text"));
   const place = note.place ? "♡ " + note.place : "♡ " + stageOf(note).label;
-  copy.append(element("span", place, "moment-place"));
+  const footer = element("span", "", "moment-footer");
+  footer.append(element("span", place, "moment-place"));
+  footer.append(element("span", "翻开回忆", "moment-open"));
+  copy.append(footer);
   button.append(picture, copy);
   item.append(button);
   return item;

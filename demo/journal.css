@@ -7,28 +7,50 @@
   max-width: 100%;
   overflow-wrap: anywhere;
   border: 1px solid var(--line);
-  border-radius: 2rem;
+  border-radius: 1rem;
   color: var(--ink);
   background: var(--surface);
 }
-#journal button:hover { border-color: var(--accent); }
-#journal button.desk-primary { background: #bf3b6c; color: white; border-color: #bf3b6c; }
+#journal button:hover { border-color: var(--accent); background: #fff0f6; }
+#journal button.desk-primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+#journal button.desk-primary:hover { background: #a72f64; }
+#journal button:focus-visible {
+  outline: 3px solid #eaa3c3;
+  outline-offset: 3px;
+}
 #journal button:disabled { opacity: .6; }
 #journal .desk-status { color: #9f385d; margin-block: .75rem; overflow-wrap: anywhere; }
-#journal .desk-help, #journal .desk-meta, #journal .desk-count { color: var(--muted); }
+#journal .desk-help, #journal .desk-meta, #journal .desk-count {
+  color: var(--muted);
+  font-size: .9375rem;
+  line-height: 1.75;
+}
 #journal .desk-count { margin-block: .6rem; }
 #journal .desk-help { margin-block: .45rem; }
 #journal .desk-split {
   display: grid;
   grid-template-columns: minmax(11rem, .8fr) minmax(0, 2fr);
-  gap: clamp(1rem, 3vw, 2.8rem);
-  border-top: 1px solid var(--line);
-  padding-top: 1.3rem;
+  gap: clamp(1rem, 2.5vw, 1.5rem);
+  padding-top: 1rem;
+}
+#journal .desk-list {
+  align-self: start;
+  padding: clamp(1rem, 2vw, 1.25rem);
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background: var(--surface);
+  box-shadow: var(--shadow);
 }
 #journal .desk-search, #journal .desk-stage, #journal .desk-form label {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: .35rem;
+  font-size: .9375rem;
+  font-weight: 600;
 }
 #journal input:not([hidden]), #journal textarea, #journal select {
   width: 100%;
@@ -39,8 +61,13 @@
   padding: .55rem .7rem;
   border: 1px solid var(--line);
   color: var(--ink);
-  background: var(--surface);
-  border-radius: .75rem;
+  background: #fff;
+  border-radius: .85rem;
+}
+#journal input:focus-visible, #journal textarea:focus-visible, #journal select:focus-visible {
+  border-color: var(--accent);
+  outline: 3px solid #f4c9dc;
+  outline-offset: 2px;
 }
 #journal .desk-stage { margin-top: .75rem; }
 #journal select {
@@ -60,14 +87,15 @@
   gap: .2rem;
   width: 100%;
   margin-bottom: .65rem;
-  padding: .8rem 1rem;
+  padding: .8rem .85rem;
   border-radius: 1rem;
   overflow-wrap: anywhere;
 }
 #journal .desk-list button span { color: var(--muted); font-size: .875rem; }
 #journal .desk-list button[aria-current="true"] {
-  border-color: #dfa3b8;
-  background: #ffedf4;
+  border-color: #dd94b4;
+  background: #ffe9f2;
+  box-shadow: inset 3px 0 #ca5c8b;
 }
 #journal .desk-detail {
   border: 1px solid var(--line);
@@ -75,6 +103,7 @@
   background: var(--surface);
   padding: clamp(1rem, 2.5vw, 2rem);
   overflow-wrap: anywhere;
+  box-shadow: var(--shadow);
 }
 #journal .desk-sheet { display: grid; gap: 1.25rem; margin-bottom: 1.5rem; }
 #journal .desk-writing { min-width: 0; max-width: 44rem; }
@@ -86,7 +115,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0 .75rem;
-  font-family: var(--serif);
+  font-family: var(--sans);
 }
 #journal .desk-photo .desk-meta { padding-inline: .25rem; }
 #journal .desk-tags { margin-top: .4rem; }
@@ -94,7 +123,7 @@
   align-self: start;
   padding: .5rem;
   border: 1px solid var(--line);
-  border-radius: 1.1rem;
+  border-radius: 1.25rem;
   background: #fff4f8;
 }
 #journal .desk-photo img {
@@ -102,7 +131,7 @@
   height: auto;
   max-height: 62vh;
   object-fit: contain;
-  border-radius: .75rem;
+  border-radius: .9rem;
 }
 #journal .desk-illustrated { display: flex; flex-wrap: wrap; }
 #journal .desk-illustrated > * { flex: 1 1 16.875rem; min-width: 0; }
@@ -130,11 +159,13 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: clamp(.9rem, 2.5vw, 1.8rem);
-  background: var(--surface);
+  background: linear-gradient(145deg, #fffafd, #fff1f7);
   border: 1px solid var(--line);
   border-radius: 1.5rem;
   margin-block: 1rem;
+  box-shadow: var(--shadow);
 }
+#journal .desk-form h2 { color: var(--ink); font-size: 1.4rem; }
 #journal .desk-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

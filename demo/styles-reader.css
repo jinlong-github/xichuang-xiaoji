@@ -4,14 +4,19 @@
   text-align: left;
   border: 1px solid var(--line);
   background: var(--surface);
+  box-shadow: var(--shadow);
   transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
 }
-.dateline { font: .9rem/1.7 var(--sans); font-variant-numeric: tabular-nums; color: var(--muted); }
+.dateline {
+  font: .875rem/1.7 var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
 .album-copy { display: flex; flex-direction: column; align-items: flex-start; }
 .album-title { font: 750 clamp(1.18rem, 2vw, 1.5rem)/1.5 var(--sans); }
 .album-copy, .reader-body { min-width: 0; overflow-wrap: anywhere; }
-.album-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
-.album-card { min-width: 0; padding: .65rem; border-radius: 1.6rem; overflow: hidden; }
+.album-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.album-card { min-width: 0; padding: .6rem; border-radius: 1.5rem; overflow: hidden; }
 .album-card img {
   width: 100%;
   height: auto;
@@ -19,14 +24,22 @@
   object-fit: cover;
   border-radius: 1rem;
 }
-.album-copy { gap: .3rem; padding: 1rem .6rem .5rem; }
+.album-copy { gap: .65rem; padding: 1rem .6rem .65rem; }
+.album-copy .dateline {
+  max-width: 100%;
+  padding: .3rem .6rem;
+  border-radius: .7rem;
+  background: #fff0f6;
+  color: #8f4d6a;
+}
+.album-card:focus-visible { outline: 3px solid #d46b9c; outline-offset: 4px; }
 .empty { padding-block: 1.6rem; color: var(--muted); }
 @media (hover: hover) {
   .album-card:hover {
-    transform: translateY(-4px);
-    border-color: #e9b9ca;
-    box-shadow: 0 .8rem 2rem #9f426514;
+    border-color: #df95b6;
+    box-shadow: 0 .9rem 2.25rem #9f476b20;
   }
+  html[data-motion="on"] .album-card:hover { transform: translateY(-4px); }
   .album-card:hover .album-title { color: var(--accent); }
 }
 dialog#reader {
@@ -41,11 +54,11 @@ dialog#reader {
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 1.6rem;
-  box-shadow: 0 1.5rem 6rem #421d3a38;
+  border-radius: 1.5rem;
+  box-shadow: 0 1.5rem 6rem #67334d40;
   overscroll-behavior: contain;
 }
-#reader::backdrop { background: #2f163e80; backdrop-filter: blur(7px); }
+#reader::backdrop { background: #3e203c80; backdrop-filter: blur(7px); }
 #reader[open] { animation: reader-arrive .26s ease-out; }
 body:has(#reader[open]) { overflow: hidden; }
 dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-gap))); }
@@ -55,7 +68,8 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   display: flex;
   justify-content: flex-end;
   padding: .5rem max(.8rem, env(safe-area-inset-right, 0px));
-  background: var(--surface);
+  background: #fff8fcec;
+  backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
   z-index: 1;
 }
@@ -70,11 +84,12 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   border: 1px solid var(--line);
   border-radius: 2rem;
   background: var(--surface);
-  color: var(--ink);
+  color: var(--accent);
   font-size: 1rem;
 }
 .reader-close span { font-size: 1.35rem; line-height: 1; }
-.reader-close:hover { background: var(--paper); }
+.reader-close:hover { background: #ffe8f2; border-color: #e3a2bf; }
+.reader-close:focus-visible { outline: 3px solid #eaa3c3; outline-offset: 3px; }
 .reader-body { padding: clamp(1.1rem, 3.8vw, 2.75rem); }
 .reader-body img {
   width: 100%;
@@ -93,8 +108,13 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   grid-template-columns: minmax(0, 1fr);
 }
 .story-plate, .story-copy { min-width: 0; padding: var(--leaf-pad); }
-.story-plate { background: linear-gradient(155deg, #fff1f5, #f4effb); }
-.reader-body .story-plate img { max-height: none; border-radius: 1rem; }
+.story-plate { background: linear-gradient(155deg, #ffe9f2, #fff4f9 60%, #f4edfc); }
+.reader-body .story-plate img {
+  max-height: none;
+  border: .4rem solid #fff;
+  border-radius: 1.2rem;
+  box-shadow: 0 .6rem 1.8rem #9f476b18;
+}
 .story-plate figcaption {
   display: flex;
   justify-content: space-between;
@@ -103,7 +123,7 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   gap: .25rem 1rem;
   margin-top: .5rem;
   color: var(--muted);
-  font: .94rem/1.6 var(--sans);
+  font: 1rem/1.7 var(--sans);
 }
 .plate-date summary {
   width: fit-content;
@@ -111,20 +131,27 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   min-height: 2.75rem;
   line-height: 2.75rem;
   cursor: pointer;
+  color: #8d4565;
 }
+.plate-date summary:focus-visible { outline: 3px solid #eaa3c3; outline-offset: 3px; }
 .plate-date summary::marker { font-size: .7em; }
 .plate-date small { display: block; font: .875rem/1.5 var(--sans); }
 .story-heading { margin-bottom: 1.4rem; }
-.story-heading > p { margin-bottom: .4rem; font: .875rem/1.6 var(--sans); color: var(--muted); }
+.story-heading > p { margin-bottom: .5rem; font: .875rem/1.6 var(--sans); color: var(--accent); }
 .story-heading h2 { font-size: clamp(1.65rem, 3vw, 2.5rem); line-height: 1.4; }
 .story-voice {
   margin-top: 1rem;
   padding: 1rem 1.2rem;
-  border-radius: 1rem;
+  border: 1px solid #e9dced;
+  border-radius: 1.25rem;
   color: var(--indigo, #7554a3);
-  background: #f8f4fc;
+  background: #faf5ff;
 }
-.story-voice[data-voice="1"] { color: var(--rouge, #b83e6b); background: #fff3f7; }
+.story-voice[data-voice="1"] {
+  color: var(--rouge, #b83e6b);
+  background: #fff0f6;
+  border-color: #f0d0df;
+}
 .story-voice h3, .story-postscript h3 { font: 750 1rem/1.5 var(--sans); }
 .story-voice p, .story-postscript p {
   margin-top: .5rem;
@@ -160,7 +187,7 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   border: 1px solid var(--line);
   border-radius: 1.5rem;
   background: var(--surface);
-  box-shadow: 0 .5rem 2rem #9f426509;
+  box-shadow: var(--shadow);
 }
 .stack { display: grid; align-content: start; gap: .95rem; }
 .row { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
@@ -169,8 +196,9 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   width: 100%;
   border: 1px solid var(--line);
   padding: .65rem .85rem;
-  border-radius: .75rem;
-  background: var(--paper);
+  border-radius: .85rem;
+  color: var(--ink);
+  background: #fff;
 }
 .activity-guess .button { justify-self: start; }
 .muted { color: var(--muted); }
@@ -181,19 +209,20 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   min-width: 2.75rem;
   min-height: 2.75rem;
   padding: .65rem 1.2rem;
-  border: 1px solid transparent;
-  border-radius: 2rem;
-  background: #bf3b6c;
+  border: 1px solid var(--accent);
+  border-radius: 1rem;
+  background: var(--accent);
   color: #fff;
   font-size: 1rem;
   font-weight: 700;
   line-height: 1.55;
   text-decoration: none;
-  transition: background .2s ease, box-shadow .2s ease;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
-.button.secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
-.button:hover { background: #b63866; box-shadow: 0 .35rem 1rem #b6386626; }
-.button.secondary:hover { background: #fff0f5; }
+.button.secondary { background: #fffafd; color: var(--accent); border-color: #ecc1d4; }
+.button:hover { background: #a72f64; border-color: #a72f64; box-shadow: 0 .4rem 1rem #ae3b6c26; }
+.button.secondary:hover { background: #ffeaf3; border-color: #db92b2; }
+.button:focus-visible { outline: 3px solid #eaa3c3; outline-offset: 3px; }
 @media (max-width: 50rem) {
   .album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 }
@@ -204,9 +233,8 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
 }
 html[data-motion="off"] #reader[open] { animation: none; }
 html[data-motion="off"] :is(.album-card, .button) { transition: none; }
-html[data-motion="off"] :is(.album-card:hover) { transform: none; }
 @media (prefers-reduced-motion: reduce) {
   #reader[open] { animation: none; }
   .album-card, .button { transition: none; }
-  .album-card:hover { transform: none; }
+  html[data-motion="on"] .album-card:hover { transform: none; }
 }

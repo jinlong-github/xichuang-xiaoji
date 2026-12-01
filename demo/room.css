@@ -1,11 +1,15 @@
-.room-intro { margin: 0 0 1.3rem; color: var(--muted); }
-.room-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem; }
-.room-controls, .room-preview { display: grid; align-content: start; gap: .7rem; }
+.room-intro { margin: 0 0 1.3rem; color: var(--muted); font-size: 1rem; line-height: 1.8; }
+.room-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.room-controls, .room-preview { display: grid; align-content: start; gap: .85rem; }
 .room-controls, .room-preview {
   grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
   padding: clamp(1.2rem, 2.5vw, 2rem);
+  border-radius: 1.5rem;
 }
+.room-controls h2, .room-preview h2 { color: var(--ink); font-size: 1.35rem; line-height: 1.5; }
+.room-preview { background: linear-gradient(150deg, #fff3f8, #fffafd); }
+.room-preview > p { font-size: 1rem; line-height: 1.8; }
 .room-role { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin: .6rem 0; }
 .room-role select {
   border: 1px solid var(--line);
@@ -13,6 +17,8 @@
   border-radius: .8rem;
   padding: .6rem 2.4rem .6rem .85rem;
   min-height: 2.75rem;
+  min-width: 8rem;
+  max-width: 100%;
   font-size: max(1rem, 16px);
   appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%),
@@ -21,25 +27,36 @@
   background-size: .3rem .3rem;
   background-repeat: no-repeat;
 }
+.room-role select:focus-visible {
+  outline: 3px solid #f4c9dc;
+  outline-offset: 2px;
+  border-color: var(--accent);
+}
 #room-share label, #room-ai label {
   display: flex;
   align-items: center;
   min-height: 2.75rem;
-  gap: .6rem;
+  gap: .7rem;
+  padding-block: .35rem;
+  font-size: 1rem;
+  line-height: 1.7;
 }
 .room-controls input {
   flex: none;
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.2rem;
+  height: 1.2rem;
   margin: 0;
   accent-color: var(--accent);
 }
-.room-controls small { color: var(--muted); font-size: .88rem; margin: -.45rem 0 .75rem 1.75rem; }
+.room-controls small { color: var(--muted); font-size: .875rem; margin: -.45rem 0 .5rem 1.9rem; }
 .room-preview blockquote {
   margin: .5rem 0;
-  padding: 1rem 1.2rem;
-  border-radius: 1rem;
-  background: #fff0f6;
+  padding: 1.15rem 1.25rem;
+  border: 1px solid #ecc1d3;
+  border-radius: 1.25rem;
+  color: #79465e;
+  background: #fff;
+  box-shadow: 0 .35rem 1rem #9f476b0a;
   font: 1.08rem/1.85 var(--sans);
 }
 @media (max-width: 45rem) { .room-layout { grid-template-columns: minmax(0, 1fr); } }

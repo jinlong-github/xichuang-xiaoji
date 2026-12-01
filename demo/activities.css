@@ -2,7 +2,7 @@
 .activity-round {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: clamp(1rem, 3vw, 2.5rem);
+  gap: clamp(1rem, 2.5vw, 1.8rem);
   align-items: stretch;
 }
 
@@ -11,25 +11,54 @@
 .activity-invitation,
 .activity-picker,
 .activity-form {
-  padding: clamp(1.25rem, 4vw, 3rem);
+  padding: clamp(1.25rem, 3.5vw, 2.7rem);
+  border-radius: 1.5rem;
 }
 
 .activity-calendar {
+  position: relative;
   display: grid;
   align-content: center;
+  min-height: 22rem;
+  overflow: hidden;
   text-align: center;
-  background: linear-gradient(145deg, #ffe2ec, #f4e9fd);
+  background: linear-gradient(145deg, #ffdce9, #fff1f6 58%, #f0e6fc);
+  border-color: #edbfd3;
+}
+
+.activity-calendar::before {
+  content: "";
+  position: absolute;
+  width: 14rem;
+  height: 14rem;
+  top: -8rem;
+  right: -5rem;
+  border: 2rem solid #ffffff70;
+  border-radius: 50%;
+  pointer-events: none;
 }
 
 .activity-calendar > * {
+  position: relative;
   margin: .3rem 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
+.activity-calendar h3 { color: #893655; font-size: 1.35rem; }
+.activity-calendar > .muted { color: #825267; font-size: .9375rem; }
+
 .activity-number {
   color: var(--accent);
   font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+}
+
+.activity-form h3, .activity-game-controls h3, .activity-invitation h3, .activity-picker h3 {
+  color: var(--ink);
+  font-size: clamp(1.25rem, 2.5vw, 1.55rem);
+  line-height: 1.5;
 }
 
 .activity-number strong {
@@ -66,17 +95,19 @@
 .activity-thumbs {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr));
-  gap: .75rem;
+  gap: .9rem;
 }
 
 .activity-thumb {
   display: block;
   overflow: hidden;
-  padding: .4rem;
+  padding: .45rem;
   border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: var(--surface);
+  border-radius: 1.2rem;
+  background: #fff;
+  box-shadow: 0 .25rem .85rem #9f476b0d;
   cursor: pointer;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
 }
 
 .activity-thumb img,
@@ -88,14 +119,16 @@
 
 .activity-thumb img {
   aspect-ratio: 4 / 3;
-  border-radius: .65rem;
+  border-radius: .8rem;
 }
 
 .activity-photo {
   max-height: 28rem;
   object-fit: contain;
   align-self: center;
-  border-radius: 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: var(--paper);
 }
 
 .activity-round {
@@ -110,12 +143,31 @@
 }
 .activity-layout .button, #game .button { min-height: 2.75rem; }
 .activity-guess, .activity-form .field { grid-template-columns: minmax(0, 1fr); }
+.activity-form .field { font-size: .9375rem; color: var(--ink); }
+.activity-form .muted, .activity-game-controls .muted { font-size: 1rem; line-height: 1.8; }
+.activity-guess input:focus-visible, .activity-form input:focus-visible {
+  border-color: var(--accent);
+  outline: 3px solid #f4c9dc;
+  outline-offset: 2px;
+  background: #fff;
+}
+
+@media (hover: hover) {
+  .activity-thumb:hover { border-color: #d887ac; box-shadow: 0 .5rem 1.2rem #9f476b1a; }
+  html[data-motion="on"] .activity-thumb:hover { transform: translateY(-3px); }
+}
 
 @media (max-width: 42rem) {
   .activity-layout,
   .activity-round {
     grid-template-columns: minmax(0, 1fr);
   }
+  .activity-calendar { min-height: 18rem; }
+}
+html[data-motion="off"] .activity-thumb { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .activity-thumb { transition: none; }
+  html[data-motion="on"] .activity-thumb:hover { transform: none; }
 }
 @media (max-width: 35rem) {
   .activity-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
