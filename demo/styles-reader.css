@@ -32,7 +32,6 @@
   background: #fff0f6;
   color: #8f4d6a;
 }
-.album-card:focus-visible { outline: 3px solid #d46b9c; outline-offset: 4px; }
 .empty { padding-block: 1.6rem; color: var(--muted); }
 @media (hover: hover) {
   .album-card:hover {
@@ -88,8 +87,9 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   font-size: 1rem;
 }
 .reader-close span { font-size: 1.35rem; line-height: 1; }
-.reader-close:hover { background: #ffe8f2; border-color: #e3a2bf; }
-.reader-close:focus-visible { outline: 3px solid #eaa3c3; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .reader-close:hover { background: #ffe8f2; border-color: #e3a2bf; }
+}
 .reader-body { padding: clamp(1.1rem, 3.8vw, 2.75rem); }
 .reader-body img {
   width: 100%;
@@ -133,7 +133,6 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   cursor: pointer;
   color: #8d4565;
 }
-.plate-date summary:focus-visible { outline: 3px solid #eaa3c3; outline-offset: 3px; }
 .plate-date summary::marker { font-size: .7em; }
 .plate-date small { display: block; font: .875rem/1.5 var(--sans); }
 .story-heading { margin-bottom: 1.4rem; }
@@ -220,9 +219,14 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 .button.secondary { background: #fffafd; color: var(--accent); border-color: #ecc1d4; }
-.button:hover { background: #a72f64; border-color: #a72f64; box-shadow: 0 .4rem 1rem #ae3b6c26; }
-.button.secondary:hover { background: #ffeaf3; border-color: #db92b2; }
-.button:focus-visible { outline: 3px solid #eaa3c3; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .button:not(:disabled):hover {
+    background: #a72f64;
+    border-color: #a72f64;
+    box-shadow: 0 .4rem 1rem #ae3b6c26;
+  }
+  .button.secondary:not(:disabled):hover { background: #ffeaf3; border-color: #db92b2; }
+}
 @media (max-width: 50rem) {
   .album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 }

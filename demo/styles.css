@@ -34,7 +34,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button:not(:disabled) { cursor: pointer; }
 button, a, input, select, textarea { touch-action: manipulation; }
 a { color: inherit; text-underline-offset: .22em; }
-:focus-visible { outline: 3px solid #a14682; outline-offset: 4px; }
+:where(a, button, input, select, textarea, summary,
+  [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid #a14682;
+  outline-offset: 3px;
+}
+/* Navigation focuses this landmark without turning the whole page into a control. */
+#main:focus { outline: none; }
 ::selection { color: #501d39; background: #f8bdd3; }
 img { display: block; max-width: 100%; }
 h1, h2, h3, p, figure { margin: 0; }
@@ -127,7 +133,9 @@ select {
   font-weight: 600;
   white-space: nowrap;
 }
-.primary-nav a:hover { color: var(--accent); background: #ffe9f1; }
+@media (hover: hover) and (pointer: fine) {
+  .primary-nav a:hover { color: var(--accent); background: #ffe9f1; }
+}
 .primary-nav a[aria-current="page"] { color: #9e315e; background: #f9deea; }
 .primary-nav .desk-link { border: 1px solid #e4a6bc; color: #a9305b; }
 main { flex: 1; padding-block: 1.25rem 3rem; }

@@ -29,7 +29,12 @@ html[data-notes-publish="false"] [data-permission="notesPublish"] { display: non
   white-space: nowrap;
 }
 .account-entry[aria-current="page"] { color: #fff; background: #b93669; }
-.account-overview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
+.account-overview {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1.25rem;
+}
 .account-identity, .account-permissions, .account-invitation, .account-user {
   padding: clamp(1.25rem, 3vw, 2rem);
   min-width: 0;
@@ -129,8 +134,9 @@ html[data-notes-publish="false"] [data-permission="notesPublish"] { display: non
   cursor: pointer;
   touch-action: pan-y;
 }
-.permission-switch:hover { background: #fff0f6; }
-.permission-switch:focus-visible { outline: 3px solid #ab3162; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .permission-switch:not(:disabled):hover { background: #fff0f6; }
+}
 .switch-track {
   position: relative;
   display: block;

@@ -168,10 +168,6 @@
 .feature-copy { display: grid; gap: .3rem; min-width: 0; }
 .feature-copy strong { font-size: 1.075rem; font-weight: 650; }
 .feature-copy > span { color: var(--muted); font-size: .875rem; line-height: 1.7; }
-.memory-cover:hover, .feature-card:hover {
-  border-color: #dfa2ba;
-  box-shadow: 0 .8rem 2rem #9f476b18;
-}
 .daily-section { margin-top: 3rem; }
 .timeline-toolbar {
   display: flex;
@@ -254,7 +250,11 @@ html[data-motion="on"] .hero-hearts span:nth-child(2) { animation-delay: -2s; }
   0%, 100% { translate: 0 0; }
   50% { translate: 0 -6px; }
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
+  .memory-cover:hover, .feature-card:hover {
+    border-color: #dfa2ba;
+    box-shadow: 0 .8rem 2rem #9f476b18;
+  }
   html[data-motion="on"] .memory-cover:hover,
   html[data-motion="on"] .feature-card:hover { transform: translateY(-4px); }
 }

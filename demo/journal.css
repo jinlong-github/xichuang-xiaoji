@@ -11,16 +11,14 @@
   color: var(--ink);
   background: var(--surface);
 }
-#journal button:hover { border-color: var(--accent); background: #fff0f6; }
 #journal button.desk-primary {
   background: var(--accent);
   color: white;
   border-color: var(--accent);
 }
-#journal button.desk-primary:hover { background: #a72f64; }
-#journal button:focus-visible {
-  outline: 3px solid #eaa3c3;
-  outline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  #journal button:not(:disabled):hover { border-color: var(--accent); background: #fff0f6; }
+  #journal button.desk-primary:not(:disabled):hover { background: #a72f64; }
 }
 #journal button:disabled { opacity: .6; }
 #journal .desk-status { color: #9f385d; margin-block: .75rem; overflow-wrap: anywhere; }
