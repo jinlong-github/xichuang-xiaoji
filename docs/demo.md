@@ -1,6 +1,6 @@
 # 试用我们的时光集
 
-[打开已发布的 HTTPS 网站](https://xichuang-xiaoji.charming09.chatgpt.site/)
+[部署腾讯云 HTTPS 网站](tencent-cloud.md)
 
 本版是 longlong 和 jingjing 的恋爱时光集，仓库与原有资料格式沿用「西窗小记」。
 相遇、相识、相见、相爱和日常组成五个章节，日常列表收录每一次散步、约会和生活里的小事。
@@ -33,13 +33,13 @@
 管理员管理权限固定开启；尚未绑定的成员席位也可提前配置权限。
 各开关的组合要求见[逐项开关与生效时机](access-control.md#逐项开关与生效时机)。
 
-1. 点右上角「游客 · 登录」，在「账户与权限」使用自己的 ChatGPT 账号登录。
+1. 点右上角「游客 · 登录」，在「账户与权限」使用本站账号登录。
 2. 当前站点所有者首次登录后，由服务端核对已配置的管理员身份并完成绑定。
 3. 管理员分别为 longlong、jingjing 生成专属邀请，再通过可信方式私下交给本人。
 4. 对方使用自己的账号登录并接受邀请后，账户页显示对应成员名。
 5. 邀请有效期 24 小时，仅能接受一次；同一账号不能重复占用两个席位。
 
-本站不收集 ChatGPT 密码。暂停或撤销授权后，后续写入和私密读取会被服务端拒绝。
+密码由维护者开通。暂停或撤销授权后，后续写入和私密读取会被服务端拒绝。
 服务暂不可用或身份检查失败时，页面保持只读，不退回浏览器本地写入。
 登录服务、域名和特定聊天应用在中国境内的可达性仍需实际网络验证。
 
@@ -199,39 +199,7 @@ python3 scripts/build-offline.py ../xichuang-offline/index.html
 
 ## 本地运行与测试
 
-使用 Node.js 24，在仓库根目录安装依赖、构建并运行回归：
-
-```sh
-npm ci
-npm run build
-npm test
-```
-
-`demo/` 为前端源码，构建准备脚本生成 `public/`；`server/` 提供权限与数据接口。
-构建产生 `dist/server/wrangler.json`。数据库结构在 `db/schema.ts`，迁移放在 `drizzle/`。
-仅在修改结构后运行 `npm run db:generate`，已经应用的迁移不得改写。
-
-首次本地预览前，对本地 D1 应用尚未执行的迁移：
-
-```sh
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js \
-  d1 execute DB --local --config dist/server/wrangler.json \
-  --persist-to .wrangler/state --file drizzle/0000_demonic_white_queen.sql
-
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js \
-  d1 execute DB --local --config dist/server/wrangler.json \
-  --persist-to .wrangler/state --file drizzle/0001_fantastic_starjammers.sql
-```
-
-本地和线上数据库独立，不要把本地命令当作线上初始化。后续迁移需按顺序应用，不重放已执行文件。
-开发预览运行 `npm run dev`；查看已经构建的 Worker 可运行 `npm start`，使用命令输出的本机地址。
-正式站点通过 Sites 的源码、构建和发布流程部署，平台负责绑定 `DB`、`BUCKET` 并应用线上迁移。
-运行环境秘密值 `ACCESS_ADMIN_EMAIL` 不提交源码、不放在前端或离线文件中。
-
-本地预览默认不会取得正式成员权限，接口测试使用隔离数据库和虚构身份验证授权行为。
-真实登录需要经过 Sites 的身份认证；不要在公网服务中信任访客自行提交的身份请求头。
-浏览器验收分别覆盖游客页面、受限路由、账户说明、公开阅读及已授权后的写作流程。
-屏幕尺寸检查与真机、系统文件选择器、软键盘和实际网络访问验收应分别记录。
+当前腾讯云版本的运行、数据库初始化和回归命令见[部署与验收](tencent-cloud.md)。
 
 ## 本版验证记录
 
@@ -337,18 +305,6 @@ iOS Safari、Android 文件选择器和软键盘仍待真机验证，国内特�
 - 在本地测试目录放入三篇 Markdown 和一张原图，包含两篇同日记录和一条缺图引用。
   导出的 ZIP 用独立工具解压，三篇原文和可用原图逐字节一致。
 - 本次开发按仓库已提交的 `agents.md` 检查。仓库内暂未附该文件提及的其他专项规范。
-
-## 发布到自己的 Cloudflare 或其他托管平台
-
-只读展示可部署前述离线 HTML。不要把带编辑功能的页面作为静态站点部署后，
-把按钮隐藏当作已实现权限控制。原先仅托管 `demo/` 的静态部署方式不适用于当前完整权限版。
-
-完整版本使用 Worker、D1 和 R2，且需要受信任的认证入口。当前生产身份由 Sites 注入；
-迁往自有 Cloudflare 账户或其他平台时，必须重新接入并验证真实身份，限制所有写接口及照片访问，
-再迁移数据并分别验收游客、成员和管理员。单独复制请求头读取代码不会建立安全认证。
-
-[Cloudflare Workers 静态站点文档](https://developers.cloudflare.com/workers/static-assets/get-started/)
-仅适用于只读展示场景，不代表该静态流程包含本项目的账户和存储能力。
 
 ## 设计参考
 

@@ -31,9 +31,10 @@ function noteWrite(env, data, access) {
       "updated_by=?,updated_at=? WHERE id=? AND revision=? AND " + permissionGuard(data.required);
     return statement(env.DB, sql, ...values, data.id, data.expected, access.user.id);
   }
-  const sql = "INSERT OR IGNORE INTO access_notes " +
+  const sql = "INSERT INTO access_notes " +
     "(path,source,fields_json,revision,published,updated_by,updated_at,id,created_by,created_at) " +
-    "SELECT ?,?,?,?,?,?,?,?,?,? WHERE " + permissionGuard(data.required);
+    "SELECT ?,?,?,?,?,?,?,?,?,? WHERE " + permissionGuard(data.required) +
+    " ON CONFLICT DO NOTHING";
   return statement(env.DB, sql, ...values, data.id, access.user.id, now, access.user.id);
 }
 
@@ -64,7 +65,8 @@ async function persistNote(env, data, access) {
     result = await env.DB.batch([noteWrite(env, data, access),
       ...photoWrites(env, data), noteAudit(env, data, access)]);
   } catch (error) {
-    await Promise.allSettled(saved.map(key => env.BUCKET.delete(key)));
+    // A lost COMMIT acknowledgement can leave the new rows durably committed.
+    if (!error.commitUncertain) await Promise.allSettled(saved.map(key => env.BUCKET.delete(key)));
     throw error;
   }
   if (!result[0].meta.changes) {

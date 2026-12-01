@@ -1,3 +1,4 @@
+import { throttle } from "./attempts.js";
 import { audit, bodyJson, json, reject, statement } from "./http.js";
 import { memberSlots, requireAdmin, requireIdentity, session } from "./identity.js";
 import { configuredPermissions } from "./grants.js";
@@ -89,19 +90,6 @@ export async function revokeUser(request, env, access, slot) {
   return listUsers(env, access);
 }
 
-async function countAttempt(env, subject) {
-  const now = Date.now();
-  const cutoff = now - 900000;
-  const sql = "INSERT INTO access_rate_limits (key,failures,window_start) VALUES (?,1,?) " +
-    "ON CONFLICT(key) DO UPDATE SET failures=CASE WHEN window_start<? THEN 1 ELSE failures+1 END," +
-    "window_start=CASE WHEN window_start<? THEN excluded.window_start ELSE window_start END";
-  const key = "invite:" + subject;
-  await statement(env.DB, sql, key, now, cutoff, cutoff).run();
-  const row = await statement(env.DB,
-    "SELECT failures FROM access_rate_limits WHERE key=?", key).first();
-  if (row.failures > 10) reject(429, "尝试次数过多，请 15 分钟后重试。");
-}
-
 async function bindInvite(env, access, token) {
   const now = Date.now();
   const hash = await tokenHash(token);
@@ -120,7 +108,7 @@ async function bindInvite(env, access, token) {
 
 export async function acceptInvite(request, env, access) {
   requireIdentity(access);
-  await countAttempt(env, access.user.id);
+  await throttle(env.DB, "invite:" + access.user.id, 10);
   const value = await bodyJson(request);
   if (typeof value.token !== "string" || !/^[\w-]{43}$/.test(value.token)) {
     reject(400, "邀请格式无效。");
@@ -129,7 +117,9 @@ export async function acceptInvite(request, env, access) {
   try {
     await bindInvite(env, access, value.token);
   } catch (error) {
-    if (String(error.message).includes("UNIQUE")) reject(409, "这个账号已绑定其他席位。");
+    if (error.code === "23505" || String(error.message).includes("UNIQUE")) {
+      reject(409, "这个账号已绑定其他席位。");
+    }
     throw error;
   }
   const current = await session(request, env);

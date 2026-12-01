@@ -1,7 +1,8 @@
 
 # Sites server runtime
 # Dependencies
-/node_modules/
+node_modules/
+/tencent/package-lock.json
 /.pnp
 .pnp.*
 # Keep authored Yarn tooling if the project adopts Yarn.
@@ -46,6 +47,6 @@ yarn-error.log*
 # OS metadata
 .DS_Store
 
-public/
+/public/
 
 !.env.example

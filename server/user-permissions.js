@@ -12,8 +12,8 @@ function permissionWrite(env, slot, input, current, actor, next) {
       "UPDATE access_permissions SET mask=?,revision=?,updated_by=?,updated_at=? " +
       "WHERE slot=? AND revision=?", mask, next, actor, Date.now(), slot, current.revision);
   }
-  return statement(env.DB, "INSERT OR IGNORE INTO access_permissions " +
-    "(slot,mask,revision,updated_by,updated_at) VALUES (?,?,?,?,?)",
+  return statement(env.DB, "INSERT INTO access_permissions " +
+    "(slot,mask,revision,updated_by,updated_at) VALUES (?,?,?,?,?) ON CONFLICT DO NOTHING",
   slot, mask, next, actor, Date.now());
 }
 

@@ -30,8 +30,9 @@ function settingWrite(env, value, expected, next, actor) {
       "WHERE key='anniversary' AND revision=? AND " + writer;
     return statement(env.DB, sql, JSON.stringify(value), next, actor, now, expected, actor);
   }
-  const sql = "INSERT OR IGNORE INTO access_settings " +
-    "(key,value_json,revision,updated_by,updated_at) SELECT 'anniversary',?,?,?,? WHERE " + writer;
+  const sql = "INSERT INTO access_settings " +
+    "(key,value_json,revision,updated_by,updated_at) SELECT 'anniversary',?,?,?,? WHERE " +
+    writer + " ON CONFLICT DO NOTHING";
   return statement(env.DB, sql, JSON.stringify(value), next, actor, now, actor);
 }
 

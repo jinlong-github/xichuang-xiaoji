@@ -4,15 +4,8 @@ import { userPermissionMask } from "./grants.js";
 
 export const memberSlots = ["longlong", "jingjing"];
 
-export function identity(request) {
-  const id = request.headers.get("oai-authenticated-user-id");
-  const email = request.headers.get("oai-authenticated-user-email");
-  if (!id || !email || id.length > 200 || email.length > 320) return null;
-  return { id, email: email.toLowerCase() };
-}
-
 export async function session(request, env) {
-  const person = identity(request);
+  const person = await env.resolveIdentity?.(request, env.DB);
   const empty = { authenticated: false, user: null, canWrite: false, canAdmin: false,
     canReadPrivate: false, permissions: permissionsFromMask(0) };
   if (!person) return { ...empty, canClaimAdmin: false };
@@ -57,8 +50,9 @@ export async function claimAdmin(request, env, access) {
     .first();
   if (old && old.subject !== access.user.id) reject(409, "管理员已绑定，请联系网站所有者。");
   const now = Date.now();
-  const insert = "INSERT OR IGNORE INTO access_users " +
-    "(slot,subject,email,enabled,created_at,updated_at) VALUES ('admin',?,?,1,?,?)";
+  const insert = "INSERT INTO access_users " +
+    "(slot,subject,email,enabled,created_at,updated_at) VALUES ('admin',?,?,1,?,?) " +
+    "ON CONFLICT DO NOTHING";
   await statement(env.DB, insert, access.user.id, access.user.email, now, now).run();
   const current = await session(request, env);
   if (!current.canAdmin) reject(409, "管理员初始化未完成，请联系网站所有者。");

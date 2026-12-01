@@ -42,8 +42,15 @@ export async function handleApi(request, env) {
   try {
     protectMutation(request);
     if (!env.DB || !env.BUCKET) return json({ error: "服务暂不可用，请稍后重试。" }, 503);
+    const path = new URL(request.url).pathname;
+    if (request.method === "POST" && path === "/api/login" && env.login) {
+      return await env.login(request, env.DB);
+    }
+    if (request.method === "POST" && path === "/api/logout" && env.logout) {
+      return await env.logout(request, env.DB);
+    }
     const access = await session(request, env);
-    return await dispatch(request, env, access, new URL(request.url).pathname);
+    return await dispatch(request, env, access, path);
   } catch (error) {
     if (error instanceof ApiError) return json({ error: error.message }, error.status);
     return json({ error: "操作未完成，请刷新后重试。" }, 500);

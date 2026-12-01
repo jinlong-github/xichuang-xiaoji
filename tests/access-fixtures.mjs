@@ -3,6 +3,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { handleApi } from "../server/router.js";
 import { createMarkdown } from "../demo/markdown.js";
 
+const peopleByRequest = new WeakMap();
+
 class Query {
   constructor(database, sql, values = []) {
     this.database = database;
@@ -56,7 +58,8 @@ class TestDatabase {
 
 export function fixture() {
   const objects = new Map();
-  return { DB: new TestDatabase(), ACCESS_ADMIN_EMAIL: "owner@example.test", objects,
+  return { resolveIdentity: req => peopleByRequest.get(req),
+    DB: new TestDatabase(), ACCESS_ADMIN_EMAIL: "owner@example.test", objects,
     BUCKET: {
       async put(key, bytes) { objects.set(key, new Uint8Array(bytes)); },
       async get(key) { return objects.has(key) ? { body: objects.get(key) } : null; },
@@ -74,10 +77,6 @@ export const people = {
 export function request(path, { user, method = "GET", body, headers = {}, origin } = {}) {
   const account = typeof user === "string" ? people[user] : user;
   const values = new Headers(headers);
-  if (account) {
-    values.set("oai-authenticated-user-id", account.id);
-    values.set("oai-authenticated-user-email", account.email);
-  }
   if (!["GET", "HEAD"].includes(method) && origin !== null) {
     values.set("Origin", origin || "https://couple.example.test");
   }
@@ -85,7 +84,9 @@ export function request(path, { user, method = "GET", body, headers = {}, origin
     values.set("Content-Type", "application/json");
     body = JSON.stringify(body);
   }
-  return new Request("https://couple.example.test" + path, { method, body, headers: values });
+  const req = new Request("https://couple.example.test" + path, { method, body, headers: values });
+  if (account) peopleByRequest.set(req, account);
+  return req;
 }
 
 export async function call(env, path, options) {

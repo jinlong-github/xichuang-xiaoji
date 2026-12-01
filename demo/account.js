@@ -10,8 +10,14 @@ let pendingToken = "";
 
 function accountLink(text, kind) {
   const link = node("a", text, "button" + (kind === "signout" ? " secondary" : ""));
-  const route = kind === "signout" ? "/signout-with-chatgpt" : "/signin-with-chatgpt";
-  link.href = route + "?return_to=" + encodeURIComponent("/#account");
+  if (kind === "signout") return action(text, async () => {
+    try {
+      await apiFetch("/api/logout", { method: "POST", body: "{}" });
+      location.replace("/#account");
+      location.reload();
+    } catch (error) { root?.prepend(status(error.message)); }
+  }, true);
+  link.href = "/login.html";
   link.target = "_top";
   return link;
 }
@@ -61,8 +67,8 @@ function identityCard(session) {
   } else if (session.authenticated) {
     card.append(accountLink("退出登录", "signout"));
   } else {
-    card.append(accountLink("使用 ChatGPT 登录", "signin"));
-    card.append(node("p", "网站使用 ChatGPT 登录验证身份，本站不收集登录密码。", "muted"));
+    card.append(accountLink("使用本站账户登录", "signin"));
+    card.append(node("p", "请使用站点所有者为你开通的邮箱和密码。", "muted"));
   }
   return card;
 }
@@ -130,7 +136,7 @@ function invitationCard(session) {
   card.append(node("h2", "接受专属邀请"));
   if (!session.authenticated) {
     const message = pendingToken ? "邀请已暂存。请先登录，再确认加入。" :
-      "先使用自己的 ChatGPT 账户登录，再输入管理员发送的邀请。";
+      "先使用自己的本站账户登录，再输入管理员发送的邀请。";
     card.append(node("p", message), accountLink("登录并继续", "signin"));
     return card;
   }

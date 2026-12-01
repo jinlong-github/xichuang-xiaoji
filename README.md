@@ -5,7 +5,7 @@
 这是 longlong 和 jingjing 的粉色恋爱记录网站，项目仓库沿用「西窗小记」名称。
 五个章节串起相遇、相识、相见、相爱和日常。照片、两人的回忆、纪念日统一保存在服务端。
 
-**[打开我们的时光集](https://xichuang-xiaoji.charming09.chatgpt.site/)**
+[腾讯云部署、账户开通与旧数据迁移](docs/tencent-cloud.md)
 
 ## 账户与权限
 
@@ -25,7 +25,7 @@
 新记录默认私密，只有两位成员和管理员可见。作者主动勾选公开后，游客才可浏览。
 权限在每次服务端请求中校验，关闭按钮、修改本地存储或直接调用接口都不能获得编辑权。
 
-管理员使用当前站点所有者的 ChatGPT 账号首次登录后绑定。
+管理员使用由维护者预置的本站所有者账号首次登录后绑定。
 管理员在「账户与权限」分别生成两位成员的一次性邀请，由本人登录并接受。
 邀请有效期为 24 小时，使用一次后失效；停用与撤销后，后续写入及私密读取立即被拒绝。
 完整范围、初始化、隐私边界及接口验收见[权限与用户管理](docs/access-control.md)。
@@ -61,24 +61,16 @@
 
 ## 开发与部署
 
-项目以 Sites 的 Vinext/Cloudflare Worker 运行，D1 保存记录与成员绑定，R2 保存配图。
-身份来自 Sites 注入的可信请求头。`ACCESS_ADMIN_EMAIL` 只在运行环境配置为秘密值，
-不提交到仓库、不写进前端或离线文件。
+生产入口为腾讯云 SCF Web 镜像函数，PostgreSQL 保存数据和会话，私有 COS 保存照片。
+使用 Node.js 24，在根目录运行权限与腾讯云适配回归。
 
 ```sh
-npm ci
-npm run db:generate
-npm run build
+npm install --prefix tencent --ignore-scripts --no-package-lock
 npm test
+npm run test:tencent
 ```
 
-本地数据库和线上数据库独立。首次预览前按[使用说明](docs/demo.md#本地运行与测试)应用迁移。
-启动开发预览用 `npm run dev`；托管发布使用 Sites 支持的源码、构建和部署流程。
-`.openai/hosting.json` 保留原站点标识，声明 `DB` 与 `BUCKET`，不再把有编辑功能的网站作为纯静态站点发布。
-
-`demo/` 是前端源码，`server/` 是鉴权和数据接口，`db/` 与 `drizzle/` 是结构及迁移。
-`public/` 和 `dist/` 为生成结果，不保存账户秘密或用户数据。
-公开 Git 仓库只包含代码、文档与虚构示例，用户数据保存在站点存储。
+部署配置、建库、旧身份绑定、私有对象迁移及切流验收见[腾讯云部署说明](docs/tencent-cloud.md)。
 
 ## 离线版与验收
 
