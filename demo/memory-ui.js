@@ -1,9 +1,12 @@
 import { element, drawNote } from "./journal-view.js";
-import { openNote } from "./paper-ui.js";
+import { openNote, closeReader } from "./paper-ui.js";
 import { setSamplePhoto } from "./sample-photo.js";
+import { accessState, canReadPrivate } from "./access.js";
 
 const localUrls = [];
 const dialog = document.querySelector("#reader");
+let readerIdentity = accessState().user?.id;
+let readerPrivateAccess = canReadPrivate();
 dialog.addEventListener("close", () => {
   localUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
 });
@@ -53,6 +56,11 @@ export function memoryImage(note, urls, lazy = true) {
 }
 
 window.addEventListener("access:changed", () => {
-  if (dialog.open) dialog.close();
-  document.querySelector("#reader-content").replaceChildren();
+  const identity = accessState().user?.id;
+  const readable = canReadPrivate();
+  if (identity === readerIdentity && readable === readerPrivateAccess) return;
+  readerIdentity = identity;
+  readerPrivateAccess = readable;
+  localUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
+  closeReader();
 });

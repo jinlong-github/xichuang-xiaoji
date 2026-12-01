@@ -1,6 +1,6 @@
 import { setSamplePhoto } from "./sample-photo.js";
 import { encounterAnniversary } from "./story-time.js";
-import { accessState, apiFetch, canWrite, requireWrite } from "./access.js";
+import { accessState, apiFetch, can, requirePermission } from "./access.js";
 
 const calendar = globalThis.Occasions;
 const sample = encounterAnniversary;
@@ -79,12 +79,15 @@ function dayForm(container, record) {
   submit.type = "submit";
   const status = node("p", "", "muted");
   status.setAttribute("role", "status");
+  const notice = node("p", "", "muted");
+  notice.dataset.dayPermissions = "";
+  notice.setAttribute("role", "status");
   form.append(node("h3", "生日或纪念日"), field("名称", name), dates);
   form.append(node("p", "每年重复。2 月 29 日在平年按 2 月 28 日计算。", "muted"));
   const actions = node("div", undefined, "row");
   actions.append(submit);
   if (localDay) actions.append(button("清除设置", () => updateDay(container, null), true));
-  form.append(actions, status);
+  form.append(actions, status, notice);
   form.addEventListener("input", () => {
     day.setCustomValidity("");
     name.setCustomValidity("");
@@ -101,34 +104,58 @@ function dayForm(container, record) {
 
 async function updateDay(container, value) {
   const status = container.querySelector('[role="status"]');
-  const controls = [...container.querySelectorAll("button")];
-  controls.forEach(control => { control.disabled = true; });
+  const form = container.querySelector("form");
+  const version = ++dayVersion;
+  const identity = accessState().user?.id;
+  form.dataset.saving = "true";
+  syncDayPermissions(container);
   try {
-    requireWrite();
+    requirePermission("anniversaryManage");
     const result = await apiFetch("/api/anniversary", {
       method: value ? "PUT" : "DELETE", body: JSON.stringify({ value, revision: dayRevision })
     });
-    if (!canWrite()) return;
+    if (version !== dayVersion || identity !== accessState().user?.id) return;
     localDay = result.value;
     dayRevision = result.revision;
+    if (!can("anniversaryManage")) {
+      renderCalendar(container.querySelector(".activity-calendar"));
+      return;
+    }
     drawDay(container);
-    container.querySelector('[role="status"]').textContent = value ? "纪念日已更新。" : "已恢复相遇纪念日。";
+    const feedback = value ? "纪念日已更新。" : "已恢复相遇纪念日。";
+    container.querySelector('[role="status"]').textContent = feedback;
   } catch (error) {
     if (status) status.textContent = "保存未完成。" + error.message;
   } finally {
-    controls.forEach(control => { control.disabled = false; });
+    form.dataset.saving = "false";
+    syncDayPermissions(container);
   }
+}
+
+export function syncDayPermissions(container) {
+  const form = container.querySelector("form");
+  if (!form) {
+    const loaded = container.querySelector(".activity-calendar");
+    if (can("anniversaryManage") && loaded) drawDay(container);
+    return;
+  }
+  const allowed = can("anniversaryManage");
+  form.querySelectorAll("button").forEach(control => {
+    control.disabled = !allowed || form.dataset.saving === "true";
+  });
+  form.querySelector("[data-day-permissions]").textContent = allowed ? "" :
+    "修改纪念日的权限已关闭。填写内容仍保留，重新开启权限后可继续保存。";
 }
 
 function drawDay(container) {
   const card = node("section", undefined, "activity-calendar panel");
   const layout = node("div", undefined, "activity-layout");
   layout.append(card);
-  if (canWrite()) layout.append(dayForm(container, localDay || sample));
+  if (can("anniversaryManage")) layout.append(dayForm(container, localDay || sample));
   else {
     const notice = node("section", undefined, "panel stack");
     notice.append(node("h3", "一起期待下一个特别的日子"));
-    notice.append(node("p", "游客可以浏览纪念日，只有两位成员和管理员可以修改。", "muted"));
+    notice.append(node("p", "游客可以浏览纪念日，只有两位成员和管理员可以修改，且需开启纪念日权限。", "muted"));
     layout.append(notice);
   }
   container.replaceChildren(layout);

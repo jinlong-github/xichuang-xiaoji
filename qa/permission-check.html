@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>时光集 · 权限开关界面验收</title>
+  <style>
+    body { margin: 16px; color: #512b3e; background: #fff7fb; font: 16px/1.6 system-ui; }
+    button, select { min-height: 44px; font: inherit; }
+    iframe { display: block; border: 0; background: white; }
+    #stage { overflow: auto; max-width: 100%; margin-top: 16px; }
+    [data-result="pass"] { color: #176a43; }
+    [data-result="fail"] { color: #a11c42; }
+  </style>
+</head>
+<body>
+  <h1>权限开关与实时同步验收</h1>
+  <p>此页使用模拟账号和隔离服务响应检查真实界面代码，不连接正式数据库或身份服务。</p>
+  <p>接口授权、权限组合和并发撤权另由真实服务模块的隔离数据库测试验证。</p>
+  <button id="run">重新运行</button>
+  <p id="status" role="status">准备开始</p>
+  <ul id="results"></ul>
+  <label>手动预览尺寸 <select id="size"></select></label>
+  <div id="stage"></div>
+  <script type="module" src="permission-check.js"></script>
+</body>
+</html>

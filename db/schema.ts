@@ -13,6 +13,17 @@ export const users = sqliteTable("access_users", {
   check("enabled_boolean", sql`${table.enabled} IN (0, 1)`)
 ]);
 
+export const permissions = sqliteTable("access_permissions", {
+  slot: text("slot").primaryKey(),
+  mask: integer("mask").notNull().default(63),
+  revision: text("revision").notNull(),
+  updatedBy: text("updated_by").notNull(),
+  updatedAt: integer("updated_at").notNull()
+}, table => [
+  check("permission_slots", sql`${table.slot} IN ('longlong', 'jingjing')`),
+  check("permission_mask", sql`${table.mask} >= 0 AND ${table.mask} <= 63`)
+]);
+
 export const invites = sqliteTable("access_invites", {
   slot: text("slot").primaryKey(),
   tokenHash: text("token_hash").notNull().unique(),

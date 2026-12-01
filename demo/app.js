@@ -1,5 +1,5 @@
 import { participants, encounterAt } from "./participants.js";
-import { renderDay, renderGame } from "./activities.js";
+import { renderDay, renderGame, syncDayPermissions } from "./activities.js";
 import { mountJournal } from "./journal.js";
 import { findNotes } from "./markdown.js";
 import { openNote, renderAlbum } from "./paper-ui.js";
@@ -8,7 +8,8 @@ import { notes } from "./sample-data.js";
 import { mountCollection } from "./collection.js";
 import { mountMotion } from "./motion.js";
 import { memoryDate } from "./album-date.js";
-import { initAccess, refreshAccess, accessState, canWrite, onAccessChange } from "./access.js";
+import { initAccess, refreshAccess, accessState, can, canReadPrivate } from "./access.js";
+import { onAccessChange } from "./access.js";
 import { renderAccount } from "./account.js";
 import { loadCloudNotes } from "./cloud-notes.js";
 
@@ -22,16 +23,19 @@ let refreshCollection;
 let contentVersion = 0;
 let pendingWrite = false;
 let pendingStage;
+let contentIdentity;
+let privateAccess = false;
 const gameContext = {
   notes, photoURL: path => path,
   openNote: id => openNote(notes.find(note => note.id === id))
 };
 
 function pendingEditor() {
-  if (!pendingWrite || !canWrite()) return;
+  if (!pendingWrite || !can("notesCreate")) return;
   pendingWrite = false;
-  deskPage.querySelector("[data-do=write]").click();
+  deskPage.querySelector("[data-do=write]")?.click();
   const form = deskPage.querySelector(".desk-form");
+  if (!form) return;
   if (pendingStage && !["title", "mine", "yours"].some(key => form.elements[key].value)) {
     form.elements.stage.value = pendingStage;
     form.dispatchEvent(new Event("input", { bubbles: true }));
@@ -43,7 +47,7 @@ function pendingEditor() {
 function requestedView() {
   const hash = location.hash.slice(1).split("?")[0];
   const name = Object.hasOwn(aliases, hash) ? aliases[hash] : hash;
-  if (["desk", "room"].includes(name) && !canWrite()) return "account";
+  if (["desk", "room"].includes(name) && !canReadPrivate()) return "account";
   return name;
 }
 
@@ -72,7 +76,7 @@ function showView(moveFocus = false) {
 }
 
 function writeMemory(stage) {
-  if (!canWrite()) {
+  if (!can("notesCreate")) {
     pendingWrite = false;
     location.hash = "account";
     showView(true);
@@ -117,15 +121,25 @@ async function refreshContent() {
 }
 
 function updateAccess() {
-  refreshDesk = undefined;
-  deskPage.querySelector("#journal").replaceChildren();
-  document.querySelector("#room-demo").replaceChildren();
-  if (!canWrite()) {
+  const changed = contentIdentity !== accessState().user?.id || privateAccess !== canReadPrivate();
+  contentIdentity = accessState().user?.id;
+  privateAccess = canReadPrivate();
+  if (!can("notesCreate")) {
     pendingWrite = false;
     pendingStage = undefined;
   }
-  refreshContent();
-  showView();
+  if (changed) {
+    refreshDesk?.dispose();
+    refreshDesk = undefined;
+    deskPage.querySelector("#journal").replaceChildren();
+    document.querySelector("#room-demo").replaceChildren();
+    refreshContent();
+    showView();
+    return;
+  }
+  refreshDesk?.syncPermissions();
+  syncDayPermissions(document.querySelector("#countdown"));
+  if (requestedView() === "room") mountRoom(document.querySelector("#room-demo"));
 }
 
 function bindNavigation() {
@@ -138,7 +152,7 @@ function bindNavigation() {
   window.addEventListener("hashchange", () => showView(true));
   window.addEventListener("focus", async () => {
     await refreshAccess();
-    if (!deskPage.hidden && canWrite()) refreshDesk?.();
+    if (!deskPage.hidden && canReadPrivate()) refreshDesk?.();
     refreshCollection?.();
   });
   window.addEventListener("journal:changed", () => {
@@ -154,6 +168,8 @@ async function start() {
   renderAlbum(findNotes(notes));
   showView();
   await initAccess();
+  contentIdentity = accessState().user?.id;
+  privateAccess = canReadPrivate();
   refreshCollection = mountCollection(writeMemory);
   onAccessChange(updateAccess);
   refreshContent();

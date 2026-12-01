@@ -31,6 +31,8 @@
 }
 #journal .desk-count { margin-block: .6rem; }
 #journal .desk-help { margin-block: .45rem; }
+#journal .desk-permission-notice { color: #8b3150; line-height: 1.7; }
+#journal .desk-permission-notice:empty { display: none; }
 #journal .desk-split {
   display: grid;
   grid-template-columns: minmax(11rem, .8fr) minmax(0, 2fr);

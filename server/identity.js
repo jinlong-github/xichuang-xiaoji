@@ -1,4 +1,6 @@
 import { bodyJson, json, reject, statement, audit } from "./http.js";
+import { permissionsFromMask } from "../demo/permissions.js";
+import { userPermissionMask } from "./grants.js";
 
 export const memberSlots = ["longlong", "jingjing"];
 
@@ -11,10 +13,12 @@ export function identity(request) {
 
 export async function session(request, env) {
   const person = identity(request);
-  const empty = { authenticated: false, user: null, canWrite: false, canAdmin: false };
+  const empty = { authenticated: false, user: null, canWrite: false, canAdmin: false,
+    canReadPrivate: false, permissions: permissionsFromMask(0) };
   if (!person) return { ...empty, canClaimAdmin: false };
   const row = await statement(env.DB,
-    "SELECT slot,enabled FROM access_users WHERE subject=?", person.id).first();
+    "SELECT u.slot,u.enabled,g.mask FROM access_users u " +
+    "LEFT JOIN access_permissions g ON g.slot=u.slot WHERE u.subject=?", person.id).first();
   const enabled = Boolean(row?.enabled);
   const role = !enabled ? "guest" : row.slot === "admin" ? "admin" : "member";
   let canClaimAdmin = false;
@@ -23,8 +27,10 @@ export async function session(request, env) {
       "SELECT subject FROM access_users WHERE slot='admin'").first();
     canClaimAdmin = !admin;
   }
+  const mask = userPermissionMask(row);
   return { authenticated: true, user: { ...person, slot: row?.slot || null, role },
-    canWrite: enabled, canAdmin: role === "admin", canClaimAdmin };
+    canReadPrivate: enabled, permissions: permissionsFromMask(mask),
+    canWrite: mask !== 0, canAdmin: role === "admin", canClaimAdmin };
 }
 
 export function requireIdentity(access) {
@@ -33,7 +39,7 @@ export function requireIdentity(access) {
 
 export function requireWrite(access) {
   requireIdentity(access);
-  if (!access.canWrite) reject(403, "当前是游客，只能浏览已公开内容。");
+  if (!access.canWrite) reject(403, "当前账户没有修改权限，请联系管理员。");
 }
 
 export function requireAdmin(access) {

@@ -4,6 +4,7 @@ import { bindDraftEditor } from "../demo/journal-editor.js";
 
 function desk(t, persist = async () => {}) {
   const elements = {};
+  const rights = {};
   for (const key of ["title", "date", "place", "mine", "yours", "photo", "tags", "stage"]) {
     elements[key] = { value: "", focus() {} };
   }
@@ -25,11 +26,13 @@ function desk(t, persist = async () => {}) {
   const panel = { hidden: true }, commits = [], messages = [];
   const editor = bindDraftEditor(form, panel, {
     persist,
+    allows: key => rights[key] !== false,
     committed: (note, select) => commits.push({ note, select }),
     notify: text => messages.push(text)
   });
   return {
-    editor, panel, elements, commits, messages,
+    editor, panel, elements, commits, messages, rights,
+    control: key => form.querySelector(key),
     input(key, value) { elements[key].value = value; form.oninput(); },
     submit() { return form.onsubmit({ preventDefault() {} }); }
   };
@@ -213,4 +216,85 @@ test("removing a Markdown photo reference removes only its attachment from the s
   assert.deepEqual(d.commits[0].note.assets, [assets[1]]);
   assert.equal(d.commits[0].note.path, note.path);
   assert.deepEqual(note.assets, assets);
+});
+
+test("unrelated permission switches preserve the current editor and its unsaved text", async t => {
+  const d = desk(t);
+  d.editor.open(existing("v1", "晚饭"));
+  d.input("mine", "还没保存的这一句");
+  d.rights.notesDelete = false;
+  d.rights.anniversaryManage = false;
+  d.rights.notesPublish = false;
+  d.editor.syncPermissions();
+  assert.equal(d.panel.hidden, false);
+  assert.equal(d.elements.mine.value, "还没保存的这一句");
+  assert.equal(d.control("[type=submit]").disabled, false);
+  await d.submit();
+  assert.equal(d.commits[0].note.fields.mine, "还没保存的这一句");
+});
+
+test("revoking editing blocks forced saves, retains text and supports re-enabling", async t => {
+  const d = desk(t);
+  d.editor.open(existing("v1", "傍晚"));
+  d.input("mine", "保留这段草稿供备份");
+  d.rights.notesEdit = false;
+  d.editor.syncPermissions();
+  assert.equal(d.control("[type=submit]").disabled, true);
+  assert.match(d.control("[data-permission-notice]").textContent, /Markdown/);
+  await d.submit();
+  assert.equal(d.commits.length, 0);
+  assert.equal(d.elements.mine.value, "保留这段草稿供备份");
+  assert.match(d.messages.at(-1), /编辑小记/);
+  d.rights.notesEdit = true;
+  d.editor.syncPermissions();
+  await d.submit();
+  assert.equal(d.commits[0].note.fields.mine, "保留这段草稿供备份");
+});
+
+test("text-only edits retain existing photos when photo management is off", async t => {
+  const d = desk(t);
+  const old = existing("v1", "一张合照");
+  old.assets = [{ id: "photo-1", path: "photos/original.jpg", url: "/api/photos/photo-1" }];
+  d.rights.photosManage = false;
+  d.editor.open(old);
+  d.input("mine", "这张照片里的我们");
+  assert.equal(d.elements.photo.disabled, true);
+  assert.equal(d.control("[type=submit]").disabled, false);
+  await d.submit();
+  assert.equal(d.commits[0].note.fields.mine, "这张照片里的我们");
+  assert.deepEqual(d.commits[0].note.assets, old.assets);
+});
+
+test("revoking photos after selection blocks saving without dropping the upload", async t => {
+  const d = desk(t);
+  d.editor.open(existing("v1", "新照片"));
+  d.elements.photo.files = [new File(["photo"], "picture.jpg", { type: "image/jpeg" })];
+  d.rights.photosManage = false;
+  d.editor.syncPermissions();
+  assert.equal(d.control("[type=submit]").disabled, true);
+  await d.submit();
+  assert.equal(d.commits.length, 0);
+  assert.match(d.messages.at(-1), /管理照片/);
+  assert.equal(d.elements.photo.files[0].name, "picture.jpg");
+  d.rights.photosManage = true;
+  d.editor.syncPermissions();
+  await d.submit();
+  assert.equal(await d.commits[0].note.assets[0].blob.text(), "photo");
+});
+
+test("published text and withdrawal both require publishing permission", async t => {
+  const d = desk(t);
+  d.elements.published = { value: "", checked: false };
+  d.editor.open({ ...existing("v1", "公开的相遇"), published: true });
+  d.input("mine", "想补的一句");
+  d.rights.notesPublish = false;
+  d.editor.syncPermissions();
+  assert.equal(d.elements.published.disabled, true);
+  await d.submit();
+  assert.equal(d.commits.length, 0);
+  d.elements.published.checked = false;
+  await d.submit();
+  assert.equal(d.commits.length, 0);
+  assert.equal(d.elements.mine.value, "想补的一句");
+  assert.match(d.messages.at(-1), /公开与撤回/);
 });

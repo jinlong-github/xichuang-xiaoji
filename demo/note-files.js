@@ -1,6 +1,6 @@
 import { parseNote, rasterType } from "./markdown.js";
 import { cloudNoteAction } from "./cloud-notes.js";
-import { requireWrite } from "./access.js";
+import { requireCollectionAccess } from "./journal-permissions.js";
 
 export function safePath(path) {
   return path.split("/").every((part) =>
@@ -90,7 +90,7 @@ export async function readFolder(files, loose = false) {
 }
 
 export function openDrafts() {
-  requireWrite();
+  requireCollectionAccess();
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("xichuang-journal-demo", 1);
     request.onupgradeneeded = () => {
@@ -101,12 +101,12 @@ export function openDrafts() {
   });
 }
 
-export function draftAction(action, value, revision) {
-  return cloudNoteAction(action, value, revision);
+export function draftAction(action, value, revision, previous) {
+  return cloudNoteAction(action, value, revision, previous);
 }
 
 export async function readLegacyDrafts() {
-  requireWrite();
+  requireCollectionAccess();
   const db = await openDrafts();
   try {
     return await new Promise((resolve, reject) => {

@@ -4,6 +4,7 @@ import { acceptInvite, inviteUser, listUsers, revokeUser, updateUser } from "./u
 import { deleteNote, listNotes, putNote } from "./notes.js";
 import { readPhoto } from "./photos.js";
 import { getAnniversary, setAnniversary } from "./settings.js";
+import { updatePermissions } from "./user-permissions.js";
 
 async function dispatch(request, env, access, path) {
   const method = request.method;
@@ -17,6 +18,8 @@ async function dispatch(request, env, access, path) {
   }
   const invite = /^\/api\/users\/([^/]+)\/invite$/.exec(path);
   if (invite && method === "POST") return inviteUser(request, env, access, invite[1]);
+  const grant = /^\/api\/users\/([^/]+)\/permissions$/.exec(path);
+  if (grant && method === "PATCH") return updatePermissions(request, env, access, grant[1]);
   const user = /^\/api\/users\/([^/]+)$/.exec(path);
   if (user && method === "PATCH") return updateUser(request, env, access, user[1]);
   if (user && method === "DELETE") return revokeUser(request, env, access, user[1]);

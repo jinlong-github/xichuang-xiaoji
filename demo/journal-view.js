@@ -26,7 +26,7 @@ export function makeDesk(root) {
   root.innerHTML = `
     <header class="page-heading">
       <h1>我们的书桌</h1>
-      <p>登录后可在不同设备继续记录。新小记默认私密，仅两位成员和管理员可见。</p>
+      <p>新小记默认私密；操作权限由管理员逐项设置，已开启的权限自动生效。</p>
     </header>
     <div class="desk-actions">
       <button type="button" data-do="write" class="desk-primary">写一篇小记</button>
@@ -40,6 +40,7 @@ export function makeDesk(root) {
     </div>
     <p class="desk-help" id="loose-hint">文件先在本页预览，点击「存入时光集」才会上传为私密记录。</p>
     <p class="desk-status" data-el="status" role="status"></p>
+    <p class="desk-help" data-el="permissions" role="status"></p>
     <div data-el="editor" hidden></div>
     <div class="desk-split">
       <section class="desk-list" aria-label="小记目录">
@@ -83,6 +84,7 @@ export function makeForm() {
     </label>
     <label class="desk-publish"><input type="checkbox" name="published">
       公开这篇小记（公开后游客可浏览文字和照片）</label>
+    <p class="desk-permission-notice" data-permission-notice role="status"></p>
     <div class="desk-actions">
       <button type="submit" class="desk-primary">保存小记</button>
       <button type="button" data-backup>下载当前 Markdown</button>

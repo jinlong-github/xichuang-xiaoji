@@ -1,9 +1,8 @@
-"use strict";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import "../demo/occasions.js";
 
-const {test} = require("node:test");
-const assert = require("node:assert/strict");
-const loaded = require("../demo/occasions.js");
-const api = loaded.validDay ? loaded : globalThis.Occasions;
+const api = globalThis.Occasions;
 const {validDay, countdown, gamePhotos, nextPhoto} = api;
 
 test("上海跨午夜时，明天变成今天，设备时区不影响日期", () => {

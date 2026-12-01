@@ -5,7 +5,7 @@ import { draftAction } from "./note-files.js";
 import { element, action } from "./journal-view.js";
 import { memoryImage, memoryExcerpt, openMemory } from "./memory-ui.js";
 import { memoryDate } from "./album-date.js";
-import { canWrite } from "./access.js";
+import { accessState, can, canReadPrivate } from "./access.js";
 
 const chapterLines = [
   "故事开始的地方，是刚好遇见你。",
@@ -69,12 +69,12 @@ function paintChapter(state) {
   container.setAttribute("aria-labelledby", "stage-" + stage.id);
   if (!note) {
     const empty = element("div", "", "chapter-empty");
-    const title = canWrite() ? "写下属于我们的" + stage.label : "这段回忆还在收藏中";
+    const title = can("notesCreate") ? "写下属于我们的" + stage.label : "这段回忆还在收藏中";
     empty.append(element("span", "♡", "empty-heart"), element("h3", title));
     empty.append(element("p", chapterLines[index]));
     const write = action("开始记录", () => state.write(stage.id));
     write.className = "button";
-    if (canWrite()) empty.append(write);
+    if (can("notesCreate")) empty.append(write);
     container.replaceChildren(empty);
     return;
   }
@@ -137,17 +137,29 @@ function render(state) {
   }
   document.querySelector("#source-help").textContent = state.source === "sample" ?
     "以下故事按相遇起点模拟，切换「我们的记录」浏览收藏的时光。" :
-    canWrite() ? "成员可查看公开与私密记录，保存后可在其他设备继续。" :
+    canReadPrivate() ? "成员可查看公开与私密记录，修改操作按管理员授权开放。" :
       "这里只展示已公开的记录。游客可以浏览，登录后的指定成员才能修改。";
   paintTabs(state);
   paintChapter(state);
   paintDaily(state);
 }
 
+function syncCollectionAccess(state, refresh) {
+  const identity = accessState().user?.id;
+  const readable = canReadPrivate();
+  if (state.identity === identity && state.readable === readable) return render(state);
+  state.identity = identity;
+  state.readable = readable;
+  state.version++;
+  state.personal = [];
+  render(state);
+  refresh();
+}
+
 export function mountCollection(write) {
   const state = {
     source: readSource(), stage: "encounter", personal: [], urls: [], write, version: 0,
-    preferPersonal: false
+    preferPersonal: false, identity: accessState().user?.id, readable: canReadPrivate()
   };
   const selectSource = source => {
     state.source = source;
@@ -183,12 +195,7 @@ export function mountCollection(write) {
   });
   document.querySelector("#search").addEventListener("input", () => render(state));
   document.querySelector("#story-order").addEventListener("change", () => render(state));
-  window.addEventListener("access:changed", () => {
-    state.version++;
-    state.personal = [];
-    render(state);
-    refresh();
-  });
+  window.addEventListener("access:changed", () => syncCollectionAccess(state, refresh));
   render(state);
   refresh();
   return refresh;

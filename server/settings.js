@@ -1,7 +1,9 @@
 import { bodyJson, json, reject, revision, statement } from "./http.js";
-import { requireWrite, session } from "./identity.js";
+import { session } from "./identity.js";
+import { permissionGuard, requirePermissions } from "./grants.js";
 
-const writer = "EXISTS (SELECT 1 FROM access_users WHERE subject=? AND enabled=1)";
+const required = ["anniversaryManage"];
+const writer = permissionGuard(required);
 
 function validateDay(value) {
   if (!value || typeof value.name !== "string" || !value.name.trim() || value.name.length > 60
@@ -41,7 +43,7 @@ function settingAudit(env, next, actor) {
 }
 
 export async function setAnniversary(request, env, access) {
-  requireWrite(access);
+  requirePermissions(access, required);
   const input = await bodyJson(request);
   const expected = revision(input.revision, true);
   const value = request.method === "DELETE" ? null : validateDay(input.value);
@@ -51,7 +53,7 @@ export async function setAnniversary(request, env, access) {
     settingAudit(env, next, access.user.id)
   ]);
   if (!result[0].meta.changes) {
-    requireWrite(await session(request, env));
+    requirePermissions(await session(request, env), required);
     reject(409, "纪念日已被更新，请刷新后重试。");
   }
   return json({ value, revision: next });

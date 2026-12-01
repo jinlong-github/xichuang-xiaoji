@@ -1,5 +1,6 @@
 import { parseNote } from "./markdown.js";
-import { accessState, apiFetch, requireWrite } from "./access.js";
+import { accessState, apiFetch, canReadPrivate } from "./access.js";
+import { requireCollectionAccess, requireNoteAction } from "./journal-permissions.js";
 
 function cloudRecord(record) {
   const parsed = parseNote(record.path, record.source);
@@ -8,7 +9,12 @@ function cloudRecord(record) {
 
 export async function loadCloudNotes() {
   if (accessState().offline) return [];
+  const identity = accessState().user?.id;
+  const readable = canReadPrivate();
   const result = await apiFetch("/api/notes");
+  if (identity !== accessState().user?.id || readable !== canReadPrivate()) {
+    throw new Error("账户权限已改变，请重新读取小记。");
+  }
   return result.notes.map(cloudRecord);
 }
 
@@ -29,16 +35,23 @@ function uploadForm(note, revision) {
   return form;
 }
 
-export async function cloudNoteAction(action, value, revision) {
+export async function cloudNoteAction(action, value, revision, previous) {
   if (action === "getAll") return loadCloudNotes();
-  requireWrite();
-  const id = action === "delete" ? value : value.id;
+  requireCollectionAccess();
+  const identity = accessState().user.id;
+  const id = typeof value === "string" ? value : value.id;
   const path = "/api/notes/" + encodeURIComponent(id);
   if (action === "delete") {
+    requireNoteAction("delete", typeof value === "string" ? previous : value);
     return apiFetch(path, { method: "DELETE", body: JSON.stringify({ revision }) });
   }
   if (action !== "put") throw new Error("不支持的小记操作。");
+  const storedAssets = value.assets.filter(asset => asset.id);
+  const before = previous || (revision ? { id, assets: storedAssets } : null);
+  requireNoteAction("put", before, value);
   const result = await apiFetch(path, { method: "PUT", body: uploadForm(value, revision) });
+  requireCollectionAccess();
+  if (identity !== accessState().user.id) throw new Error("登录账号已改变，请重新读取小记。");
   const saved = cloudRecord(result.note);
   saved.assets = saved.assets.map(asset => {
     const local = value.assets.find(item => item.path === asset.path);
@@ -49,21 +62,26 @@ export async function cloudNoteAction(action, value, revision) {
 }
 
 export async function downloadNoteAssets(note) {
-  requireWrite();
+  requireCollectionAccess();
+  const identity = accessState().user.id;
   const assets = [];
   for (const asset of note.assets || []) {
+    requireCollectionAccess();
     if (asset.blob) assets.push(asset);
     else {
       const response = await fetch(asset.url, { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) throw new Error("配图读取失败，请刷新权限后重试。");
       assets.push({ ...asset, blob: await response.blob() });
     }
+    if (identity !== accessState().user?.id) throw new Error("登录账号已改变，请重新读取配图。");
   }
+  requireCollectionAccess();
   return { ...note, assets };
 }
 
 export async function privateCloudCopy(note) {
-  requireWrite();
+  requireCollectionAccess();
+  requireNoteAction("put", null, { ...note, published: false });
   const source = await downloadNoteAssets(note);
   const copy = {
     ...source, id: "draft:" + crypto.randomUUID(), revision: undefined, published: false,

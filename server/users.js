@@ -1,19 +1,26 @@
 import { audit, bodyJson, json, reject, statement } from "./http.js";
 import { memberSlots, requireAdmin, requireIdentity, session } from "./identity.js";
+import { configuredPermissions } from "./grants.js";
 
-export async function listUsers(env, access) {
-  requireAdmin(access);
+export async function readUsers(env) {
   const records = await env.DB.prepare("SELECT * FROM access_users").all();
   const invitations = await env.DB.prepare("SELECT slot,expires_at FROM access_invites").all();
-  const users = ["admin", ...memberSlots].map(slot => {
+  const grants = await env.DB.prepare("SELECT * FROM access_permissions").all();
+  return ["admin", ...memberSlots].map(slot => {
     const user = records.results.find(row => row.slot === slot);
     const invite = invitations.results.find(row => row.slot === slot);
+    const grant = grants.results.find(row => row.slot === slot);
     return { slot, role: slot === "admin" ? "admin" : "member", id: user?.subject || null,
       email: user?.email || null, enabled: Boolean(user?.enabled),
+      permissions: configuredPermissions(slot, grant), permissionRevision: grant?.revision || null,
       hasInvite: Boolean(invite && invite.expires_at > Date.now()),
       inviteExpiresAt: invite?.expires_at || null };
   });
-  return json({ users });
+}
+
+export async function listUsers(env, access) {
+  requireAdmin(access);
+  return json({ users: await readUsers(env) });
 }
 
 export async function tokenHash(token) {
@@ -27,7 +34,7 @@ function newToken() {
     .replaceAll("/", "_").replaceAll("=", "");
 }
 
-function fixedMember(slot) {
+export function fixedMember(slot) {
   if (!memberSlots.includes(slot)) reject(400, "只能管理 longlong 和 jingjing 两个成员席位。");
 }
 

@@ -3,6 +3,8 @@ import { bodyJson, json, reject, revision, statement } from "./http.js";
 import { requireWrite, session } from "./identity.js";
 import { noteIdentifier, noteInput } from "./note-input.js";
 import { publicPhoto, savePhotos } from "./photos.js";
+import { permissionGuard, requirePermissions } from "./grants.js";
+import { notePermissions, removalPolicy } from "./note-policy.js";
 
 const writer = "EXISTS (SELECT 1 FROM access_users WHERE subject=? AND enabled=1)";
 
@@ -26,12 +28,12 @@ function noteWrite(env, data, access) {
     Number(data.published), access.user.id, now];
   if (data.expected) {
     const sql = "UPDATE access_notes SET path=?,source=?,fields_json=?,revision=?,published=?," +
-      "updated_by=?,updated_at=? WHERE id=? AND revision=? AND " + writer;
+      "updated_by=?,updated_at=? WHERE id=? AND revision=? AND " + permissionGuard(data.required);
     return statement(env.DB, sql, ...values, data.id, data.expected, access.user.id);
   }
   const sql = "INSERT OR IGNORE INTO access_notes " +
     "(path,source,fields_json,revision,published,updated_by,updated_at,id,created_by,created_at) " +
-    "SELECT ?,?,?,?,?,?,?,?,?,? WHERE " + writer;
+    "SELECT ?,?,?,?,?,?,?,?,?,? WHERE " + permissionGuard(data.required);
   return statement(env.DB, sql, ...values, data.id, access.user.id, now, access.user.id);
 }
 
@@ -79,8 +81,10 @@ export async function putNote(request, env, access, identifier) {
   requireWrite(access);
   const id = noteIdentifier(identifier);
   const data = await noteInput(request, env, id);
+  data.required = await notePermissions(env, data);
+  requirePermissions(access, data.required);
   if (!await persistNote(env, data, access)) {
-    requireWrite(await session(request, env));
+    requirePermissions(await session(request, env), data.required);
     reject(409, "小记已更新或已删除，请刷新后重新编辑。");
   }
   const note = { ...data.note, id, path: data.path, fields: data.fields,
@@ -88,29 +92,31 @@ export async function putNote(request, env, access, identifier) {
   return json({ note }, data.expected ? 200 : 201);
 }
 
-function removalAudit(env, id, expected, actor) {
+function removalAudit(env, id, expected, actor, keys) {
   const sql = "INSERT INTO access_audit (id,actor,action,target,created_at) SELECT ?,?,?,?,? " +
-    "WHERE EXISTS (SELECT 1 FROM access_notes WHERE id=? AND revision=? AND " + writer + ")";
+    "WHERE EXISTS (SELECT 1 FROM access_notes WHERE id=? AND revision=? AND " +
+    permissionGuard(keys) + ")";
   return statement(env.DB, sql, crypto.randomUUID(), actor, "note.delete", id,
     Date.now(), id, expected, actor);
 }
 
 export async function deleteNote(request, env, access, identifier) {
-  requireWrite(access);
+  requirePermissions(access, ["notesDelete"]);
   const id = noteIdentifier(identifier);
   const value = await bodyJson(request);
   const expected = revision(value.revision);
-  const old = await statement(env.DB, "SELECT object_key FROM access_photos WHERE note_id=?", id)
-    .all();
-  const sql = "DELETE FROM access_notes WHERE id=? AND revision=? AND " + writer;
+  const policy = await removalPolicy(env, id);
+  requirePermissions(access, policy.keys);
+  const sql = "DELETE FROM access_notes WHERE id=? AND revision=? AND " +
+    permissionGuard(policy.keys);
   const result = await env.DB.batch([
-    removalAudit(env, id, expected, access.user.id),
+    removalAudit(env, id, expected, access.user.id, policy.keys),
     statement(env.DB, sql, id, expected, access.user.id)
   ]);
   if (!result[1].meta.changes) {
-    requireWrite(await session(request, env));
+    requirePermissions(await session(request, env), policy.keys);
     reject(409, "小记已更新或已删除，请刷新后重试。");
   }
-  await Promise.allSettled(old.results.map(row => env.BUCKET.delete(row.object_key)));
+  await Promise.allSettled(policy.photos.map(row => env.BUCKET.delete(row.object_key)));
   return json({ deleted: id });
 }

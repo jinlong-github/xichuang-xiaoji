@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { permissionsFromMask } from "../demo/permissions.js";
 import { call, claim, fixture, invite, member, people, write } from "./access-fixtures.mjs";
 
 test("anonymous and signed-in strangers default to read-only guests", async () => {
@@ -7,7 +8,8 @@ test("anonymous and signed-in strangers default to read-only guests", async () =
   const anonymous = await call(env, "/api/session");
   assert.equal(anonymous.status, 200);
   assert.deepEqual(anonymous.body,
-    { authenticated: false, user: null, canWrite: false, canAdmin: false, canClaimAdmin: false });
+    { authenticated: false, user: null, canWrite: false, canAdmin: false, canClaimAdmin: false,
+      canReadPrivate: false, permissions: permissionsFromMask(0) });
   const visitor = await call(env, "/api/session", { user: "stranger" });
   assert.equal(visitor.body.user.role, "guest");
   assert.equal(visitor.body.canWrite, false);

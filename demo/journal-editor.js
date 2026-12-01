@@ -3,6 +3,9 @@ import { createMarkdown, parseNote } from "./markdown.js";
 import { download, localPhotoBlob } from "./note-files.js";
 import { stageOf, tagsForStage, withoutStageTags } from "./journey-data.js";
 import { beijingDay } from "./story-time.js";
+import { can } from "./access.js";
+import { noteRequirements, requireNoteAction } from "./journal-permissions.js";
+import { permissionLabel } from "./permissions.js";
 
 export function localDay(instant = new Date()) {
   return beijingDay(instant);
@@ -45,7 +48,7 @@ function readDraft(form, previous) {
   if (fields.mine) paragraphs.push("## " + memoryHeadings[0], fields.mine);
   if (fields.yours) paragraphs.push("## " + memoryHeadings[1], fields.yours);
   let assets = previous?.assets || [];
-  const photo = input.get("photo");
+  const photo = form.elements.photo?.files?.[0] || input.get("photo");
   if (photo?.name) {
     const blob = localPhotoBlob(photo);
     if (!blob) throw new Error("请选择支持的照片格式");
@@ -73,6 +76,30 @@ function describeForm(form, note) {
     "已保存一张配图。未选择新文件时沿用原图。" : "";
 }
 
+function currentPermissions(state) {
+  if (!state.session) return [];
+  const previous = state.session.note;
+  let next = { assets: previous?.assets || [], published: state.form.elements.published?.checked };
+  try { next = readDraft(state.form, previous); }
+  catch { /* Invalid draft text is handled by normal form validation at save time. */ }
+  return noteRequirements("put", previous, next);
+}
+
+function syncEditorPermissions(state) {
+  const { form, session, allows } = state;
+  const missing = currentPermissions(state).find(key => !allows(key));
+  form.querySelector("[type=submit]").disabled = Boolean(state.saving || missing);
+  if (form.elements.photo) form.elements.photo.disabled = !allows("photosManage");
+  if (form.elements.published) {
+    const field = form.elements.published;
+    const mayWithdraw = field.checked && !session?.note?.published;
+    field.disabled = !allows("notesPublish") && !mayWithdraw;
+  }
+  const notice = form.querySelector("[data-permission-notice]");
+  if (notice) notice.textContent = missing ?
+    "“" + permissionLabel(missing) + "”权限已关闭。表单已保留，可下载当前 Markdown。" : "";
+}
+
 function openEditor(state, note) {
   const { session, form } = state;
   if (!session || session.note?.id !== note?.id || session.note?.revision !== note?.revision) {
@@ -90,6 +117,7 @@ function openEditor(state, note) {
   }
   state.panel.hidden = false;
   describeForm(form, state.session.note);
+  syncEditorPermissions(state);
   const target = note?.id && !note.fields && form.elements.source ? "source" : "title";
   form.elements[target].focus();
 }
@@ -98,24 +126,28 @@ async function saveEditor(state, event) {
   event.preventDefault();
   const { session, form } = state;
   const button = form.querySelector("[type=submit]");
-  if (!session || button.disabled) return;
+  if (!session || state.saving) return;
   const changes = session.changes;
+  state.saving = true;
   button.disabled = true;
   let note;
   try {
     note = readDraft(form, session.note);
+    requireNoteAction("put", session.note, note, state.allows);
     await state.persist(note, session.note?.revision);
   } catch (error) {
     state.notify("保存未完成，表单仍保留。" + error.message);
     return;
   } finally {
-    button.disabled = false;
+    state.saving = false;
+    syncEditorPermissions(state);
   }
   const sameEditor = state.session === session;
   const newerInput = sameEditor && session.changes !== changes;
   if (newerInput) {
     session.note = note;
     describeForm(form, note);
+    syncEditorPermissions(state);
   } else if (sameEditor) {
     state.session = undefined;
     state.panel.hidden = true;
@@ -133,16 +165,20 @@ function removeFromEditor(state, note) {
     const raw = !session.note.fields && state.form.elements.source;
     session.note = { assets: session.note.assets, ...(raw ? { raw: true, path: note.path } : {}) };
     describeForm(state.form, session.note);
+    syncEditorPermissions(state);
     return true;
   }
   state.session = undefined;
   state.panel.hidden = true;
 }
 
-export function bindDraftEditor(form, panel, { persist, committed, notify }) {
-  const state = { form, panel, persist, committed, notify };
+export function bindDraftEditor(form, panel, { persist, committed, notify, allows = can }) {
+  const state = { form, panel, persist, committed, notify, allows, saving: false };
   form.onsubmit = event => saveEditor(state, event);
-  form.oninput = () => { if (state.session) state.session.changes++; };
+  form.oninput = () => {
+    if (state.session) state.session.changes++;
+    syncEditorPermissions(state);
+  };
   form.querySelector("[data-cancel]").onclick = () => { panel.hidden = true; };
   form.querySelector("[data-backup]").onclick = () => {
     try {
@@ -155,6 +191,7 @@ export function bindDraftEditor(form, panel, { persist, committed, notify }) {
   return {
     open: note => openEditor(state, note), removed: note => removeFromEditor(state, note),
     needsPhotoBackup: note => state.session?.note?.id === note.id && state.session.changes > 0,
+    syncPermissions: () => syncEditorPermissions(state),
     dispose() {
       state.session = undefined;
       form.reset();

@@ -90,6 +90,12 @@ export function openNote(note) {
   showReader(note.title, "note");
 }
 
+export function closeReader() {
+  if (dialog.open) dialog.close();
+  readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
+  reader.replaceChildren();
+}
+
 function openPhoto(note) {
   readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   const fullSize = node("a", "打开原图", "button secondary");

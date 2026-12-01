@@ -1,18 +1,20 @@
 import { findNotes } from "./markdown.js";
 import { download, draftAction, readFolder, readLegacyDrafts } from "./note-files.js";
 import { downloadNoteAssets, privateCloudCopy } from "./cloud-notes.js";
-import { accessState, canWrite, requireWrite } from "./access.js";
+import { accessState, can, canReadPrivate, requirePermission } from "./access.js";
+import { canNoteAction, requireNoteAction } from "./journal-permissions.js";
+import { requireCollectionAccess } from "./journal-permissions.js";
 import { archiveNotes } from "./note-archive.js";
 import { action, drawNote, element, makeDesk, makeForm } from "./journal-view.js";
 import { bindDraftEditor, localDay, sourceDownload } from "./journal-editor.js";
 import { stageOf } from "./journey-data.js";
 
 function canUseDesk(state) {
-  return canWrite() && state.identity === accessState().user?.id;
+  return !state.disposed && canReadPrivate() && state.identity === accessState().user?.id;
 }
 
 function clearJournal(state, root) {
-  if (canUseDesk(state)) return;
+  state.disposed = true;
   state.readVersion++;
   state.importVersion++;
   state.urls.splice(0).forEach(url => URL.revokeObjectURL(url));
@@ -49,7 +51,8 @@ async function reloadDrafts(state, reportError = true) {
 async function changeDraft(state, action, value, revision) {
   if (!canUseDesk(state)) throw new Error("当前登录已改变，请重新打开书桌。");
   try {
-    return await draftAction(action, value, revision);
+    const previous = state.drafts.find(note => note.id === value?.id);
+    return await draftAction(action, value, revision, previous);
   } catch (error) {
     // Refresh the list after a conflicting write; the editor keeps its unsaved text.
     reloadDrafts(state, false);
@@ -58,13 +61,14 @@ async function changeDraft(state, action, value, revision) {
 }
 
 async function removeNote(state, note) {
-  requireWrite();
+  requireNoteAction("delete", note);
   if (!window.confirm("从时光集中删除《" + note.title + "》及其配图？")) return;
   try {
     if (state.editor.needsPhotoBackup(note)) {
       note.assets = (await downloadNoteAssets(note)).assets;
     }
-    await changeDraft(state, "delete", note.id, note.revision);
+    await changeDraft(state, "delete", note, note.revision);
+    if (!canUseDesk(state)) return;
     state.drafts = state.drafts.filter(draft => draft.id !== note.id);
     const kept = state.editor.removed(note);
     redraw(state);
@@ -76,7 +80,7 @@ async function removeNote(state, note) {
 }
 
 async function loadSelection(state, input) {
-  requireWrite();
+  requireCollectionAccess();
   if (!input.files?.length) return;
   const version = ++state.importVersion;
   message(state, "正在读取本地文件…");
@@ -112,9 +116,9 @@ function showNote(state, note) {
   const controls = element("div", undefined, "desk-actions");
   controls.append(action("下载 Markdown", () => sourceDownload(note)));
   if (note.id.startsWith("draft:")) {
-    controls.append(action("编辑", () => state.editor.open(note)));
-    controls.append(action("删除", () => removeNote(state, note)));
-  } else {
+    if (canNoteAction("put", note)) controls.append(action("编辑", () => state.editor.open(note)));
+    if (canNoteAction("delete", note)) controls.append(action("删除", () => removeNote(state, note)));
+  } else if (canNoteAction("put", null, { ...note, published: false })) {
     controls.append(action("存入时光集（私密）", () => importNote(state, note)));
   }
   const back = action("返回小记目录", () => state.ui.list.querySelector('[aria-current="true"]').focus());
@@ -161,14 +165,16 @@ function redraw(state) {
 }
 
 async function exportAll(state, button) {
-  requireWrite();
+  requireCollectionAccess();
   const notes = [...state.drafts, ...state.folder];
   if (!notes.length) return message(state, "书桌里还没有可导出的小记。");
   button.disabled = true;
   try {
     const loaded = [];
     for (const note of notes) loaded.push(await downloadNoteAssets(note));
-    download(await archiveNotes(loaded), "西窗小记-" + localDay() + ".zip");
+    const archive = await archiveNotes(loaded);
+    if (!canUseDesk(state)) return;
+    download(archive, "西窗小记-" + localDay() + ".zip");
     const partial = notes.some(note => note.photos.some(photo =>
       !note.assets.some(asset => asset.path === photo.path)));
     const info = partial ? " 部分配图缺失，解压后可按原文路径补回。" : "";
@@ -181,9 +187,10 @@ async function exportAll(state, button) {
 }
 
 async function importNote(state, note) {
-  requireWrite();
+  requirePermission("notesCreate");
   try {
     const copy = await privateCloudCopy(note);
+    if (!canUseDesk(state)) return;
     state.folder = state.folder.filter(item => item.id !== note.id);
     state.selected = copy.id;
     await reloadDrafts(state);
@@ -195,16 +202,18 @@ async function importNote(state, note) {
 }
 
 async function migrateLegacy(state, button) {
-  requireWrite();
+  requirePermission("notesCreate");
   button.disabled = true;
   let count = 0;
   try {
     const existing = new Set((await draftAction("getAll")).map(note => note.id));
     const old = (await readLegacyDrafts()).filter(note => !existing.has(note.id));
+    if (!canUseDesk(state)) return;
     if (!old.length) return message(state, "没有尚未迁移的旧版本机记录。");
     if (!window.confirm("将 " + old.length + " 篇旧版记录存入时光集，默认为私密？")) return;
     for (const note of old) {
-      requireWrite();
+      requirePermission("notesCreate");
+      if (!canUseDesk(state)) return;
       const copy = { ...note, revision: undefined, published: false };
       await draftAction("put", copy);
       count++;
@@ -222,7 +231,7 @@ async function migrateLegacy(state, button) {
 
 function bind(state, root) {
   const get = name => root.querySelector('[data-do="' + name + '"]');
-  get("write").onclick = () => { requireWrite(); state.editor.open(); };
+  get("write").onclick = () => { requirePermission("notesCreate"); state.editor.open(); };
   get("legacy").onclick = event => migrateLegacy(state, event.currentTarget);
   get("export").onclick = event => exportAll(state, event.currentTarget);
   for (const kind of ["folder", "files"]) {
@@ -235,12 +244,24 @@ function bind(state, root) {
   state.ui.stage.onchange = () => redraw(state);
 }
 
+function syncPermissions(state, root) {
+  if (!canUseDesk(state)) return clearJournal(state, root);
+  for (const name of ["write", "legacy"]) {
+    root.querySelector('[data-do="' + name + '"]').hidden = !can("notesCreate");
+  }
+  state.ui.permissions.textContent = accessState().canWrite ?
+    "操作按当前授权显示；权限变化会自动同步，未保存内容仍保留。" :
+    "当前为只读成员，可以浏览私密记录和下载备份；修改权限由管理员开启。";
+  state.editor.syncPermissions();
+  redraw(state);
+}
+
 export function mountJournal(root) {
-  requireWrite();
+  requireCollectionAccess();
   const ui = makeDesk(root);
   const state = {
     ui, drafts: [], folder: [], looseFiles: [], urls: [], importVersion: 0, readVersion: 0,
-    identity: accessState().user?.id
+    identity: accessState().user?.id, disposed: false
   };
   const form = makeForm();
   ui.editor.append(form);
@@ -259,15 +280,11 @@ export function mountJournal(root) {
     },
     notify: text => message(state, text)
   });
-  const changed = () => {
-    if (canUseDesk(state)) return;
-    clearJournal(state, root);
-    window.removeEventListener("access:changed", changed);
-  };
-  window.addEventListener("access:changed", changed);
   bind(state, root);
-  redraw(state);
-  const refresh = () => canWrite() ? reloadDrafts(state) : root.replaceChildren();
+  syncPermissions(state, root);
+  const refresh = () => canUseDesk(state) ? reloadDrafts(state) : clearJournal(state, root);
+  refresh.syncPermissions = () => syncPermissions(state, root);
+  refresh.dispose = () => clearJournal(state, root);
   refresh();
   return refresh;
 }

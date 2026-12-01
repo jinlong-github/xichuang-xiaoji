@@ -1,30 +1,12 @@
-import { accessState, apiFetch, refreshAccess } from "./access.js";
+import { accessState, apiFetch, refreshAccess, onAccessChange } from "./access.js";
+import { permissionCatalog } from "./permissions.js";
+import { node, action, status } from "./account-elements.js";
+import { mountUserManagement } from "./account-users.js";
 
 const pendingKey = "xichuang-pending-invite";
-const slotLabels = { admin: "管理员", longlong: "longlong", jingjing: "jingjing" };
 let root;
-let renderVersion = 0;
+let stopManagement;
 let pendingToken = "";
-
-function node(tag, text, className) {
-  const item = document.createElement(tag);
-  if (text !== undefined) item.textContent = text;
-  if (className) item.className = className;
-  return item;
-}
-
-function action(text, callback, secondary = false) {
-  const item = node("button", text, secondary ? "button secondary" : "button");
-  item.type = "button";
-  item.addEventListener("click", callback);
-  return item;
-}
-
-function status(text = "") {
-  const item = node("p", text, "account-status");
-  item.setAttribute("role", "status");
-  return item;
-}
 
 function accountLink(text, kind) {
   const link = node("a", text, "button" + (kind === "signout" ? " secondary" : ""));
@@ -61,10 +43,13 @@ function forgetInvitation() {
 
 function identityCard(session) {
   const card = node("section", undefined, "panel account-identity");
-  const label = session.canAdmin ? "管理员" : session.canWrite ? session.user.slot : "游客";
+  const label = session.canAdmin ? "管理员" : session.canReadPrivate ?
+    session.user.slot + (session.canWrite ? "" : " · 只读") :
+    session.user?.slot ? session.user.slot + " · 已停用" : "游客";
   card.append(node("p", "当前身份", "muted"), node("h2", label));
   if (session.user?.email) card.append(node("p", session.user.email, "account-email"));
-  const detail = session.canWrite ? "可以管理记录、配图和纪念日。" : session.user?.slot ?
+  const detail = session.canReadPrivate ?
+    "可以查看双人内容。修改操作以管理员为你开启的权限为准。" : session.user?.slot ?
     "此账户授权已暂停，当前只能浏览公开内容。请联系管理员恢复。" :
     "可以浏览公开的故事、相册和纪念日。登录后仍需获得授权才能修改。";
   card.append(node("p", detail));
@@ -82,18 +67,34 @@ function identityCard(session) {
   return card;
 }
 
-function permissionCard() {
+function permissionCard(session) {
   const card = node("section", undefined, "panel account-permissions");
   card.append(node("h2", "谁可以做什么"));
   const list = node("dl", undefined, "permission-list");
   const rows = [
     ["游客", "浏览公开内容；不能新增、编辑、删除或上传。"],
-    ["longlong / jingjing", "管理恋爱记录、照片与纪念日；查看双人内容。"],
+    ["longlong / jingjing", "启用后可查看双人内容；具体修改权限由管理员逐项开启。"],
     ["管理员", "管理内容，并邀请、停用或撤销两人的账户授权。"]
   ];
   rows.forEach(([role, text]) => list.append(node("dt", role), node("dd", text)));
   card.append(list, node("p", "修改权限固定为两位成员和一位管理员。", "muted"));
+  if (session.canReadPrivate) card.append(ownPermissions(session));
   return card;
+}
+
+function ownPermissions(session) {
+  const section = node("section", undefined, "account-own-permissions");
+  section.append(node("h3", "我的修改权限"));
+  const list = node("ul");
+  for (const permission of permissionCatalog) {
+    const enabled = session.permissions[permission.key] === true;
+    const row = node("li", permission.label);
+    row.dataset.enabled = String(enabled);
+    row.append(node("span", enabled ? "已开启" : "未开启"));
+    list.append(row);
+  }
+  section.append(list);
+  return section;
 }
 
 function tokenFromInput(value) {
@@ -155,110 +156,14 @@ function invitationCard(session) {
   return card;
 }
 
-function invitationURL(token) {
-  return location.origin + location.pathname + "#account?invite=" + encodeURIComponent(token);
-}
-
-function inviteOutput(card, invitation) {
-  card.querySelector(".account-invite-output")?.remove();
-  const output = node("div", undefined, "account-invite-output");
-  const label = node("label", "专属邀请链接");
-  const field = node("textarea");
-  field.readOnly = true;
-  field.rows = 3;
-  field.value = invitationURL(invitation.token);
-  label.append(field);
-  const report = status("仅发送给该成员；邀请 24 小时内有效，使用后失效。");
-  const copy = action("复制邀请链接", async () => {
-    try {
-      await navigator.clipboard.writeText(field.value);
-      report.textContent = "已复制，请通过你信任的方式发送给本人。";
-    } catch {
-      field.focus();
-      field.select();
-      report.textContent = "请复制上方已选中的邀请链接。";
-    }
-  }, true);
-  output.append(label, copy, report);
-  card.append(output);
-}
-
-async function manageSlot(card, user, operation, report) {
-  const target = slotLabels[user.slot];
-  const messages = {
-    invite: "为 " + target + " 生成新邀请？原有未使用邀请将失效。",
-    disable: "暂停 " + target + " 的修改权限？对方将立即变为只读。",
-    revoke: "撤销 " + target + " 的账户授权？重新加入需要新的邀请。"
-  };
-  if (messages[operation] && !window.confirm(messages[operation])) return;
-  const buttons = [...card.querySelectorAll("button")];
-  buttons.forEach(button => { button.disabled = true; });
-  report.textContent = "正在保存…";
-  const base = "/api/users/" + user.slot;
-  try {
-    if (operation === "invite") {
-      const result = await apiFetch(base + "/invite", { method: "POST", body: "{}" });
-      inviteOutput(card, result);
-      report.textContent = "邀请已生成。";
-    } else {
-      const options = operation === "revoke" ? { method: "DELETE", body: "{}" } :
-        { method: "PATCH", body: JSON.stringify({ enabled: operation === "enable" }) };
-      await apiFetch(base, options);
-      renderAccount(root);
-    }
-  } catch (error) { report.textContent = error.message; }
-  finally { buttons.forEach(button => { button.disabled = false; }); }
-}
-
-function userCard(user) {
-  const card = node("section", undefined, "panel account-user");
-  const active = Boolean(user.id) && user.enabled;
-  card.append(node("h3", slotLabels[user.slot]));
-  const label = !user.id ? "等待加入" : active ? "已启用" : "已停用";
-  card.append(node("span", label, "account-badge"));
-  if (user.email) card.append(node("p", user.email, "account-email"));
-  if (user.slot === "admin") {
-    card.append(node("p", "管理员负责账户授权，当前页面不提供停用或删除管理员的操作。", "muted"));
-    return card;
-  }
-  if (user.hasInvite) card.append(node("p", "已有待使用邀请。重新生成后，旧邀请失效。", "muted"));
-  const report = status();
-  const controls = node("div", undefined, "account-actions");
-  const run = operation => manageSlot(card, user, operation, report);
-  if (user.id) {
-    controls.append(action(user.enabled ? "暂停权限" : "恢复权限",
-      () => run(user.enabled ? "disable" : "enable"), true));
-    controls.append(action("撤销授权", () => run("revoke"), true));
-  } else {
-    controls.append(action(user.hasInvite ? "重新生成邀请" : "生成专属邀请", () => run("invite")));
-  }
-  card.append(controls, report);
-  return card;
-}
-
-async function administration(version, section) {
-  section.append(node("h2", "用户管理"), status("正在读取成员…"));
-  try {
-    const result = await apiFetch("/api/users");
-    if (version !== renderVersion || !accessState().canAdmin) return;
-    const grid = node("div", undefined, "account-users");
-    const users = result.users.filter(user => Object.hasOwn(slotLabels, user.slot));
-    grid.append(...users.map(userCard));
-    section.replaceChildren(node("h2", "用户管理"), grid);
-  } catch (error) {
-    if (version === renderVersion) {
-      section.replaceChildren(node("h2", "用户管理"), status(error.message));
-    }
-  }
-}
-
 export function renderAccount(container) {
   root = container;
-  const version = ++renderVersion;
+  stopManagement?.();
+  stopManagement = undefined;
   const session = accessState();
   readInvitation();
   const layout = node("div", undefined, "account-overview");
-  layout.append(identityCard(session), permissionCard());
+  layout.append(identityCard(session), permissionCard(session));
   root.replaceChildren(layout);
   if (!session.ready) return;
   if (!session.offline && !session.error && !session.canWrite && !session.user?.slot) {
@@ -267,6 +172,19 @@ export function renderAccount(container) {
   if (session.canAdmin) {
     const section = node("section", undefined, "account-administration");
     root.append(section);
-    administration(version, section);
+    stopManagement = mountUserManagement(section);
   }
 }
+
+function updateOverview(session) {
+  const layout = root?.querySelector(".account-overview");
+  if (!layout) return;
+  layout.replaceChildren(identityCard(session), permissionCard(session));
+  if (!session.canAdmin) {
+    stopManagement?.();
+    stopManagement = undefined;
+    root.querySelector(".account-administration")?.remove();
+  }
+}
+
+onAccessChange(updateOverview);

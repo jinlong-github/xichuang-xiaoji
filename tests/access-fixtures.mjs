@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { handleApi } from "../server/router.js";
 import { createMarkdown } from "../demo/markdown.js";
 
@@ -27,8 +27,10 @@ class TestDatabase {
     this.database = new DatabaseSync(":memory:");
     this.pending = Promise.resolve();
     this.database.exec("PRAGMA foreign_keys=ON");
-    const migration = new URL("../drizzle/0000_demonic_white_queen.sql", import.meta.url);
-    this.database.exec(readFileSync(migration, "utf8"));
+    const directory = new URL("../drizzle/", import.meta.url);
+    for (const file of readdirSync(directory).filter(name => name.endsWith(".sql")).sort()) {
+      this.database.exec(readFileSync(new URL(file, directory), "utf8"));
+    }
   }
   prepare(sql) { return new Query(this.database, sql); }
   batch(statements) {
