@@ -4,7 +4,7 @@ import { bindDraftEditor } from "../demo/journal-editor.js";
 
 function desk(t, persist = async () => {}) {
   const elements = {};
-  for (const key of ["title", "date", "place", "mine", "yours", "photo", "tags"]) {
+  for (const key of ["title", "date", "place", "mine", "yours", "photo", "tags", "stage"]) {
     elements[key] = { value: "", focus() {} };
   }
   const controls = new Map();
@@ -158,4 +158,21 @@ test("a phone file picker can save a JPEG supplied with a generic MIME type", as
   assert.equal(asset.path, "photos/original.jpg");
   assert.equal(asset.blob.type, "image/jpeg");
   assert.deepEqual([...new Uint8Array(await asset.blob.arrayBuffer())], bytes);
+});
+
+test("journey stages survive edits and Markdown exports while retaining personal tags", async t => {
+  const d = desk(t);
+  const note = { ...existing("v1", "初见"), tags: ["咖啡", "相识"] };
+  d.editor.open(note);
+  assert.equal(d.elements.stage.value, "know");
+  assert.equal(d.elements.tags.value, "咖啡");
+  d.input("stage", "love");
+  await d.submit();
+  const saved = d.commits[0].note;
+  assert.deepEqual(saved.tags, ["咖啡", "相爱"]);
+  assert.match(saved.source, /tags: \["咖啡","相爱"\]/);
+  assert.deepEqual(note.tags, ["咖啡", "相识"]);
+  d.editor.open(saved);
+  assert.equal(d.elements.stage.value, "love");
+  assert.equal(d.elements.tags.value, "咖啡");
 });

@@ -12,6 +12,20 @@ function upload(input, ...files) {
   input.dispatchEvent(new view.Event("change", { bubbles: true }));
 }
 
+function selectStage(input, value) {
+  const view = input.ownerDocument.defaultView;
+  input.value = value;
+  input.dispatchEvent(new view.Event("input", { bubbles: true }));
+  input.dispatchEvent(new view.Event("change", { bubbles: true }));
+}
+
+function checkStageControl(input, expect) {
+  const view = input.ownerDocument.defaultView, box = input.getBoundingClientRect();
+  expect(box.width >= 44 && box.height >= 44, "阶段选择的点击区域不足 44 像素");
+  expect(parseFloat(view.getComputedStyle(input).fontSize) >= 16, "阶段选择字号不足 16 像素");
+  expect(box.left >= 0 && box.right <= view.innerWidth + 1, "阶段选择超出页面宽度");
+}
+
 async function checkDraft(detail, expect) {
   const photo = detail.querySelector(".desk-photo");
   const img = photo.querySelector("img");
@@ -40,13 +54,17 @@ async function writeAndRead(page, expect, until) {
   page.querySelector("[data-do=write]").click();
   const values = { title: "桥边", date: "2026-04-18", place: "桥头", mine: "", yours: "我记得石阶。" };
   for (const [key, value] of Object.entries(values)) form.elements[key].value = value;
+  checkStageControl(form.elements.stage, expect);
+  selectStage(form.elements.stage, "know");
   upload(form.elements.photo, pictureFile(doc.defaultView));
   form.requestSubmit();
   await until(() => detail.querySelector("h2")?.textContent === values.title, "单人小记未保存");
   await checkDraft(detail, expect);
   const edit = Array.from(detail.querySelectorAll("button")).find(b => b.textContent === "编辑");
   edit.click();
+  expect(form.elements.stage.value === "know", "编辑时未读回保存的相识阶段");
   form.elements.mine.value = "我记得风声。";
+  selectStage(form.elements.stage, "love");
   form.requestSubmit();
   await until(() => detail.querySelectorAll("[data-author]").length === 2, "编辑双人小记失败");
   const before = detail.querySelector(".desk-sheet");
@@ -57,6 +75,7 @@ async function writeAndRead(page, expect, until) {
   const voices = [...detail.querySelectorAll(".desk-voice")];
   expect(voices[0]?.textContent.includes("longlong 的回忆我记得风声。")
     && voices[1]?.textContent.includes("jingjing 的回忆我记得石阶。"), "回读的署名或正文不符");
+  expect(detail.querySelector(".desk-stage-label")?.textContent === "相爱", "回读的恋爱阶段有误");
   await detail.querySelector(".desk-photo img").decode();
 }
 
@@ -77,15 +96,51 @@ async function checkImported(page, expect, until) {
   await image.decode();
 }
 
+function checkFiltering(page, expect) {
+  const filter = page.querySelector("[data-el=stage]");
+  const titles = () => [...page.querySelectorAll("[data-el=list] strong")].map(n => n.textContent);
+  checkStageControl(filter, expect);
+  selectStage(filter, "love");
+  expect(titles().join() === "桥边", "相爱阶段混入其他阶段的小记");
+  selectStage(filter, "daily");
+  expect(titles().join() === "导入小记", "未设置阶段的旧小记未归入日常");
+  selectStage(filter, "meet");
+  expect(titles().length === 0, "空阶段仍显示其他阶段小记");
+  selectStage(filter, "all");
+  expect(titles().length === 2, "全部时光未恢复所有小记");
+  selectStage(filter, "love");
+}
+
+async function deleteFixture(page, expect, until) {
+  const view = page.ownerDocument.defaultView, originalConfirm = view.confirm;
+  const detail = page.querySelector(".desk-detail");
+  expect(detail.querySelector("h2")?.textContent === "桥边", "测试删除前选中的小记有误");
+  view.confirm = () => true;
+  try {
+    [...detail.querySelectorAll("button")].find(b => b.textContent === "删除").click();
+    await until(() => !page.querySelector("[data-el=list] strong"), "删除后未刷新阶段目录");
+  } finally {
+    view.confirm = originalConfirm;
+  }
+}
+
 export async function checkJournalReading(page, expect, until) {
-  const storage = page.ownerDocument.defaultView.indexedDB;
+  const view = page.ownerDocument.defaultView, storage = view.indexedDB;
   const originalOpen = storage.open;
+  let changes = 0;
+  const changed = () => { changes++; };
+  view.addEventListener("journal:changed", changed);
   const name = "journal-qa-" + Date.now() + "-" + Math.random().toString(36).slice(2);
   storage.open = (_, ...args) => originalOpen.call(storage, name, ...args);
   try {
     await writeAndRead(page, expect, until);
+    expect(changes === 2, "保存和编辑未分别通知时光集刷新");
     await checkImported(page, expect, until);
+    checkFiltering(page, expect);
+    await deleteFixture(page, expect, until);
+    expect(changes === 3, "删除后未通知时光集刷新");
   } finally {
+    view.removeEventListener("journal:changed", changed);
     delete storage.open;
     await new Promise((resolve, reject) => {
       const request = storage.deleteDatabase(name);

@@ -18,7 +18,7 @@
   display: grid;
   align-content: center;
   text-align: center;
-  border-top: 4px solid var(--accent);
+  background: linear-gradient(145deg, #ffe2ec, #f4e9fd);
 }
 
 .activity-calendar > * {
@@ -29,12 +29,12 @@
 
 .activity-number {
   color: var(--accent);
-  font-family: var(--serif);
+  font-family: var(--sans);
 }
 
 .activity-number strong {
   font-size: clamp(3.5rem, 9vw, 7rem);
-  font-weight: 500;
+  font-weight: 800;
   line-height: 1.2;
 }
 
@@ -72,8 +72,9 @@
 .activity-thumb {
   display: block;
   overflow: hidden;
-  padding: .3rem;
+  padding: .4rem;
   border: 1px solid var(--line);
+  border-radius: 1rem;
   background: var(--surface);
   cursor: pointer;
 }
@@ -87,12 +88,14 @@
 
 .activity-thumb img {
   aspect-ratio: 4 / 3;
+  border-radius: .65rem;
 }
 
 .activity-photo {
   max-height: 28rem;
   object-fit: contain;
   align-self: center;
+  border-radius: 1.2rem;
 }
 
 .activity-round {

@@ -1,6 +1,7 @@
 import { memoryHeadings } from "./participants.js";
 import { createMarkdown, parseNote } from "./markdown.js";
 import { download, localPhotoBlob } from "./note-files.js";
+import { stageOf, tagsForStage, withoutStageTags } from "./journey-data.js";
 
 export function localDay() {
   const now = new Date();
@@ -24,7 +25,8 @@ function readDraft(form, previous) {
   const text = key => String(input.get(key) || "").trim();
   const fields = Object.fromEntries(["title", "date", "place", "mine", "yours"].map(key =>
     [key, text(key)]));
-  const tags = text("tags").split(/[,，]/).map(tag => tag.trim()).filter(Boolean);
+  const inputTags = text("tags").split(/[,，]/).map(tag => tag.trim()).filter(Boolean);
+  const tags = tagsForStage(inputTags, text("stage") || "daily");
   if (!fields.mine && !fields.yours) throw new Error("请至少写下一段回忆");
   const paragraphs = ["# " + fields.title];
   if (fields.mine) paragraphs.push("## " + memoryHeadings[0], fields.mine);
@@ -60,7 +62,8 @@ function openEditor(state, note) {
       form.elements.namedItem(key).value = value;
     }
     form.elements.date.value = note?.date || localDay();
-    form.elements.tags.value = note?.tags.join("，") || "";
+    form.elements.tags.value = withoutStageTags(note?.tags).join("，");
+    form.elements.stage.value = stageOf(note).id;
     state.session = { note, changes: 0 };
   }
   state.panel.hidden = false;

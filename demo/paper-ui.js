@@ -10,7 +10,6 @@ const sheetSize = "(max-width: 51.99rem) 92vw, (max-width: 70rem) 41vw, 28rem";
 const albumSize = [
   "(max-width: 30rem) 91vw", "(max-width: 50rem) 45vw", "(max-width: 86rem) 30vw", "25rem"
 ].join(", ");
-const entrySize = "(max-width: 36rem) 6rem, (max-width: 86rem) 16vw, 14rem";
 
 function node(tag, value, className) {
   const el = document.createElement(tag);
@@ -103,33 +102,6 @@ export function renderAlbum(notes) {
   document.querySelector("#album").replaceChildren(gallery);
 }
 
-function entry(note) {
-  const item = node("li");
-  const button = action("", () => openNote(note), "entry");
-  const date = node("time", note.date.replaceAll("-", "."), "entry-date");
-  date.dateTime = note.date;
-  const text = node("span", "", "entry-copy");
-  text.append(node("span", note.title, "entry-title"), node("span", note.excerpt, "entry-line"));
-  const tags = [note.place, ...note.tags].join(" · ");
-  text.append(node("span", tags, "entry-place"));
-  button.append(date, text, photo(note, entrySize, true));
-  item.append(button);
-  return item;
-}
-
-export function renderTimeline(notes, query) {
-  const timeline = document.querySelector("#timeline");
-  const count = notes.length;
-  document.querySelector("#matches").textContent = query ? "找到 " + count + " 篇小记" : "";
-  if (!count) {
-    const empty = node("p", "没找到这篇小记。可以换一个日期、地名或原文里的词。", "empty");
-    timeline.replaceChildren(empty);
-    return;
-  }
-  const list = node("ul", "", "entries");
-  list.append(...notes.map(entry));
-  timeline.replaceChildren(list);
-}
 
 dialog.querySelector(".reader-close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("click", event => {

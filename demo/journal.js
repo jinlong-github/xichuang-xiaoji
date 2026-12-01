@@ -3,6 +3,7 @@ import { download, draftAction, readFolder } from "./note-files.js";
 import { archiveNotes } from "./note-archive.js";
 import { action, drawNote, element, makeDesk, makeForm } from "./journal-view.js";
 import { bindDraftEditor, localDay, sourceDownload } from "./journal-editor.js";
+import { stageOf } from "./journey-data.js";
 
 function message(state, text) {
   state.ui.status.textContent = text;
@@ -43,6 +44,7 @@ async function removeNote(state, note) {
     const kept = state.editor.removed(note);
     redraw(state);
     message(state, kept ? "已删除原小记。表单中的修改仍可另存为新小记。" : "已删除这篇本机小记。");
+    window.dispatchEvent(new CustomEvent("journal:changed"));
   } catch (error) {
     message(state, "删除未完成。" + error.message);
   }
@@ -66,6 +68,7 @@ async function loadSelection(state, input) {
     state.looseFiles = loose ? files : [];
     state.folder = notes;
     state.ui.search.value = "";
+    state.ui.stage.value = "all";
     state.selected = findNotes(notes)[0]?.id;
     redraw(state);
     const warning = errors.length ? " 跳过：" + errors.join("、") : "";
@@ -108,12 +111,14 @@ function listRow(state, note) {
   row.setAttribute("aria-current", String(state.selected === note.id));
   row.append(element("strong", note.title));
   const origin = note.id.startsWith("draft:") ? "本机保存" : note.path;
-  row.append(element("span", note.date + " · " + origin));
+  row.append(element("span", note.date + " · " + stageOf(note).label + " · " + origin));
   return row;
 }
 
 function redraw(state) {
-  const notes = findNotes([...state.drafts, ...state.folder], state.ui.search.value);
+  const stage = state.ui.stage.value;
+  const notes = findNotes([...state.drafts, ...state.folder], state.ui.search.value)
+    .filter(note => stage === "all" || stageOf(note).id === stage);
   const selected = notes.find(note => note.id === state.selected) || notes[0];
   state.selected = selected?.id;
   state.urls.forEach(url => URL.revokeObjectURL(url));
@@ -122,9 +127,9 @@ function redraw(state) {
   state.ui.count.textContent = "共 " + notes.length + " 篇";
   state.ui.detail.replaceChildren();
   if (selected) return showNote(state, selected);
-  const search = state.ui.search.value.trim();
+  const search = state.ui.search.value.trim() || stage !== "all";
   const title = search ? "没有找到小记" : "书桌上还没有小记";
-  const hint = search ? "换一个日期或关键词试试。" : "写一句今天的事，或打开已有的资料目录。";
+  const hint = search ? "换一个阶段或关键词试试。" : "写一句今天的事，或打开已有的资料目录。";
   state.ui.detail.append(element("h2", title), element("p", hint, "desk-help"));
 }
 
@@ -156,6 +161,7 @@ function bind(state, root) {
     input.onchange = () => loadSelection(state, input);
   }
   state.ui.search.oninput = () => redraw(state);
+  state.ui.stage.onchange = () => redraw(state);
 }
 
 export function mountJournal(root) {
@@ -172,8 +178,10 @@ export function mountJournal(root) {
       if (select) {
         state.selected = note.id;
         ui.search.value = "";
+        ui.stage.value = "all";
       }
       redraw(state);
+      window.dispatchEvent(new CustomEvent("journal:changed"));
     },
     notify: text => message(state, text)
   });

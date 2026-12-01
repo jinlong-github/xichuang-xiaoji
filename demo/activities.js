@@ -242,7 +242,7 @@ export function renderGame(container, context) {
   }
   const panel = node("section", undefined, "panel stack activity-invitation");
   panel.append(node("h3", "用一张照片考考彼此"));
-  panel.append(node("p", "从三张虚构手记的配图中选一张，邀请对方猜出照片里的地点。", "muted"));
+  panel.append(node("p", "选一张示例照片，邀请对方猜出回忆里的地点。", "muted"));
   panel.append(button("选一张示例照片", () => choosePhoto(container, context)));
   container.replaceChildren(panel);
 }

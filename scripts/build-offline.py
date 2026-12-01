@@ -15,7 +15,15 @@ IMPORT = re.compile(r'^import \{ ([\w, ]+) \} from "\./([\w-]+\.js)";$', re.MULT
 EXPORT = re.compile(r"^export ((?:async )?function|const) (\w+)", re.MULTILINE)
 STYLESHEET = re.compile(r'<link rel="stylesheet" href="([\w-]+\.css)">')
 SCRIPT = re.compile(r'<script (type="module" )?src="([\w-]+\.js)"></script>')
-HERO = re.compile(r'<img id="hero-photo"[^>]+>', re.DOTALL)
+IMAGE = re.compile(r'<img\b[^>]*>', re.DOTALL)
+PHOTOS = {
+    "lanterns": ("纸灯巷口", "雨后的小巷里，纸灯映在青石板上"),
+    "cups": ("南街茶室", "旧木桌上的两杯茶与橘子"),
+    "platform": ("南山小站", "树荫下停靠的绿皮火车"),
+    "spring": ("春日河畔", "樱花树下，两个牵手的人走在河畔"),
+    "cafe": ("草莓约会", "窗边的草莓饮品、蛋糕与轻轻搭在一起的手"),
+    "seaside": ("一起看海", "粉色晚霞下，两个人牵手走在海边"),
+}
 
 
 def build_javascript(entry):
@@ -41,8 +49,9 @@ def build_javascript(entry):
         finished.add(name)
 
     visit(entry, set())
-    blocks.append('const hero = document.querySelector("#hero-photo");')
-    blocks.append('modules["sample-photo.js"].setSamplePhoto(hero, hero.dataset.original, "");')
+    blocks.append('document.querySelectorAll("img[data-original]").forEach(image => {')
+    blocks.append('  modules["sample-photo.js"].setSamplePhoto(image, image.dataset.original, "");')
+    blocks.append('});')
     blocks.append('document.querySelector("#offline-album").hidden = true;')
     blocks.append('document.body.classList.remove("offline-preview");')
     return "(() => {\n" + "\n".join(blocks) + "\n})();"
@@ -81,8 +90,7 @@ def offline_figure(name, caption, stamp=""):
     path = f"assets/{name}.jpg"
     data = base64.b64encode((DEMO / path).read_bytes()).decode("ascii")
     label = html.escape(caption, quote=True)
-    alt = {"lanterns": "雨后的小巷里，纸灯映在青石板上", "platform": "树荫下停靠的绿皮火车",
-           "cups": "旧木桌上的两杯茶与橘子"}[name]
+    alt = html.escape(PHOTOS[name][1], quote=True)
     photo = f'<img src="data:image/jpeg;base64,{data}" data-file="{path}" alt="{alt}">'
     place = f'<span class="story-place">{label}</span>'
     return f'<figure class="story-plate">{photo}<figcaption>{stamp}{place}</figcaption></figure>'
@@ -90,12 +98,13 @@ def offline_figure(name, caption, stamp=""):
 
 def offline_gallery():
     intro = (
-        '<main id="offline-album"><header class="offline-head"><h1>西窗小记</h1>'
-        '<p>离线册页 · 内置图文均为虚构。写小记或玩小游戏，请用支持 JavaScript 的浏览器打开。</p>'
+        '<main id="offline-album"><header class="offline-head"><h1>我们的时光集</h1>'
+        '<p>离线时光集 · 内置图文均为虚构。写小记或玩小游戏，请用支持 JavaScript 的浏览器打开。</p>'
         '</header>'
     )
-    others = offline_figure("cups", "南街茶室") + offline_figure("platform", "南山小站")
-    return (intro + fallback_story() + '<section class="offline-photos"><h2>册中相片</h2>'
+    others = "".join(offline_figure(name, item[0]) for name, item in PHOTOS.items()
+                     if name != "lanterns")
+    return (intro + fallback_story() + '<section class="offline-photos"><h2>时光里的相片</h2>'
             + others + '</section></main>')
 
 
@@ -106,15 +115,23 @@ def embed_script(match):
     return "<script>\n" + source + "\n</script>"
 
 
-def detached_hero(match):
+def detached_photo(match):
     tag = match[0]
+    source = re.search(r'\ssrc="([^"]+)"', tag)
+    if not source:
+        return tag
+    if source[1] not in {f"assets/{name}.jpg" for name in PHOTOS}:
+        raise ValueError(f"Static image is missing from the offline album: {source[1]}")
     tag = re.sub(r'\s+srcset="[^"]*"', "", tag)
     tag = re.sub(r'\s+sizes="[^"]*"', "", tag)
-    return tag.replace(' src="', ' data-original="', 1)
+    return re.sub(r'(\s)src="', r'\1data-original="', tag, count=1)
 
 
 def build():
     page = (DEMO / "index.html").read_text(encoding="utf-8")
+    if page.count('id="hero-photo"') != 1:
+        raise ValueError("The page must contain one featured photo")
+    page = IMAGE.sub(detached_photo, page)
     page = STYLESHEET.sub(lambda m: "<style>\n" + (DEMO / m[1]).read_text(encoding="utf-8")
                           + "\n</style>", page)
     style = """<style>
@@ -133,10 +150,8 @@ def build():
 </style>"""
     page = page.replace("</head>", style + "\n</head>")
     page = page.replace("<body>", '<body class="offline-preview">\n' + offline_gallery())
-    page, count = HERO.subn(detached_hero, page)
-    if count != 1:
-        raise ValueError("The page must contain one featured photo")
-    page = page.replace("公开演示 ·", "离线演示 ·").replace("<title>西窗小记 ·", "<title>西窗小记 · 离线版 ·")
+    page = page.replace("公开演示 ·", "离线演示 ·")
+    page = page.replace("</title>", " · 离线版</title>", 1)
     return SCRIPT.sub(embed_script, page)
 
 

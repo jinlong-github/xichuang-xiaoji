@@ -4,9 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
-  <meta name="description" content="西窗小记，两个人一起写、一起翻的本地纪念册。">
-  <title>西窗小记 · 两个人的纪念册</title>
+  <meta name="theme-color" content="#fff3f7">
+  <meta name="description" content="longlong 和 jingjing 的恋爱时光集，记录相遇到相爱的每一天。">
+  <title>我们的时光集 · longlong &amp; jingjing</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="journey.css">
   <link rel="stylesheet" href="styles-reader.css">
   <link rel="stylesheet" href="activities.css">
   <link rel="stylesheet" href="journal.css">
@@ -16,107 +19,128 @@
   <a class="skip-link" href="#main">跳到正文</a>
   <header class="masthead">
     <div class="masthead-inner">
-      <a class="brand" href="#home" aria-label="西窗小记首页">
-        <span class="window-mark" aria-hidden="true"></span>
-        <span>西窗小记</span>
+      <a class="brand" href="#home" aria-label="我们的时光集首页">
+        <span class="brand-heart" aria-hidden="true">♥</span><span>时光集</span>
       </a>
-      <nav aria-label="纪念册栏目">
-        <a data-view="home" href="#home" aria-current="page">手记</a>
-        <a data-view="album" href="#album">相册</a>
-        <a data-view="day" href="#day">纪念日</a>
-        <a data-view="game" href="#game">小游戏</a>
+      <nav class="primary-nav" aria-label="时光集栏目">
+        <a data-view="home" href="#home" aria-current="page">我们的故事</a>
+        <a data-view="album" href="#album">心动相册</a>
+        <a data-view="day" href="#day">特别的日子</a>
+        <a data-view="game" href="#game">默契小游戏</a>
         <a data-view="room" href="#room">双人空间</a>
-        <a class="desk-link" data-view="desk" href="#desk">本地书桌</a>
+        <a class="desk-link" data-view="desk" href="#desk">写下此刻</a>
       </nav>
     </div>
   </header>
-
   <main id="main" tabindex="-1">
-    <noscript><p>请启用 JavaScript，或用文本编辑器打开资料目录里的 Markdown 小记。</p></noscript>
-    <section data-page="home" aria-label="小记首页">
-      <article class="feature">
-        <button type="button" class="feature-open" data-action="featured"
-          aria-labelledby="hero-title hero-read" aria-describedby="hero-date hero-place hero-text">
-          <span class="feature-media">
-            <span class="feature-print">
-              <img id="hero-photo" src="assets/lanterns.jpg" alt="雨后石板巷边的两盏纸灯"
-                srcset="assets/lanterns-480.jpg 480w, assets/lanterns-900.jpg 900w,
-                  assets/lanterns.jpg 1400w"
-                sizes="(max-width: 44rem) 86vw, (max-width: 86rem) 45vw, 38rem"
-                width="1400" height="933" fetchpriority="high">
-            </span>
-            <span class="feature-place" id="hero-place">纸灯巷口</span>
-          </span>
-          <span class="feature-copy">
-            <span class="feature-kicker">
-              <span>虚构手记</span>
-              <time id="hero-date" datetime="2026-04-18">2026.04.18</time>
-            </span>
-            <span id="hero-title" class="feature-title">一把伞的两边</span>
-            <span id="hero-text" class="feature-excerpt">
-              到家一摸，你湿了左肩，我湿了右肩。
-            </span>
-            <span id="cover-owners" class="feature-byline"></span>
-            <span id="hero-read" class="read-link">读这篇小记</span>
-          </span>
-        </button>
-      </article>
-      <section class="timeline-section" aria-labelledby="timeline-title">
-        <div class="section-heading">
-          <div>
-            <h1 id="timeline-title">小记时间线</h1>
-            <p class="timeline-source">三篇虚构手记 · <a href="#desk">查看我的本地小记</a></p>
+    <noscript><p>请启用 JavaScript，或打开单文件离线版阅读示例图文。</p></noscript>
+    <section data-page="home" aria-label="恋爱时光集">
+      <div class="hero">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="hero-copy">
+          <p id="cover-owners" class="couple-names"></p>
+          <h1>从第一次遇见，<br>到<span>每一天的我们。</span></h1>
+          <p class="hero-intro">初见的心动，重逢的拥抱，还有一起度过的平凡日子。<br>
+            都想好好收藏。</p>
+          <div class="hero-actions">
+            <button class="button" type="button" data-explore>翻开我们的故事</button>
+            <button class="button secondary" type="button" data-write>记录此刻</button>
           </div>
+        </div>
+        <div class="hero-gallery">
+          <span class="floating-heart heart-one" aria-hidden="true">♥</span>
+          <span class="floating-heart heart-two" aria-hidden="true">♡</span>
+          <button class="memory-cover" type="button" data-action="featured"
+            aria-label="打开示例故事 花开时，刚好牵住你">
+            <img id="hero-photo" src="assets/spring.jpg" width="1400" height="933"
+              alt="虚构情侣在樱花河畔牵手" fetchpriority="high"
+              srcset="assets/spring-480.jpg 480w, assets/spring-900.jpg 900w,
+                assets/spring.jpg 1400w"
+              sizes="(max-width: 48rem) 80vw, 38vw">
+            <span class="memory-caption"><span>牵手的春天</span><span>♡</span></span>
+            <span class="photo-date">2026.04.02 · 示例故事</span>
+          </button>
+          <figure class="little-photo">
+            <img src="assets/cafe.jpg" alt="两人分享的草莓甜点，虚构配图" width="1400" height="933"
+              srcset="assets/cafe-480.jpg 480w, assets/cafe-900.jpg 900w, assets/cafe.jpg 1400w"
+              sizes="(max-width: 48rem) 34vw, 15vw">
+            <figcaption>今天的甜，分你一半。</figcaption>
+          </figure>
+          <span class="hero-sparkle" aria-hidden="true">✦</span>
+        </div>
+      </div>
+      <section class="collection" id="journey" aria-labelledby="journey-title">
+        <div class="collection-heading">
+          <div><h2 id="journey-title">我们的恋爱时光</h2></div>
+          <div class="source-switch" role="group" aria-label="选择记录来源">
+            <button type="button" data-source="sample" aria-pressed="true">示例时光</button>
+            <button type="button" data-source="personal" aria-pressed="false">我的记录</button>
+          </div>
+        </div>
+        <div class="collection-meta">
+          <p id="source-help">示例故事与照片均为虚构，切换「我的记录」开始收藏自己的时光。</p>
+          <button id="motion-toggle" class="motion-toggle" type="button" aria-pressed="true">
+            动态已开启
+          </button>
+        </div>
+        <div class="journey-tabs" role="tablist" aria-label="恋爱阶段" id="journey-tabs"></div>
+        <div id="chapter" role="tabpanel" aria-labelledby="stage-encounter"></div>
+      </section>
+      <section class="daily-section" aria-labelledby="timeline-title">
+        <div class="section-heading">
+          <div><h2 id="timeline-title">时光里的每一天</h2></div>
+          <button class="text-button" type="button" data-write>写下今天</button>
+        </div>
+        <div class="timeline-toolbar">
           <label class="search-box">
             <span class="search-icon" aria-hidden="true"></span>
             <span class="sr-only">按日期、地点、标签或原文搜索小记</span>
-            <input type="search" id="search" placeholder="搜日期、地点或一句话" maxlength="200">
+            <input type="search" id="search" placeholder="找一段回忆…" maxlength="200">
+          </label>
+          <label class="sort-picker">时间顺序
+            <select id="story-order"><option value="newest">最近的心动</option>
+              <option value="oldest">从相遇开始</option></select>
           </label>
         </div>
         <p class="sr-only" role="status" id="matches"></p>
         <div id="timeline"></div>
       </section>
+      <section class="daily-invitation" aria-labelledby="invite-title">
+        <span class="invitation-heart" aria-hidden="true">♡</span>
+        <div><h2 id="invite-title">今天，有什么想和未来的我们说？</h2>
+          <p>一张照片、一句话，就能留下一个值得回看的瞬间。</p></div>
+        <button class="button" type="button" data-write>收藏今天</button>
+      </section>
     </section>
-
     <section data-page="album" hidden aria-labelledby="album-title">
       <div class="page-heading">
-        <h1 id="album-title">照片相册</h1>
-        <p class="timeline-source">三张虚构配图，点开可看原图或读当天的小记。</p>
-      </div>
+        <h1 id="album-title">心动相册</h1><p>示例照片里的故事，点开就能重温。</p></div>
       <div id="album"></div>
     </section>
     <section data-page="day" hidden aria-labelledby="day-title">
-      <div class="page-heading"><h1 id="day-title">纪念日</h1></div>
+      <div class="page-heading">
+        <h1 id="day-title">特别的日子</h1><p>把每一次期待，留在日历里。</p></div>
       <div id="countdown"></div>
     </section>
     <section data-page="game" hidden aria-labelledby="game-title">
-      <div class="page-heading"><h1 id="game-title">猜猜这是哪里</h1></div>
+      <div class="page-heading">
+        <h1 id="game-title">还记得这里吗？</h1><p>从一张照片，找回那天的小事。</p></div>
       <div id="game"></div>
     </section>
     <section data-page="room" hidden aria-labelledby="room-title">
       <div class="page-heading"><h1 id="room-title">双人空间</h1></div>
       <div id="room-demo"></div>
     </section>
-    <section data-page="desk" hidden aria-label="本地书桌">
-
-      <section id="journal"></section>
-    </section>
+    <section data-page="desk" hidden aria-label="本地书桌"><section id="journal"></section></section>
   </main>
-
-  <footer class="colophon">
-    <span class="colophon-title">西窗小记</span>
-    <span>公开演示 · 内置小记与配图均为虚构</span>
-  </footer>
-
-  <dialog id="reader" aria-label="阅读小记">
-    <div class="reader-toolbar">
-      <button type="button" class="reader-close" data-action="close" aria-label="关闭阅读">
-        <span aria-hidden="true">×</span> 关闭
-      </button>
-    </div>
+  <footer class="colophon"><a class="colophon-title" href="#home">时光集</a>
+    <span>longlong &amp; jingjing · 还要一起走很远</span>
+    <span>公开演示 · 内置故事与配图均为虚构</span></footer>
+  <dialog id="reader" aria-label="阅读回忆">
+    <div class="reader-toolbar"><button class="reader-close" type="button" data-action="close"
+      aria-label="关闭阅读"><span aria-hidden="true">×</span> 关闭</button></div>
     <div id="reader-content" class="reader-body"></div>
   </dialog>
-
   <script src="occasions.js"></script>
   <script type="module" src="app.js"></script>
 </body>

@@ -11,6 +11,8 @@ const runButton = document.querySelector("#run");
 const results = document.querySelector("#results");
 const status = document.querySelector("#status");
 const longWord = "ResponsiveFixture".repeat(8);
+const rain = { title: "一把伞的两边", date: "2026-04-18", place: "纸灯巷口" };
+const together = { title: "花开时，刚好牵住你", date: "2026-04-02", place: "樱花河畔" };
 
 function expect(ok, reason) {
   if (!ok) throw new Error(reason);
@@ -160,18 +162,132 @@ async function checkNotebook(doc, page) {
   await checkJournalReading(page, expect, until);
 }
 
-async function exercise(doc, key, page) {
-  if (key === "home") {
-    const search = doc.querySelector("#search");
-    search.value = "2026-04-18";
-    search.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
-    expect(doc.querySelectorAll("#timeline li").length === 2, "同日检索未显示两条记录");
-    const featured = page.querySelector("[data-action=featured]");
-    touchTargets([featured], "卷首小记");
-    featured.click();
-    inspectAlbumReading(doc, expect);
-    inspectReader(doc);
+function inputSearch(doc, value) {
+  const search = doc.querySelector("#search");
+  search.value = value;
+  search.dispatchEvent(new doc.defaultView.Event("input", { bubbles: true }));
+}
+
+function checkMotion(doc) {
+  const button = doc.querySelector("#motion-toggle");
+  touchTargets([button], "动效开关");
+  const before = button.getAttribute("aria-pressed");
+  const reduce = doc.defaultView.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  button.click();
+  const after = button.getAttribute("aria-pressed");
+  expect(reduce ? after === "false" : after !== before, "动效开关未切换或违反系统减弱设置");
+  expect(doc.documentElement.dataset.motion === (after === "true" ? "on" : "off"),
+    "动效开关状态与页面效果不一致");
+  if (!reduce) button.click();
+}
+
+function checkChapters(doc) {
+  const expected = [
+    ["encounter", "故事开始于一句你好"], ["know", "晚安之前，再聊五分钟"],
+    ["meet", "把屏幕里的你，带到身边"], ["love", "花开时，刚好牵住你"],
+    ["daily", "慢车停靠的午后"]
+  ];
+  expect(doc.querySelectorAll("#journey-tabs button").length === 5, "恋爱阶段数量不符");
+  for (const [id, title] of expected) {
+    const tab = doc.querySelector("#stage-" + id);
+    touchTargets([tab], "恋爱阶段");
+    tab.click();
+    expect(doc.querySelector("#chapter h3")?.textContent === title, "阶段故事对应错误：" + id);
+    expect(doc.querySelector("#stage-" + id).getAttribute("aria-selected") === "true",
+      "阶段未标记为选中：" + id);
+    touchTargets(doc.querySelectorAll("#chapter button"), "阅读阶段故事");
+    checkWidth(doc, doc.querySelector("#chapter"), "恋爱阶段");
   }
+}
+
+function checkSorting(doc) {
+  const order = doc.querySelector("#story-order");
+  touchTargets([order], "时间排序");
+  inputSearch(doc, "");
+  for (const value of ["oldest", "newest"]) {
+    order.value = value;
+    order.dispatchEvent(new doc.defaultView.Event("change", { bubbles: true }));
+    const dates = [...doc.querySelectorAll("#timeline time")].map(time => time.dateTime);
+    expect(dates.length > 1, "缺少可排序的示例回忆");
+    expect(dates.every((date, index) => !index || (value === "oldest"
+      ? date >= dates[index - 1] : date <= dates[index - 1])), "回忆时间顺序错误");
+  }
+  inputSearch(doc, "2026-04-18");
+  expect(doc.querySelectorAll("#timeline li").length === 2, "同日检索未显示两条记录");
+  inputSearch(doc, "");
+}
+
+async function openHomeWriter(doc) {
+  const page = doc.querySelector('[data-page="home"]');
+  const desk = doc.querySelector('[data-page="desk"]');
+  const write = page.querySelector("[data-write]");
+  touchTargets(page.querySelectorAll("[data-write]"), "记录此刻入口");
+  write.click();
+  await until(() => !desk.hidden && desk.querySelector(".desk-form")?.getClientRects().length,
+    "首页记录入口未打开书桌表单");
+  const form = desk.querySelector(".desk-form");
+  const values = { title: "时光集入口验收", date: "2026-04-18", mine: "一起吃了草莓蛋糕。",
+    yours: "最后一口留给了你。", stage: "daily" };
+  for (const [name, value] of Object.entries(values)) form.elements[name].value = value;
+  form.requestSubmit();
+  await until(() => desk.querySelector(".desk-detail h2")?.textContent === values.title,
+    "通过首页入口填写的小记未保存");
+  doc.querySelector('.primary-nav [data-view="home"]').click();
+  await until(() => !page.hidden
+    && doc.querySelector("#timeline strong")?.textContent === values.title,
+    "保存后首页未显示自己的回忆");
+  expect(doc.querySelector('[data-source="personal"]').getAttribute("aria-pressed") === "true",
+    "保存后没有切换为我的记录");
+  doc.querySelector("#timeline button").click();
+  const dialog = doc.querySelector("#reader");
+  expect(dialog.dataset.view === "personal" && dialog.textContent.includes(values.mine)
+    && dialog.textContent.includes(values.yours), "首页回读丢失两人的内容");
+  inspectReader(doc);
+}
+
+async function checkPersonalCollection(doc) {
+  const view = doc.defaultView, storage = view.indexedDB;
+  const originalOpen = storage.open;
+  const name = "collection-qa-" + Date.now() + "-" + Math.random().toString(36).slice(2);
+  storage.open = (_, ...args) => originalOpen.call(storage, name, ...args);
+  try {
+    doc.querySelector('[data-source="personal"]').click();
+    view.dispatchEvent(new view.Event("focus"));
+    await until(() => doc.querySelector("#chapter .chapter-empty")
+      && doc.querySelector("#timeline .timeline-empty"), "空的个人时光集未显示记录入口");
+    touchTargets(doc.querySelectorAll("#chapter button"), "空时光集写作入口");
+    expect(!doc.querySelector("#timeline li"), "我的记录混入示例故事");
+    await openHomeWriter(doc);
+  } finally {
+    delete storage.open;
+    await new Promise((resolve, reject) => {
+      const request = storage.deleteDatabase(name);
+      request.onsuccess = resolve;
+      request.onerror = () => reject(request.error);
+      request.onblocked = () => reject(new Error("验收数据库未能清理"));
+    });
+    doc.querySelector('[data-source="sample"]').click();
+    view.dispatchEvent(new view.Event("focus"));
+  }
+}
+
+async function checkHome(doc, page) {
+  doc.querySelector('[data-source="sample"]').click();
+  touchTargets(doc.querySelectorAll("[data-source]"), "选择回忆来源");
+  expect(doc.querySelector('[data-source="sample"]').getAttribute("aria-pressed") === "true",
+    "未选中示例时光");
+  checkMotion(doc);
+  checkChapters(doc);
+  checkSorting(doc);
+  const featured = page.querySelector("[data-action=featured]");
+  featured.click();
+  inspectAlbumReading(doc, expect, together);
+  inspectReader(doc);
+  await checkPersonalCollection(doc);
+}
+
+async function exercise(doc, key, page) {
+  if (key === "home") await checkHome(doc, page);
   if (key === "album") {
     const album = page.querySelector('.album-card[aria-label="查看纸灯巷口的照片"]');
     touchTargets([album], "相册入口");
@@ -184,7 +300,7 @@ async function exercise(doc, key, page) {
     const sameDay = doc.querySelector("#reader button.button");
     touchTargets([sameDay], "从相册读当天的小记");
     sameDay.click();
-    inspectAlbumReading(doc, expect);
+    inspectAlbumReading(doc, expect, rain);
     inspectReader(doc);
   }
   if (key === "day") touchTargets(page.querySelectorAll("form input, form button"), "纪念日表单");
@@ -200,13 +316,13 @@ async function exercise(doc, key, page) {
 
 async function verifySize(size) {
   const frame = openFrame(size);
-  await until(() => frame.contentDocument?.querySelector("#timeline li"), "Demo 加载超时");
+  await until(() => frame.contentDocument?.querySelector("#journey-tabs button"), "Demo 加载超时");
   const doc = frame.contentDocument;
-  expect(!doc.querySelector("#journal form"), "浏览首页时提前初始化了本地书桌");
+  doc.querySelector('[data-source="sample"]').click();
   await doc.fonts.ready;
   expect(frame.contentWindow.innerWidth === size[0], "测试视口宽度异常");
   expect(frame.contentWindow.innerHeight === size[1], "测试视口高度异常");
-  const nav = doc.querySelector("nav");
+  const nav = doc.querySelector(".primary-nav");
   const links = nav.querySelectorAll("[data-view]");
   expect(links.length === 6, "预期六个栏目入口");
   touchTargets(links, "导航");

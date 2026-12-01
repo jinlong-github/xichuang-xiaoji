@@ -10,10 +10,16 @@
 .room-role select {
   border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: .25rem;
-  padding: .4rem .75rem;
+  border-radius: .8rem;
+  padding: .6rem 2.4rem .6rem .85rem;
   min-height: 2.75rem;
   font-size: max(1rem, 16px);
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--accent) 50%),
+    linear-gradient(135deg, var(--accent) 50%, transparent 50%);
+  background-position: calc(100% - 1.1rem) 50%, calc(100% - .8rem) 50%;
+  background-size: .3rem .3rem;
+  background-repeat: no-repeat;
 }
 #room-share label, #room-ai label {
   display: flex;
@@ -31,8 +37,9 @@
 .room-controls small { color: var(--muted); font-size: .88rem; margin: -.45rem 0 .75rem 1.75rem; }
 .room-preview blockquote {
   margin: .5rem 0;
-  padding: .5rem 1rem;
-  border-left: 2px solid var(--accent);
-  font: 1.15rem/1.85 var(--serif);
+  padding: 1rem 1.2rem;
+  border-radius: 1rem;
+  background: #fff0f6;
+  font: 1.08rem/1.85 var(--sans);
 }
 @media (max-width: 45rem) { .room-layout { grid-template-columns: minmax(0, 1fr); } }

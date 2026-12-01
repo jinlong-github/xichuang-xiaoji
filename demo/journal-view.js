@@ -1,6 +1,12 @@
 import { memoryHeadings, participants } from "./participants.js";
 import { pictureParts, resolveImagePath } from "./markdown.js";
 import { plateDate } from "./album-date.js";
+import { journeyStages, stageOf, withoutStageTags } from "./journey-data.js";
+
+function stageOptions() {
+  return journeyStages.map(stage =>
+    '<option value="' + stage.id + '">' + stage.label + '</option>').join("");
+}
 
 export function element(tag, text, style) {
   const node = document.createElement(tag);
@@ -39,6 +45,9 @@ export function makeDesk(root) {
         <label class="desk-search">查找小记
           <input type="search" placeholder="日期、地点、标签或原文" data-el="search">
         </label>
+        <label class="desk-stage">按恋爱阶段筛选
+          <select data-el="stage"><option value="all">全部时光</option>${stageOptions()}</select>
+        </label>
         <p class="desk-count" data-el="count" role="status"></p>
         <div data-el="list"></div>
       </section>
@@ -55,6 +64,7 @@ export function makeForm() {
     <div class="desk-fields">
       <label>标题<input name="title" required maxlength="180"></label>
       <label>日期<input name="date" type="date" required></label>
+      <label>恋爱阶段<select name="stage">${stageOptions()}</select></label>
       <label>地点（选填）<input name="place" maxlength="180"></label>
       <label>标签（用逗号分隔）<input name="tags" maxlength="400"></label>
     </div>
@@ -122,11 +132,13 @@ function journalDateline(note, tag) {
 
 function journalHeading(note, showDate) {
   const header = element("header");
+  header.append(element("p", stageOf(note).label, "desk-stage-label"));
   if (showDate) header.append(journalDateline(note, "div"));
   header.append(element("h2", note.title));
-  if (note.tags.length) {
+  const otherTags = withoutStageTags(note.tags);
+  if (otherTags.length) {
     const tags = element("p", undefined, "desk-tags");
-    tags.append(element("span", "标签：", "sr-only"), note.tags.join(" · "));
+    tags.append(element("span", "标签：", "sr-only"), otherTags.join(" · "));
     header.append(tags);
   }
   return header;

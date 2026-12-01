@@ -1,0 +1,179 @@
+import { notes } from "./sample-data.js";
+import { journeyStages, stageOf } from "./journey-data.js";
+import { findNotes } from "./markdown.js";
+import { draftAction } from "./note-files.js";
+import { element, action } from "./journal-view.js";
+import { memoryImage, memoryExcerpt, openMemory } from "./memory-ui.js";
+
+const chapterLines = [
+  "故事开始的地方，是刚好遇见你。",
+  "从一句晚安开始，慢慢了解你的世界。",
+  "把想念走成距离，把屏幕里的你带到身边。",
+  "从这一刻起，每个以后都想和你一起。",
+  "平凡日子里，你是我最想收藏的温柔。"
+];
+
+function readSource() {
+  try { return localStorage.getItem("xichuang-collection") || "sample"; }
+  catch { return "sample"; }
+}
+
+function sourceNotes(state) {
+  return state.source === "personal" ? state.personal : notes;
+}
+
+function paintTabs(state) {
+  const parent = document.querySelector("#journey-tabs");
+  const entries = sourceNotes(state);
+  const tabs = journeyStages.map((stage, index) => {
+    const button = action("", () => {
+      state.stage = stage.id;
+      render(state);
+      parent.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
+    });
+    button.setAttribute("role", "tab");
+    button.setAttribute("aria-selected", String(state.stage === stage.id));
+    button.setAttribute("aria-controls", "chapter");
+    button.id = "stage-" + stage.id;
+    button.tabIndex = state.stage === stage.id ? 0 : -1;
+    button.append(element("span", stage.label, "stage-label"));
+    const count = entries.filter(note => stageOf(note).id === stage.id).length;
+    button.append(element("small", count ? count + " 段回忆" : "等你记录"));
+    button.addEventListener("keydown", event => {
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const step = event.key === "ArrowRight" ? 1 : -1;
+      let target = (index + step + journeyStages.length) % journeyStages.length;
+      if (event.key === "Home") target = 0;
+      if (event.key === "End") target = journeyStages.length - 1;
+      state.stage = journeyStages[target].id;
+      render(state);
+      parent.querySelector('[aria-selected="true"]').focus();
+    });
+    return button;
+  });
+  parent.replaceChildren(...tabs);
+}
+
+function paintChapter(state) {
+  const container = document.querySelector("#chapter");
+  const index = journeyStages.findIndex(stage => stage.id === state.stage);
+  const stage = journeyStages[index];
+  const matches = findNotes(sourceNotes(state)).filter(note => stageOf(note).id === stage.id);
+  const note = matches.at(stage.id === "daily" ? 0 : -1);
+  container.setAttribute("aria-labelledby", "stage-" + stage.id);
+  if (!note) {
+    const empty = element("div", "", "chapter-empty");
+    empty.append(element("span", "♡", "empty-heart"), element("h3", "写下属于我们的" + stage.label));
+    empty.append(element("p", chapterLines[index]));
+    const write = action("开始记录", () => state.write(stage.id));
+    write.className = "button";
+    empty.append(write);
+    container.replaceChildren(empty);
+    return;
+  }
+  const image = element("div", "", "chapter-photo");
+  image.append(memoryImage(note, state.urls, false));
+  const copy = element("div", "", "chapter-copy");
+  const meta = element("p", note.date.replaceAll("-", ".") + " · " + note.place, "chapter-date");
+  const button = action("读这段回忆", () => openMemory(note));
+  button.className = "button";
+  copy.append(element("span", stage.label, "chapter-stage"), meta, element("h3", note.title));
+  copy.append(element("p", memoryExcerpt(note), "chapter-excerpt"), button);
+  copy.append(element("p", chapterLines[index], "chapter-note"));
+  const article = element("article", "", "chapter-card");
+  article.append(image, copy);
+  container.replaceChildren(article);
+}
+
+function dailyCard(note, state) {
+  const item = element("li");
+  const button = action("", () => openMemory(note));
+  button.className = "moment-card";
+  const picture = element("div", "", "moment-image");
+  picture.append(memoryImage(note, state.urls));
+  const copy = element("span", "", "moment-copy");
+  const date = element("time", note.date.replaceAll("-", "."));
+  date.dateTime = note.date;
+  const meta = element("span", "", "moment-meta");
+  meta.append(date, element("span", stageOf(note).label));
+  copy.append(meta, element("strong", note.title));
+  copy.append(element("span", memoryExcerpt(note), "moment-text"));
+  const place = note.place ? "♡ " + note.place : "♡ " + stageOf(note).label;
+  copy.append(element("span", place, "moment-place"));
+  button.append(picture, copy);
+  item.append(button);
+  return item;
+}
+
+function paintDaily(state) {
+  const query = document.querySelector("#search").value;
+  const list = findNotes(sourceNotes(state), query);
+  if (document.querySelector("#story-order").value === "oldest") list.reverse();
+  const timeline = document.querySelector("#timeline");
+  const output = element("ul", "", "moment-grid");
+  output.append(...list.map(note => dailyCard(note, state)));
+  const hint = query ? "换一个日期、地名或关键词试试。" : "写下今天，时光就从这里开始。";
+  const empty = element("div", "", "timeline-empty");
+  empty.append(element("p", query ? "没有找到这段回忆" : "这里还等着第一段回忆"));
+  empty.append(element("p", hint));
+  timeline.replaceChildren(list.length ? output : empty);
+  document.querySelector("#matches").textContent = "找到 " + list.length + " 段回忆";
+}
+
+function render(state) {
+  state.urls.splice(0).forEach(url => URL.revokeObjectURL(url));
+  for (const button of document.querySelectorAll("[data-source]")) {
+    button.setAttribute("aria-pressed", String(button.dataset.source === state.source));
+  }
+  document.querySelector("#source-help").textContent = state.source === "sample" ?
+    "示例故事与照片均为虚构，切换「我的记录」开始收藏自己的时光。" :
+    "你的记录保存在当前浏览器，换设备前可在书桌导出备份。";
+  paintTabs(state);
+  paintChapter(state);
+  paintDaily(state);
+}
+
+export function mountCollection(write) {
+  const state = {
+    source: readSource(), stage: "encounter", personal: [], urls: [], write, version: 0,
+    preferPersonal: false
+  };
+  const selectSource = source => {
+    state.source = source;
+    try { localStorage.setItem("xichuang-collection", source); }
+    catch { /* Keep this visit usable. */ }
+    const entries = sourceNotes(state);
+    state.stage = journeyStages.find(stage => entries.some(n => stageOf(n).id === stage.id))?.id
+      || "encounter";
+    render(state);
+  };
+  const refresh = async (preferPersonal = false) => {
+    state.preferPersonal ||= preferPersonal;
+    const version = ++state.version;
+    try {
+      const values = await draftAction("getAll");
+      if (version !== state.version) return;
+      state.personal = values;
+      if (state.preferPersonal) {
+        state.preferPersonal = false;
+        selectSource("personal");
+      } else render(state);
+    } catch {
+      if (version === state.version && state.source === "personal") {
+        document.querySelector("#source-help").textContent = "无法读取本机存储，请到书桌打开已有备份。";
+      }
+    }
+  };
+  document.querySelectorAll("[data-source]").forEach(button => {
+    button.addEventListener("click", () => {
+      state.preferPersonal = false;
+      selectSource(button.dataset.source);
+    });
+  });
+  document.querySelector("#search").addEventListener("input", () => render(state));
+  document.querySelector("#story-order").addEventListener("change", () => render(state));
+  render(state);
+  refresh();
+  return refresh;
+}

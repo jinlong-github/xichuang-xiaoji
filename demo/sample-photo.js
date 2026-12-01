@@ -1,4 +1,4 @@
-// The offline edition stores its three original JPEGs in the readable fallback album.
+// The offline edition stores original JPEGs in its readable fallback album.
 const packedAlbum = document.querySelector("#offline-album");
 const objectUrls = new Map();
 
