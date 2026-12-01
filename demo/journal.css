@@ -190,3 +190,21 @@
   }
   #journal > .desk-actions button { padding-inline: .5rem; }
 }
+
+#journal .desk-form .desk-publish {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  padding: .8rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: #fff5fa;
+}
+#journal .desk-publish input[type="checkbox"] {
+  width: 1.25rem;
+  min-height: 2.75rem;
+  flex-shrink: 0;
+}
+[data-raw-editor] textarea { min-height: 20rem; font-family: ui-monospace, monospace; }
+
+#journal [data-structured] { display: grid; gap: 1rem; }

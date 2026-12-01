@@ -25,8 +25,8 @@ export function action(text, handler) {
 export function makeDesk(root) {
   root.innerHTML = `
     <header class="page-heading">
-      <h1>本地书桌</h1>
-      <p>小记保存在当前浏览器。共用这台设备的人可以打开，换机前请导出备份。</p>
+      <h1>我们的书桌</h1>
+      <p>登录后可在不同设备继续记录。新小记默认私密，仅两位成员和管理员可见。</p>
     </header>
     <div class="desk-actions">
       <button type="button" data-do="write" class="desk-primary">写一篇小记</button>
@@ -36,12 +36,13 @@ export function makeDesk(root) {
       <input type="file" data-file="files"
         accept=".md,.markdown,.jpg,.jpeg,.png,.gif,.webp,.avif,text/markdown" multiple hidden>
       <button type="button" data-do="export">导出全部小记与配图</button>
+      <button type="button" data-do="legacy">迁移旧版本机记录</button>
     </div>
-    <p class="desk-help" id="loose-hint">无法选择目录时，可先选 Markdown，再补选配图。</p>
+    <p class="desk-help" id="loose-hint">文件先在本页预览，点击「存入时光集」才会上传为私密记录。</p>
     <p class="desk-status" data-el="status" role="status"></p>
     <div data-el="editor" hidden></div>
     <div class="desk-split">
-      <section class="desk-list" aria-label="本地小记目录">
+      <section class="desk-list" aria-label="小记目录">
         <label class="desk-search">查找小记
           <input type="search" placeholder="日期、地点、标签或原文" data-el="search">
         </label>
@@ -61,6 +62,7 @@ export function makeForm() {
   const form = element("form", undefined, "desk-form");
   form.innerHTML = `
     <h2 tabindex="-1">写一篇小记</h2>
+    <div data-structured>
     <div class="desk-fields">
       <label>标题<input name="title" required maxlength="180"></label>
       <label>日期<input name="date" type="date" required></label>
@@ -74,8 +76,15 @@ export function makeForm() {
       accept=".jpg,.jpeg,.png,.gif,.webp,.avif"></label>
     <p class="desk-help">支持 JPEG、PNG、GIF、WebP、AVIF。HEIC 照片请先导出为 JPEG。</p>
     <p class="desk-help" data-photo></p>
+    </div>
+    <label data-raw-editor hidden>原始 Markdown
+      <textarea name="source" rows="14" spellcheck="false"></textarea>
+      <span class="desk-help">保留原文中的照片路径，可以修改标题、日期与正文。</span>
+    </label>
+    <label class="desk-publish"><input type="checkbox" name="published">
+      公开这篇小记（公开后游客可浏览文字和照片）</label>
     <div class="desk-actions">
-      <button type="submit" class="desk-primary">保存到本机</button>
+      <button type="submit" class="desk-primary">保存小记</button>
       <button type="button" data-backup>下载当前 Markdown</button>
       <button type="button" data-cancel>收起</button>
     </div>`;
@@ -91,8 +100,8 @@ function placePicture(parent, part, note, urls, loading = "lazy") {
     return;
   }
   const image = element("img");
-  const url = URL.createObjectURL(asset.blob);
-  urls.push(url);
+  const url = asset.blob ? URL.createObjectURL(asset.blob) : asset.url;
+  if (asset.blob) urls.push(url);
   image.alt = part.alt || "小记配图";
   image.loading = loading;
   image.addEventListener("error", () => image.replaceWith(missing()), { once: true });

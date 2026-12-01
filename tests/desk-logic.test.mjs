@@ -176,3 +176,41 @@ test("journey stages survive edits and Markdown exports while retaining personal
   assert.equal(d.elements.stage.value, "love");
   assert.equal(d.elements.tags.value, "咖啡");
 });
+
+
+test("imported cloud Markdown remains exact when changing visibility", async t => {
+  const d = desk(t);
+  d.elements.source = { value: "", focus() {} };
+  d.elements.published = { value: "", checked: false };
+  const source = '\uFEFF---\r\ntitle: "旧照片"\r\ndate: 2026-11-28\r\n---\r\n'
+    + '# 旧照片\r\n照片之前。\r\n![灯](photos/lamp.jpg)\r\n照片之后。\r\n';
+  const note = { id: "draft:imported", revision: "v1", path: "imported.md", source,
+    date: "2026-11-28", tags: [], assets: [] };
+  d.editor.open(note);
+  assert.equal(d.elements.source.value, source);
+  d.elements.published.checked = true;
+  await d.submit();
+  assert.equal(d.commits[0].note.source, source);
+  assert.equal(d.commits[0].note.published, true);
+  assert.equal(d.commits[0].note.fields, undefined);
+});
+
+test("removing a Markdown photo reference removes only its attachment from the save", async t => {
+  const d = desk(t);
+  d.elements.source = { value: "", focus() {} };
+  const source = '---\ntitle: 旧照片\ndate: 2026-11-28\n---\n'
+    + '# 旧照片\n![灯](photos/lamp.jpg)\n![茶](photos/tea.jpg)\n';
+  const assets = [
+    { id: "photo-lamp", path: "photos/lamp.jpg" },
+    { id: "photo-tea", path: "photos/tea.jpg" }
+  ];
+  const note = { id: "draft:imported", revision: "v1", path: "2026-11-28.markdown",
+    source, date: "2026-11-28", tags: [], assets };
+  d.editor.open(note);
+  d.input("source", source.replace('![灯](photos/lamp.jpg)\n', ''));
+  await d.submit();
+  assert.equal(d.commits.length, 1);
+  assert.deepEqual(d.commits[0].note.assets, [assets[1]]);
+  assert.equal(d.commits[0].note.path, note.path);
+  assert.deepEqual(note.assets, assets);
+});

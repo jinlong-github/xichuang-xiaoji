@@ -19,7 +19,21 @@ function localId() {
   return Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
 }
 
+function readImportedDraft(form, previous) {
+  const source = form.elements.source.value;
+  const note = parseNote(previous.path, source);
+  const paths = new Set(note.photos.map(photo => photo.path));
+  const assets = (previous.assets || []).filter(asset => paths.has(asset.path));
+  return {
+    ...note, id: previous.id || "draft:" + localId(), path: previous.path, assets,
+    revision: localId(), published: Boolean(form.elements.published?.checked)
+  };
+}
+
 function readDraft(form, previous) {
+  if ((previous?.id || previous?.raw) && !previous.fields && form.elements.source) {
+    return readImportedDraft(form, previous);
+  }
   const input = new FormData(form);
   const text = key => String(input.get(key) || "").trim();
   const fields = Object.fromEntries(["title", "date", "place", "mine", "yours"].map(key =>
@@ -43,10 +57,17 @@ function readDraft(form, previous) {
   const source = createMarkdown({ ...fields, tags, body: paragraphs.join("\n\n") });
   const id = previous?.id ?? "draft:" + localId();
   const path = fields.date + "-" + id.slice(6) + ".md";
-  return { ...parseNote(path, source), id, path, fields, assets, revision: localId() };
+  const published = Boolean(form.elements.published?.checked);
+  return { ...parseNote(path, source), id, path, fields, assets, published, revision: localId() };
 }
 
 function describeForm(form, note) {
+  const imported = Boolean((note?.id || note?.raw) && !note.fields && form.elements.source);
+  const structured = form.querySelector("[data-structured]");
+  const raw = form.querySelector("[data-raw-editor]");
+  if (structured) structured.hidden = imported;
+  if (raw) raw.hidden = !imported;
+  if (form.elements.title) form.elements.title.required = !imported;
   form.querySelector("h2").textContent = note?.id ? "编辑小记" : "写一篇小记";
   form.querySelector("[data-photo]").textContent = note?.assets?.length ?
     "已保存一张配图。未选择新文件时沿用原图。" : "";
@@ -63,11 +84,14 @@ function openEditor(state, note) {
     form.elements.date.value = note?.date || localDay();
     form.elements.tags.value = withoutStageTags(note?.tags).join("，");
     form.elements.stage.value = stageOf(note).id;
+    if (form.elements.published) form.elements.published.checked = Boolean(note?.published);
+    if (form.elements.source) form.elements.source.value = note?.source || "";
     state.session = { note, changes: 0 };
   }
   state.panel.hidden = false;
   describeForm(form, state.session.note);
-  form.elements.title.focus();
+  const target = note?.id && !note.fields && form.elements.source ? "source" : "title";
+  form.elements[target].focus();
 }
 
 async function saveEditor(state, event) {
@@ -98,7 +122,7 @@ async function saveEditor(state, event) {
   }
   state.committed(note, sameEditor);
   state.notify(newerInput ? "已保存提交时的内容，之后的修改仍在表单里，可再次保存。" :
-    "已保存到当前浏览器。可导出 Markdown 和配图留作备份。");
+    note.published ? "已保存并公开，游客现在可以浏览。" : "已保存为私密记录，仅成员和管理员可见。");
 }
 
 function removeFromEditor(state, note) {
@@ -106,7 +130,8 @@ function removeFromEditor(state, note) {
   if (session?.note?.id !== note.id) return;
   if (session.changes) {
     // Keep unsaved text and its original photo as a new draft when its source is deleted.
-    session.note = { assets: session.note.assets };
+    const raw = !session.note.fields && state.form.elements.source;
+    session.note = { assets: session.note.assets, ...(raw ? { raw: true, path: note.path } : {}) };
     describeForm(state.form, session.note);
     return true;
   }
@@ -127,5 +152,15 @@ export function bindDraftEditor(form, panel, { persist, committed, notify }) {
       notify(error.message);
     }
   };
-  return { open: note => openEditor(state, note), removed: note => removeFromEditor(state, note) };
+  return {
+    open: note => openEditor(state, note), removed: note => removeFromEditor(state, note),
+    needsPhotoBackup: note => state.session?.note?.id === note.id && state.session.changes > 0,
+    dispose() {
+      state.session = undefined;
+      form.reset();
+      form.onsubmit = null;
+      form.oninput = null;
+      panel.replaceChildren();
+    }
+  };
 }

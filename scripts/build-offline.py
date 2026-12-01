@@ -114,7 +114,7 @@ def offline_gallery():
         '<main id="offline-album"><header class="offline-head"><h1>我们的时光集</h1>'
         f'<p>相遇起点 <time datetime="{start.isoformat()}">{start:%Y/%m/%d %H:%M}</time>'
         ' · 北京时间</p>'
-        '<p>离线时光集 · 内置图文均为虚构。写小记或玩小游戏，请用支持 JavaScript 的浏览器打开。</p>'
+        '<p>离线时光集 · 内置图文均为虚构，仅供浏览。登录、编辑和用户管理请打开在线网站。</p>'
         '</header>'
     )
     others = "".join(offline_figure(name, item[0]) for name, item in PHOTOS.items()
@@ -144,6 +144,7 @@ def detached_photo(match):
 
 def build():
     page = (DEMO / "index.html").read_text(encoding="utf-8")
+    page = page.replace('<html ', '<html data-offline="true" ', 1)
     if page.count('id="hero-photo"') != 1:
         raise ValueError("The page must contain one featured photo")
     page = IMAGE.sub(detached_photo, page)

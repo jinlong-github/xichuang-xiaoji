@@ -1,9 +1,10 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-auth="guest">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#fff3f7">
   <meta name="description" content="longlong 和 jingjing 的恋爱时光集，记录相遇到相爱的每一天。">
   <title>我们的时光集 · longlong &amp; jingjing</title>
@@ -14,6 +15,7 @@
   <link rel="stylesheet" href="activities.css">
   <link rel="stylesheet" href="journal.css">
   <link rel="stylesheet" href="room.css">
+  <link rel="stylesheet" href="access.css">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -27,9 +29,11 @@
         <a data-view="album" href="#album">心动相册</a>
         <a data-view="day" href="#day">特别的日子</a>
         <a data-view="game" href="#game">默契小游戏</a>
-        <a data-view="room" href="#room">双人空间</a>
-        <a class="desk-link" data-view="desk" href="#desk">写下此刻</a>
+        <a data-view="room" href="#room" data-requires-write>双人空间</a>
+        <a class="desk-link" data-view="desk" href="#desk" data-requires-write>写下此刻</a>
       </nav>
+      <a class="account-entry" id="account-entry" href="#account"
+        data-view="account" aria-label="账户与权限">游客 · 登录</a>
     </div>
   </header>
   <main id="main" tabindex="-1">
@@ -100,11 +104,11 @@
           <div><h2 id="journey-title">我们的恋爱时光</h2></div>
           <div class="source-switch" role="group" aria-label="选择记录来源">
             <button type="button" data-source="sample" aria-pressed="true">示例时光</button>
-            <button type="button" data-source="personal" aria-pressed="false">我的记录</button>
+            <button type="button" data-source="personal" aria-pressed="false">我们的记录</button>
           </div>
         </div>
         <div class="collection-meta">
-          <p id="source-help">以下故事按相遇起点模拟，切换「我的记录」收藏自己的时光。</p>
+          <p id="source-help">以下故事按相遇起点模拟，切换「我们的记录」浏览收藏的时光。</p>
           <button id="motion-toggle" class="motion-toggle" type="button" aria-pressed="true">
             动态已开启
           </button>
@@ -140,7 +144,7 @@
     </section>
     <section data-page="album" hidden aria-labelledby="album-title">
       <div class="page-heading">
-        <h1 id="album-title">心动相册</h1><p>示例照片里的故事，点开就能重温。</p></div>
+        <h1 id="album-title">心动相册</h1><p>已公开的照片与示例故事，点开就能重温。</p></div>
       <div id="album"></div>
     </section>
     <section data-page="day" hidden aria-labelledby="day-title">
@@ -157,11 +161,16 @@
       <div class="page-heading"><h1 id="room-title">双人空间</h1></div>
       <div id="room-demo"></div>
     </section>
-    <section data-page="desk" hidden aria-label="本地书桌"><section id="journal"></section></section>
+    <section data-page="desk" hidden aria-label="我们的书桌"><section id="journal"></section></section>
+    <section data-page="account" hidden aria-labelledby="account-title">
+      <div class="page-heading"><h1 id="account-title">账户与权限</h1>
+        <p>游客安心浏览，属于我们的记录由我们来写。</p></div>
+      <div id="account-panel" aria-live="polite"></div>
+    </section>
   </main>
   <footer class="colophon"><a class="colophon-title" href="#home">时光集</a>
     <span>longlong &amp; jingjing · 还要一起走很远</span>
-    <span>公开演示 · 内置故事与配图均为虚构</span></footer>
+    <span>游客只读 · 内置示例故事与配图均为虚构</span></footer>
   <dialog id="reader" aria-label="阅读回忆">
     <div class="reader-toolbar"><button class="reader-close" type="button" data-action="close"
       aria-label="关闭阅读"><span aria-hidden="true">×</span> 关闭</button></div>

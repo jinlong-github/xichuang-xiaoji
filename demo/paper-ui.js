@@ -1,9 +1,12 @@
 import { originalPhotoURL, setSamplePhoto } from "./sample-photo.js";
 import { voiceHeadings } from "./sample-data.js";
 import { plateDate, memoryDate } from "./album-date.js";
+import { drawNote } from "./journal-view.js";
 
 const dialog = document.querySelector("#reader");
 const reader = document.querySelector("#reader-content");
+const readerUrls = [];
+const albumUrls = [];
 
 const readerSize = "(max-width: 46rem) 90vw, 41rem";
 const sheetSize = "(max-width: 51.99rem) 92vw, (max-width: 70rem) 41vw, 28rem";
@@ -18,13 +21,18 @@ function node(tag, value, className) {
   return el;
 }
 
-function photo(note, size = readerSize, lazy = false) {
+function photo(note, size = readerSize, lazy = false, urls = readerUrls) {
   const el = node("img");
-  el.alt = note.alt;
+  el.alt = note.alt || note.title + "的配图";
   el.width = 1400;
   el.height = 933;
   if (lazy) el.loading = "lazy";
-  setSamplePhoto(el, note.photo, size);
+  if (note.photo) setSamplePhoto(el, note.photo, size);
+  else {
+    const asset = note.assets[0];
+    el.src = asset.blob ? URL.createObjectURL(asset.blob) : asset.url;
+    if (asset.blob) urls.push(el.src);
+  }
   return el;
 }
 
@@ -69,6 +77,13 @@ function storyCopy(note) {
 }
 
 export function openNote(note) {
+  readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
+  if (!note.voices) {
+    reader.replaceChildren();
+    drawNote(reader, note, readerUrls);
+    showReader(note.title, "personal");
+    return;
+  }
   const sheet = node("article", "", "story-sheet");
   sheet.append(storyPlate(note), storyCopy(note));
   reader.replaceChildren(sheet);
@@ -76,28 +91,36 @@ export function openNote(note) {
 }
 
 function openPhoto(note) {
+  readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   const fullSize = node("a", "打开原图", "button secondary");
-  fullSize.href = originalPhotoURL(note.photo);
+  const asset = note.assets?.[0];
+  fullSize.href = note.photo ? originalPhotoURL(note.photo) : asset.url;
+  if (asset?.blob) {
+    fullSize.href = URL.createObjectURL(asset.blob);
+    readerUrls.push(fullSize.href);
+  }
   fullSize.target = "_blank";
   fullSize.rel = "noopener";
-  const heading = node("h2", note.place);
+  const heading = node("h2", note.place || note.title);
   const links = node("div", "", "row");
   links.append(fullSize, action("读当天的小记", () => openNote(note), "button"));
   const caption = node("div", "", "photo-caption");
-  caption.append(node("p", memoryDate(note) + " · 虚构配图", "dateline"), heading, links);
+  const label = note.voices ? " · 虚构配图" : note.published ? " · 公开记录" : " · 私密记录";
+  caption.append(node("p", memoryDate(note) + label, "dateline"), heading, links);
   reader.replaceChildren(photo(note), caption);
-  showReader(note.place + "的照片", "photo");
+  showReader((note.place || note.title) + "的照片", "photo");
 }
 
 export function renderAlbum(notes) {
+  albumUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   const gallery = node("div", "", "album-grid");
-  notes.forEach(note => {
+  notes.filter(note => note.photo || note.assets?.length).forEach(note => {
     const button = action("", () => openPhoto(note), "album-card");
     const text = node("span", "", "album-copy");
-    text.append(node("span", note.place, "album-title"),
+    text.append(node("span", note.place || note.title, "album-title"),
       node("span", memoryDate(note), "dateline"));
-    button.append(photo(note, albumSize, true), text);
-    button.setAttribute("aria-label", "查看" + note.place + "的照片");
+    button.append(photo(note, albumSize, true, albumUrls), text);
+    button.setAttribute("aria-label", "查看" + (note.place || note.title) + "的照片");
     gallery.append(button);
   });
   document.querySelector("#album").replaceChildren(gallery);
@@ -110,4 +133,8 @@ dialog.addEventListener("click", event => {
   const rect = dialog.getBoundingClientRect();
   if (event.clientX < rect.left || event.clientX > rect.right
     || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+});
+
+dialog.addEventListener("close", () => {
+  readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
 });

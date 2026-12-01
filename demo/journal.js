@@ -1,32 +1,53 @@
 import { findNotes } from "./markdown.js";
-import { download, draftAction, readFolder } from "./note-files.js";
+import { download, draftAction, readFolder, readLegacyDrafts } from "./note-files.js";
+import { downloadNoteAssets, privateCloudCopy } from "./cloud-notes.js";
+import { accessState, canWrite, requireWrite } from "./access.js";
 import { archiveNotes } from "./note-archive.js";
 import { action, drawNote, element, makeDesk, makeForm } from "./journal-view.js";
 import { bindDraftEditor, localDay, sourceDownload } from "./journal-editor.js";
 import { stageOf } from "./journey-data.js";
 
+function canUseDesk(state) {
+  return canWrite() && state.identity === accessState().user?.id;
+}
+
+function clearJournal(state, root) {
+  if (canUseDesk(state)) return;
+  state.readVersion++;
+  state.importVersion++;
+  state.urls.splice(0).forEach(url => URL.revokeObjectURL(url));
+  state.drafts = [];
+  state.folder = [];
+  state.looseFiles = [];
+  state.editor.dispose();
+  if (root.contains(state.ui.status)) root.replaceChildren();
+}
+
 function message(state, text) {
+  if (!canUseDesk(state)) return;
   state.ui.status.textContent = text;
 }
 
 async function reloadDrafts(state, reportError = true) {
+  if (!canUseDesk(state)) return;
   const version = ++state.readVersion;
   const before = state.drafts;
   try {
     const notes = await draftAction("getAll");
-    if (version !== state.readVersion) return;
+    if (version !== state.readVersion || !canUseDesk(state)) return;
     // A write finished while this snapshot was being read. Fetch its committed version.
     if (before !== state.drafts) return reloadDrafts(state, reportError);
     state.drafts = notes;
     redraw(state);
   } catch {
     if (reportError && version === state.readVersion) {
-      message(state, "无法读取浏览器存储。可以打开资料目录，或将表单下载为 Markdown。");
+      message(state, "暂时无法读取时光集。请检查网络或登录状态，未保存的表单仍保留。");
     }
   }
 }
 
 async function changeDraft(state, action, value, revision) {
+  if (!canUseDesk(state)) throw new Error("当前登录已改变，请重新打开书桌。");
   try {
     return await draftAction(action, value, revision);
   } catch (error) {
@@ -37,13 +58,17 @@ async function changeDraft(state, action, value, revision) {
 }
 
 async function removeNote(state, note) {
-  if (!window.confirm("从这个浏览器删除《" + note.title + "》及其配图？")) return;
+  requireWrite();
+  if (!window.confirm("从时光集中删除《" + note.title + "》及其配图？")) return;
   try {
+    if (state.editor.needsPhotoBackup(note)) {
+      note.assets = (await downloadNoteAssets(note)).assets;
+    }
     await changeDraft(state, "delete", note.id, note.revision);
     state.drafts = state.drafts.filter(draft => draft.id !== note.id);
     const kept = state.editor.removed(note);
     redraw(state);
-    message(state, kept ? "已删除原小记。表单中的修改仍可另存为新小记。" : "已删除这篇本机小记。");
+    message(state, kept ? "已删除原小记。表单中的修改仍可另存为新小记。" : "已删除这篇小记。");
     window.dispatchEvent(new CustomEvent("journal:changed"));
   } catch (error) {
     message(state, "删除未完成。" + error.message);
@@ -51,6 +76,7 @@ async function removeNote(state, note) {
 }
 
 async function loadSelection(state, input) {
+  requireWrite();
   if (!input.files?.length) return;
   const version = ++state.importVersion;
   message(state, "正在读取本地文件…");
@@ -64,7 +90,7 @@ async function loadSelection(state, input) {
     }
     const files = onlyPictures ? [...state.looseFiles, ...picked] : picked;
     const { notes, errors } = await readFolder(files, loose);
-    if (version !== state.importVersion) return;
+    if (version !== state.importVersion || !canUseDesk(state)) return;
     state.looseFiles = loose ? files : [];
     state.folder = notes;
     state.ui.search.value = "";
@@ -72,7 +98,7 @@ async function loadSelection(state, input) {
     state.selected = findNotes(notes)[0]?.id;
     redraw(state);
     const warning = errors.length ? " 跳过：" + errors.join("、") : "";
-    message(state, "已读取 " + notes.length + " 篇。刷新后可重新选择资料。" + warning);
+    message(state, "已预览 " + notes.length + " 篇。选中后可存入时光集。" + warning);
   } catch (error) {
     if (version === state.importVersion) message(state, "读取未完成。" + error.message);
   } finally {
@@ -89,7 +115,7 @@ function showNote(state, note) {
     controls.append(action("编辑", () => state.editor.open(note)));
     controls.append(action("删除", () => removeNote(state, note)));
   } else {
-    controls.append(element("p", "目录原文可在本地编辑，改好后重新打开目录。", "desk-help"));
+    controls.append(action("存入时光集（私密）", () => importNote(state, note)));
   }
   const back = action("返回小记目录", () => state.ui.list.querySelector('[aria-current="true"]').focus());
   back.className = "desk-list-return";
@@ -110,12 +136,13 @@ function listRow(state, note) {
   });
   row.setAttribute("aria-current", String(state.selected === note.id));
   row.append(element("strong", note.title));
-  const origin = note.id.startsWith("draft:") ? "本机保存" : note.path;
+  const origin = note.id.startsWith("draft:") ? (note.published ? "公开" : "私密") : "文件预览";
   row.append(element("span", note.date + " · " + stageOf(note).label + " · " + origin));
   return row;
 }
 
 function redraw(state) {
+  if (!canUseDesk(state)) return;
   const stage = state.ui.stage.value;
   const notes = findNotes([...state.drafts, ...state.folder], state.ui.search.value)
     .filter(note => stage === "all" || stageOf(note).id === stage);
@@ -134,11 +161,14 @@ function redraw(state) {
 }
 
 async function exportAll(state, button) {
+  requireWrite();
   const notes = [...state.drafts, ...state.folder];
   if (!notes.length) return message(state, "书桌里还没有可导出的小记。");
   button.disabled = true;
   try {
-    download(await archiveNotes(notes), "西窗小记-" + localDay() + ".zip");
+    const loaded = [];
+    for (const note of notes) loaded.push(await downloadNoteAssets(note));
+    download(await archiveNotes(loaded), "西窗小记-" + localDay() + ".zip");
     const partial = notes.some(note => note.photos.some(photo =>
       !note.assets.some(asset => asset.path === photo.path)));
     const info = partial ? " 部分配图缺失，解压后可按原文路径补回。" : "";
@@ -150,9 +180,50 @@ async function exportAll(state, button) {
   }
 }
 
+async function importNote(state, note) {
+  requireWrite();
+  try {
+    const copy = await privateCloudCopy(note);
+    state.folder = state.folder.filter(item => item.id !== note.id);
+    state.selected = copy.id;
+    await reloadDrafts(state);
+    message(state, "已存入时光集，当前为私密记录。编辑时可以选择公开。");
+    window.dispatchEvent(new CustomEvent("journal:changed"));
+  } catch (error) {
+    message(state, "导入未完成。" + error.message);
+  }
+}
+
+async function migrateLegacy(state, button) {
+  requireWrite();
+  button.disabled = true;
+  let count = 0;
+  try {
+    const existing = new Set((await draftAction("getAll")).map(note => note.id));
+    const old = (await readLegacyDrafts()).filter(note => !existing.has(note.id));
+    if (!old.length) return message(state, "没有尚未迁移的旧版本机记录。");
+    if (!window.confirm("将 " + old.length + " 篇旧版记录存入时光集，默认为私密？")) return;
+    for (const note of old) {
+      requireWrite();
+      const copy = { ...note, revision: undefined, published: false };
+      await draftAction("put", copy);
+      count++;
+      message(state, "已迁移 " + count + " / " + old.length + " 篇。");
+    }
+    message(state, "已迁移 " + count + " 篇私密记录，原本机记录仍保留。");
+  } catch (error) {
+    message(state, "已迁移 " + count + " 篇，其余未完成。" + error.message);
+  } finally {
+    button.disabled = false;
+    reloadDrafts(state);
+    window.dispatchEvent(new CustomEvent("journal:changed"));
+  }
+}
+
 function bind(state, root) {
   const get = name => root.querySelector('[data-do="' + name + '"]');
-  get("write").onclick = () => state.editor.open();
+  get("write").onclick = () => { requireWrite(); state.editor.open(); };
+  get("legacy").onclick = event => migrateLegacy(state, event.currentTarget);
   get("export").onclick = event => exportAll(state, event.currentTarget);
   for (const kind of ["folder", "files"]) {
     const input = root.querySelector('[data-file="' + kind + '"]');
@@ -165,15 +236,18 @@ function bind(state, root) {
 }
 
 export function mountJournal(root) {
+  requireWrite();
   const ui = makeDesk(root);
   const state = {
-    ui, drafts: [], folder: [], looseFiles: [], urls: [], importVersion: 0, readVersion: 0
+    ui, drafts: [], folder: [], looseFiles: [], urls: [], importVersion: 0, readVersion: 0,
+    identity: accessState().user?.id
   };
   const form = makeForm();
   ui.editor.append(form);
   state.editor = bindDraftEditor(form, ui.editor, {
     persist: (note, revision) => changeDraft(state, "put", note, revision),
     committed: (note, select) => {
+      if (!canUseDesk(state)) return;
       state.drafts = [...state.drafts.filter(draft => draft.id !== note.id), note];
       if (select) {
         state.selected = note.id;
@@ -185,9 +259,15 @@ export function mountJournal(root) {
     },
     notify: text => message(state, text)
   });
+  const changed = () => {
+    if (canUseDesk(state)) return;
+    clearJournal(state, root);
+    window.removeEventListener("access:changed", changed);
+  };
+  window.addEventListener("access:changed", changed);
   bind(state, root);
   redraw(state);
-  const refresh = () => reloadDrafts(state);
+  const refresh = () => canWrite() ? reloadDrafts(state) : root.replaceChildren();
   refresh();
   return refresh;
 }

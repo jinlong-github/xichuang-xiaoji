@@ -1,4 +1,6 @@
 import { parseNote, rasterType } from "./markdown.js";
+import { cloudNoteAction } from "./cloud-notes.js";
+import { requireWrite } from "./access.js";
 
 export function safePath(path) {
   return path.split("/").every((part) =>
@@ -88,6 +90,7 @@ export async function readFolder(files, loose = false) {
 }
 
 export function openDrafts() {
+  requireWrite();
   return new Promise((resolve, reject) => {
     const request = indexedDB.open("xichuang-journal-demo", 1);
     request.onupgradeneeded = () => {
@@ -98,31 +101,19 @@ export function openDrafts() {
   });
 }
 
-export async function draftAction(action, value, revision) {
+export function draftAction(action, value, revision) {
+  return cloudNoteAction(action, value, revision);
+}
+
+export async function readLegacyDrafts() {
+  requireWrite();
   const db = await openDrafts();
   try {
     return await new Promise((resolve, reject) => {
-      const mode = action === "getAll" ? "readonly" : "readwrite";
-      const transaction = db.transaction("notes", mode);
-      const table = transaction.objectStore("notes");
-      let request, conflict;
-      if (action === "getAll") {
-        request = table.getAll();
-      } else if (revision === undefined) {
-        request = table.add(value);
-      } else {
-        const check = table.get(action === "delete" ? value : value.id);
-        check.onsuccess = () => {
-          if (check.result?.revision !== revision) {
-            conflict = new Error("这篇小记已更新或已删除，请重新打开后编辑。");
-            transaction.abort();
-            return;
-          }
-          request = action === "delete" ? table.delete(value) : table.put(value);
-        };
-      }
+      const transaction = db.transaction("notes", "readonly");
+      const request = transaction.objectStore("notes").getAll();
       transaction.oncomplete = () => resolve(request.result);
-      transaction.onabort = () => reject(conflict || transaction.error || new Error("存储已中断"));
+      transaction.onabort = () => reject(transaction.error || new Error("读取已中断"));
     });
   } finally {
     db.close();

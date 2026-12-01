@@ -1,6 +1,4 @@
-import { participants } from "./participants.js";
-import { storyMoment } from "./story-time.js";
-import { memoryDate } from "./album-date.js";
+import { accessState } from "./access.js";
 
 export function newConsent() {
   return { share: [false, false], ai: [false, false] };
@@ -20,68 +18,33 @@ export function changeConsent(record, actor, purpose, allowed) {
   if (purpose === "share" && !allowed) record.ai.fill(false);
 }
 
-function namedCheckbox(text) {
-  const label = document.createElement("label");
-  const box = document.createElement("input");
-  box.type = "checkbox";
-  label.append(box, document.createTextNode(text));
-  return label;
+function paragraph(text, style = "muted") {
+  const node = document.createElement("p");
+  node.className = style;
+  node.textContent = text;
+  return node;
 }
-
-function consentSummary(votes) {
-  return participants.map((name, index) => name + (votes[index] ? " 已同意" : " 未同意")).join("，");
-}
-
-const template = `
-  <p class="room-intro">可以切换身份，体验这篇示例小记的共享与撤回。设置只在当前页面生效。</p>
-  <div class="room-layout">
-    <section class="panel room-controls" aria-label="示例小记的授权">
-      <h2>一张留给明天的便签</h2>
-      <p class="muted">${memoryDate(storyMoment("room"))} · 模拟小记</p>
-      <label class="room-role">以谁的身份体验 <select id="room-role"></select></label>
-      <div id="room-share"></div><small id="room-share-status"></small>
-      <div id="room-ai"></div><small id="room-ai-status"></small>
-    </section>
-    <section class="panel room-preview" aria-live="polite" aria-label="授权结果">
-      <h2>两人看到的内容</h2>
-      <p id="room-result"></p>
-      <blockquote id="room-body">吃完草莓蛋糕的晚上，我们把写着“明天也见面”的便签夹进了书里。</blockquote>
-      <p id="room-index"></p>
-    </section>
-  </div>`;
 
 export function mountRoom(root) {
-  root.innerHTML = template;
-  const model = newConsent();
-  const select = root.querySelector("#room-role");
-  participants.forEach((name, i) => select.add(new Option(name, String(i))));
-  const share = namedCheckbox("我同意将这篇小记共享给两人");
-  const ai = namedCheckbox("我另外同意这篇小记用于 AI 检索");
-  root.querySelector("#room-share").append(share);
-  root.querySelector("#room-ai").append(ai);
-  function redraw() {
-    const actor = Number(select.value);
-    const visible = shared(model);
-    share.firstChild.checked = model.share[actor];
-    ai.firstChild.checked = model.ai[actor];
-    ai.firstChild.disabled = !visible;
-    root.querySelector("#room-share-status").textContent = consentSummary(model.share);
-    root.querySelector("#room-ai-status").textContent = consentSummary(model.ai);
-    root.querySelector("#room-body").hidden = !visible;
-    root.querySelector("#room-result").textContent = visible
-      ? "双方已同意，示例小记已在这张共享页展开。" : "等待双方同意，共享页暂时收起正文。";
-    root.querySelector("#room-index").textContent = searchable(model)
-      ? "按当前授权，这篇可以进入 AI 检索范围。演示中未连接模型。"
-      : "这篇尚未进入 AI 检索范围。";
+  const state = accessState();
+  const card = document.createElement("section");
+  card.className = "panel stack";
+  const heading = document.createElement("h2");
+  heading.textContent = "我们的双人空间";
+  card.append(heading);
+  if (!state.canWrite) {
+    card.append(paragraph("这里仅对 longlong、jingjing 和管理员开放。"));
+  } else {
+    const who = state.user?.slot === "admin" ? "管理员" : state.user?.slot;
+    card.append(paragraph("当前身份：" + who));
+    card.append(paragraph("两位成员和管理员可以共同整理、编辑小记及照片。"));
+    card.append(paragraph("新小记默认私密。勾选公开并保存后，游客才可以浏览文字与照片。"));
+    card.append(paragraph("身份由登录账号和管理员授权确定，无法在页面上切换成另一位成员。"));
+    const link = document.createElement("a");
+    link.href = "#desk";
+    link.className = "button";
+    link.textContent = "打开我们的书桌";
+    card.append(link);
   }
-  function bind(box, purpose) {
-    box.addEventListener("change", () => {
-      changeConsent(model, Number(select.value), purpose, box.checked);
-      redraw();
-    });
-  }
-  bind(share.firstChild, "share");
-  bind(ai.firstChild, "ai");
-  select.addEventListener("change", redraw);
-  redraw();
+  root.replaceChildren(card);
 }

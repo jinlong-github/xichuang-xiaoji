@@ -1,11 +1,12 @@
 import { setSamplePhoto } from "./sample-photo.js";
 import { encounterAnniversary } from "./story-time.js";
+import { accessState, apiFetch, canWrite, requireWrite } from "./access.js";
 
 const calendar = globalThis.Occasions;
-const storageKey = "xichuang-xiaoji.anniversary.v1";
 const sample = encounterAnniversary;
 let localDay = null;
-let dayLoaded = false;
+let dayRevision = null;
+let dayVersion = 0;
 let dayTimer;
 let playing = null;
 
@@ -23,31 +24,6 @@ function button(title, run, secondary = false) {
   return item;
 }
 
-function readDay() {
-  if (dayLoaded) return;
-  dayLoaded = true;
-  try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved?.name === "生日示例" && saved.month === 4 && saved.day === 18) return;
-    if (saved && typeof saved.name === "string" && saved.name.trim()
-      && calendar.validDay(saved.month, saved.day)) {
-      localDay = {name: saved.name.trim().slice(0, 60), month: saved.month, day: saved.day};
-    }
-  } catch {
-    // This setting still works for the current visit when storage is unavailable.
-  }
-}
-
-function saveDay(value) {
-  localDay = value;
-  try {
-    if (value) localStorage.setItem(storageKey, JSON.stringify(value));
-    else localStorage.removeItem(storageKey);
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 function renderCalendar(card) {
   clearTimeout(dayTimer);
@@ -62,7 +38,7 @@ function renderCalendar(card) {
   }
   const [year, month, day] = result.date.split("-").map(Number);
   const text = year + " 年 " + month + " 月 " + day + " 日";
-  card.replaceChildren(node("p", localDay ? "我的纪念日" : "下一次相遇纪念日", "muted"));
+  card.replaceChildren(node("p", localDay ? "我们的纪念日" : "下一次相遇纪念日", "muted"));
   card.append(name, count);
   card.append(node("p", text + " · 北京时间", "muted"));
   // Refresh the count even when the tab is left open overnight.
@@ -123,22 +99,61 @@ function dayForm(container, record) {
   return form;
 }
 
-function updateDay(container, value) {
-  const stored = saveDay(value);
-  renderDay(container);
-  let message = value ? "已保存到此浏览器。" : "已清除此浏览器中的设置。";
-  if (!stored) message = "浏览器存储不可用，修改仅对当前页面有效。";
-  container.querySelector('[role="status"]').textContent = message;
-  container.querySelector('button[type="submit"]').focus();
+async function updateDay(container, value) {
+  const status = container.querySelector('[role="status"]');
+  const controls = [...container.querySelectorAll("button")];
+  controls.forEach(control => { control.disabled = true; });
+  try {
+    requireWrite();
+    const result = await apiFetch("/api/anniversary", {
+      method: value ? "PUT" : "DELETE", body: JSON.stringify({ value, revision: dayRevision })
+    });
+    if (!canWrite()) return;
+    localDay = result.value;
+    dayRevision = result.revision;
+    drawDay(container);
+    container.querySelector('[role="status"]').textContent = value ? "纪念日已更新。" : "已恢复相遇纪念日。";
+  } catch (error) {
+    if (status) status.textContent = "保存未完成。" + error.message;
+  } finally {
+    controls.forEach(control => { control.disabled = false; });
+  }
 }
 
-export function renderDay(container) {
-  readDay();
+function drawDay(container) {
   const card = node("section", undefined, "activity-calendar panel");
   const layout = node("div", undefined, "activity-layout");
-  layout.append(card, dayForm(container, localDay || sample));
+  layout.append(card);
+  if (canWrite()) layout.append(dayForm(container, localDay || sample));
+  else {
+    const notice = node("section", undefined, "panel stack");
+    notice.append(node("h3", "一起期待下一个特别的日子"));
+    notice.append(node("p", "游客可以浏览纪念日，只有两位成员和管理员可以修改。", "muted"));
+    layout.append(notice);
+  }
   container.replaceChildren(layout);
   renderCalendar(card);
+}
+
+export async function renderDay(container) {
+  const version = ++dayVersion;
+  if (accessState().offline) {
+    localDay = null;
+    dayRevision = null;
+    drawDay(container);
+    return;
+  }
+  container.replaceChildren(node("p", "正在读取纪念日…", "panel"));
+  try {
+    const result = await apiFetch("/api/anniversary");
+    if (version !== dayVersion) return;
+    localDay = result.value;
+    dayRevision = result.revision;
+    drawDay(container);
+  } catch (error) {
+    if (version !== dayVersion) return;
+    container.replaceChildren(node("p", "纪念日暂时无法读取。" + error.message, "panel"));
+  }
 }
 
 function image(src, description, style) {

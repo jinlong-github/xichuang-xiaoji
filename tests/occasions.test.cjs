@@ -2,7 +2,9 @@
 
 const {test} = require("node:test");
 const assert = require("node:assert/strict");
-const {validDay, countdown, gamePhotos, nextPhoto} = require("../demo/occasions.js");
+const loaded = require("../demo/occasions.js");
+const api = loaded.validDay ? loaded : globalThis.Occasions;
+const {validDay, countdown, gamePhotos, nextPhoto} = api;
 
 test("上海跨午夜时，明天变成今天，设备时区不影响日期", () => {
   const before = new Date("2026-04-17T15:59:59.999Z");

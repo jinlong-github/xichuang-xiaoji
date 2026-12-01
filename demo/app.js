@@ -8,13 +8,18 @@ import { notes } from "./sample-data.js";
 import { mountCollection } from "./collection.js";
 import { mountMotion } from "./motion.js";
 import { memoryDate } from "./album-date.js";
+import { initAccess, refreshAccess, accessState, canWrite, onAccessChange } from "./access.js";
+import { renderAccount } from "./account.js";
+import { loadCloudNotes } from "./cloud-notes.js";
 
 const pages = [...document.querySelectorAll("[data-page]")];
-const links = [...document.querySelectorAll(".primary-nav [data-view]")];
+const links = [...document.querySelectorAll(".masthead [data-view]")];
 const aliases = { timeline: "home", journal: "desk", birthday: "day", games: "game" };
 const deskPage = document.querySelector('[data-page="desk"]');
 const game = document.querySelector("#game");
 let refreshDesk;
+let refreshCollection;
+let contentVersion = 0;
 let pendingWrite = false;
 let pendingStage;
 const gameContext = {
@@ -22,10 +27,29 @@ const gameContext = {
   openNote: id => openNote(notes.find(note => note.id === id))
 };
 
-function showView(moveFocus = false) {
-  const hash = location.hash.slice(1);
-  if (hash === "main") return;
+function pendingEditor() {
+  if (!pendingWrite || !canWrite()) return;
+  pendingWrite = false;
+  deskPage.querySelector("[data-do=write]").click();
+  const form = deskPage.querySelector(".desk-form");
+  if (pendingStage && !["title", "mine", "yours"].some(key => form.elements[key].value)) {
+    form.elements.stage.value = pendingStage;
+    form.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  pendingStage = undefined;
+  form.scrollIntoView({ block: "start" });
+}
+
+function requestedView() {
+  const hash = location.hash.slice(1).split("?")[0];
   const name = Object.hasOwn(aliases, hash) ? aliases[hash] : hash;
+  if (["desk", "room"].includes(name) && !canWrite()) return "account";
+  return name;
+}
+
+function showView(moveFocus = false) {
+  const name = requestedView();
+  if (name === "main") return;
   const active = pages.find(page => page.dataset.page === name) || pages[0];
   if (active === deskPage && (deskPage.hidden || !refreshDesk)) {
     if (refreshDesk) refreshDesk();
@@ -38,61 +62,105 @@ function showView(moveFocus = false) {
   });
   if (active.dataset.page === "game") renderGame(game, gameContext);
   if (active.dataset.page === "day") renderDay(document.querySelector("#countdown"));
+  if (active.dataset.page === "account") renderAccount(document.querySelector("#account-panel"));
+  if (active.dataset.page === "room") mountRoom(document.querySelector("#room-demo"));
   if (moveFocus) {
     document.querySelector("#main").focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
-  if (active === deskPage && pendingWrite) {
-    pendingWrite = false;
-    deskPage.querySelector("[data-do=write]").click();
-    const form = deskPage.querySelector(".desk-form");
-    if (pendingStage && !["title", "mine", "yours"].some(key => form.elements[key].value)) {
-      form.elements.stage.value = pendingStage;
-      form.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    pendingStage = undefined;
-    form.scrollIntoView({ block: "start" });
-  }
+  if (active === deskPage) pendingEditor();
 }
 
 function writeMemory(stage) {
+  if (!canWrite()) {
+    pendingWrite = false;
+    location.hash = "account";
+    showView(true);
+    return;
+  }
   pendingWrite = true;
   pendingStage = stage;
   if (location.hash === "#desk") showView();
   else location.hash = "desk";
 }
 
-const owners = participants.map(name => {
-  const owner = document.createElement("span");
-  owner.textContent = name;
-  return owner;
+function renderCover() {
+  const owners = participants.map(name => {
+    const owner = document.createElement("span");
+    owner.textContent = name;
+    return owner;
+  });
+  const heart = document.createElement("span");
+  heart.textContent = "♡";
+  heart.setAttribute("aria-hidden", "true");
+  document.querySelector("#cover-owners").replaceChildren(owners[0], heart, owners[1]);
+  const encounter = document.querySelector("#encounter-start");
+  encounter.dateTime = encounterAt;
+  encounter.textContent = encounterAt.slice(0, 16).replace("T", " ").replaceAll("-", "/");
+  const featured = notes.find(note => note.id === "together");
+  document.querySelector("#featured-date").textContent = memoryDate(featured, ".") + " · 模拟故事";
+  document.querySelector('[data-action="featured"]').addEventListener("click", () => {
+    openNote(featured);
+  });
+}
+
+async function refreshContent() {
+  const version = ++contentVersion;
+  renderAlbum(findNotes(notes));
+  if (accessState().error) return;
+  try {
+    const cloud = await loadCloudNotes();
+    if (version === contentVersion) renderAlbum(findNotes([...notes, ...cloud]));
+  } catch {
+    // The sample album remains available when the shared collection cannot be loaded.
+  }
+}
+
+function updateAccess() {
+  refreshDesk = undefined;
+  deskPage.querySelector("#journal").replaceChildren();
+  document.querySelector("#room-demo").replaceChildren();
+  if (!canWrite()) {
+    pendingWrite = false;
+    pendingStage = undefined;
+  }
+  refreshContent();
+  showView();
+}
+
+function bindNavigation() {
+  document.querySelector("[data-explore]").addEventListener("click", () => {
+    document.querySelector("#journey").scrollIntoView({ block: "start" });
+  });
+  document.querySelectorAll("[data-write]").forEach(button => {
+    button.addEventListener("click", () => writeMemory());
+  });
+  window.addEventListener("hashchange", () => showView(true));
+  window.addEventListener("focus", async () => {
+    await refreshAccess();
+    if (!deskPage.hidden && canWrite()) refreshDesk?.();
+    refreshCollection?.();
+  });
+  window.addEventListener("journal:changed", () => {
+    refreshCollection?.(true);
+    refreshContent();
+  });
+}
+
+async function start() {
+  renderCover();
+  mountMotion();
+  bindNavigation();
+  renderAlbum(findNotes(notes));
+  showView();
+  await initAccess();
+  refreshCollection = mountCollection(writeMemory);
+  onAccessChange(updateAccess);
+  refreshContent();
+  showView();
+}
+
+start().catch(() => {
+  document.documentElement.dataset.auth = "guest";
+  document.querySelector("#source-help").textContent = "内容暂时无法载入，请刷新后重试。";
 });
-const heart = document.createElement("span");
-heart.textContent = "♡";
-heart.setAttribute("aria-hidden", "true");
-document.querySelector("#cover-owners").replaceChildren(owners[0], heart, owners[1]);
-const encounter = document.querySelector("#encounter-start");
-encounter.dateTime = encounterAt;
-encounter.textContent = encounterAt.slice(0, 16).replace("T", " ").replaceAll("-", "/");
-const featured = notes.find(note => note.id === "together");
-document.querySelector("#featured-date").textContent = memoryDate(featured, ".") + " · 模拟故事";
-const refreshCollection = mountCollection(writeMemory);
-mountMotion();
-mountRoom(document.querySelector("#room-demo"));
-document.querySelector('[data-action="featured"]').addEventListener("click", () => {
-  openNote(featured);
-});
-document.querySelector("[data-explore]").addEventListener("click", () => {
-  document.querySelector("#journey").scrollIntoView({ block: "start" });
-});
-document.querySelectorAll("[data-write]").forEach(button => {
-  button.addEventListener("click", () => writeMemory());
-});
-window.addEventListener("hashchange", () => showView(true));
-window.addEventListener("focus", () => {
-  if (!deskPage.hidden) refreshDesk?.();
-  refreshCollection();
-});
-window.addEventListener("journal:changed", () => refreshCollection(true));
-renderAlbum(findNotes(notes));
-showView();

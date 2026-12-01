@@ -5,6 +5,7 @@ import { draftAction } from "./note-files.js";
 import { element, action } from "./journal-view.js";
 import { memoryImage, memoryExcerpt, openMemory } from "./memory-ui.js";
 import { memoryDate } from "./album-date.js";
+import { canWrite } from "./access.js";
 
 const chapterLines = [
   "故事开始的地方，是刚好遇见你。",
@@ -68,11 +69,12 @@ function paintChapter(state) {
   container.setAttribute("aria-labelledby", "stage-" + stage.id);
   if (!note) {
     const empty = element("div", "", "chapter-empty");
-    empty.append(element("span", "♡", "empty-heart"), element("h3", "写下属于我们的" + stage.label));
+    const title = canWrite() ? "写下属于我们的" + stage.label : "这段回忆还在收藏中";
+    empty.append(element("span", "♡", "empty-heart"), element("h3", title));
     empty.append(element("p", chapterLines[index]));
     const write = action("开始记录", () => state.write(stage.id));
     write.className = "button";
-    empty.append(write);
+    if (canWrite()) empty.append(write);
     container.replaceChildren(empty);
     return;
   }
@@ -134,8 +136,9 @@ function render(state) {
     button.setAttribute("aria-pressed", String(button.dataset.source === state.source));
   }
   document.querySelector("#source-help").textContent = state.source === "sample" ?
-    "以下故事按相遇起点模拟，切换「我的记录」收藏自己的时光。" :
-    "你的记录保存在当前浏览器，换设备前可在书桌导出备份。";
+    "以下故事按相遇起点模拟，切换「我们的记录」浏览收藏的时光。" :
+    canWrite() ? "成员可查看公开与私密记录，保存后可在其他设备继续。" :
+      "这里只展示已公开的记录。游客可以浏览，登录后的指定成员才能修改。";
   paintTabs(state);
   paintChapter(state);
   paintDaily(state);
@@ -168,7 +171,7 @@ export function mountCollection(write) {
       } else render(state);
     } catch {
       if (version === state.version && state.source === "personal") {
-        document.querySelector("#source-help").textContent = "无法读取本机存储，请到书桌打开已有备份。";
+        document.querySelector("#source-help").textContent = "记录暂时无法读取，请检查网络后重试。";
       }
     }
   };
@@ -180,6 +183,12 @@ export function mountCollection(write) {
   });
   document.querySelector("#search").addEventListener("input", () => render(state));
   document.querySelector("#story-order").addEventListener("change", () => render(state));
+  window.addEventListener("access:changed", () => {
+    state.version++;
+    state.personal = [];
+    render(state);
+    refresh();
+  });
   render(state);
   refresh();
   return refresh;

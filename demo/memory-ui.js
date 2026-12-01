@@ -37,8 +37,9 @@ export function memoryImage(note, urls, lazy = true) {
   if (note.photo) {
     setSamplePhoto(picture, note.photo, "(max-width: 42rem) 88vw, 34vw");
   } else if (note.assets?.length) {
-    const url = URL.createObjectURL(note.assets[0].blob);
-    urls.push(url);
+    const asset = note.assets[0];
+    const url = asset.blob ? URL.createObjectURL(asset.blob) : asset.url;
+    if (asset.blob) urls.push(url);
     picture.src = url;
   } else {
     const blank = element("div", "♡", "memory-placeholder");
@@ -50,3 +51,8 @@ export function memoryImage(note, urls, lazy = true) {
   }, { once: true });
   return picture;
 }
+
+window.addEventListener("access:changed", () => {
+  if (dialog.open) dialog.close();
+  document.querySelector("#reader-content").replaceChildren();
+});
