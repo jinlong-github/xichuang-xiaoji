@@ -1,221 +1,185 @@
 const sceneMarkup = `
-<svg class="entrance-art" viewBox="0 0 900 820" aria-hidden="true" focusable="false">
+<canvas class="entrance-flow" aria-hidden="true"></canvas>
+<div class="entrance-water-haze"></div>
+<svg class="entrance-art" viewBox="0 0 1000 900" aria-hidden="true" focusable="false">
   <defs>
-    <linearGradient id="entrance-asset-ring" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#fff9ef"/><stop offset=".42" stop-color="#f194bd"/>
-      <stop offset=".72" stop-color="#fff"/><stop offset="1" stop-color="#d787bc"/>
+    <linearGradient id="entrance-asset-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#74536e"/><stop offset=".36" stop-color="#d9b29f"/>
+      <stop offset=".68" stop-color="#c891a6"/><stop offset="1" stop-color="#62485c"/>
     </linearGradient>
-    <linearGradient id="entrance-asset-trail">
-      <stop stop-color="#ffb4d2" stop-opacity="0"/>
-      <stop offset=".7" stop-color="#ffc7df" stop-opacity=".8"/>
-      <stop offset="1" stop-color="#fff9f4"/>
+    <linearGradient id="entrance-asset-jacket" x1="0" y1="0" x2="1" y2=".2">
+      <stop stop-color="#080910"/><stop offset=".68" stop-color="#16121d"/>
+      <stop offset="1" stop-color="#30212c"/>
     </linearGradient>
-    <linearGradient id="entrance-asset-heart" x1="0" y1="0" x2=".8" y2="1">
-      <stop stop-color="#fff0f4"/><stop offset=".45" stop-color="#ef8fba"/>
-      <stop offset="1" stop-color="#c55991"/>
+    <linearGradient id="entrance-asset-dress" x1="0" y1="0" x2="1" y2=".5">
+      <stop stop-color="#33212f"/><stop offset=".32" stop-color="#1b1422"/>
+      <stop offset="1" stop-color="#0b0a14"/>
     </linearGradient>
-    <radialGradient id="entrance-asset-halo">
-      <stop stop-color="#fff" stop-opacity=".95"/>
-      <stop offset=".52" stop-color="#ffe4ef" stop-opacity=".6"/>
-      <stop offset="1" stop-color="#f3bbd7" stop-opacity="0"/>
+    <linearGradient id="entrance-asset-face" x1="0" y1="0" x2="1" y2=".1">
+      <stop stop-color="#100d17"/><stop offset=".73" stop-color="#30202b"/>
+      <stop offset="1" stop-color="#654451"/>
+    </linearGradient>
+    <linearGradient id="entrance-asset-face-two" x1="0" y1="0" x2="1" y2=".2">
+      <stop stop-color="#61414f"/><stop offset=".36" stop-color="#2b1e2a"/>
+      <stop offset="1" stop-color="#110e19"/>
+    </linearGradient>
+    <linearGradient id="entrance-asset-hands" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#c39a87"/><stop offset=".4" stop-color="#e6bcaa"/>
+      <stop offset=".72" stop-color="#d3a295"/><stop offset="1" stop-color="#946777"/>
+    </linearGradient>
+    <radialGradient id="entrance-asset-hand-light">
+      <stop stop-color="#d294a9" stop-opacity=".16"/>
+      <stop offset=".32" stop-color="#b16a8f" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#97638c" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="entrance-asset-ground">
-      <stop stop-color="#fff8ef" stop-opacity=".9"/>
-      <stop offset="1" stop-color="#f7c4d8" stop-opacity="0"/>
+    <radialGradient id="entrance-asset-reveal">
+      <stop offset=".61" stop-color="#fff"/>
+      <stop offset=".79" stop-color="#fff" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="entrance-asset-skin" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#ffe6d1"/><stop offset="1" stop-color="#eec1ad"/>
+    <radialGradient id="entrance-asset-wrist-fade">
+      <stop offset=".43" stop-color="#fff"/>
+      <stop offset=".72" stop-color="#fff" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="entrance-asset-reflection" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff" stop-opacity=".4"/>
+      <stop offset=".4" stop-color="#fff" stop-opacity=".13"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
-    <linearGradient id="entrance-asset-hair" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#65505c"/><stop offset="1" stop-color="#342d3b"/>
+    <linearGradient id="entrance-asset-liquid" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#57364e" stop-opacity="0"/>
+      <stop offset=".32" stop-color="#b87d94"/>
+      <stop offset=".58" stop-color="#c49d92"/>
+      <stop offset="1" stop-color="#6c476e" stop-opacity=".2"/>
     </linearGradient>
-    <linearGradient id="entrance-asset-sage" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#e6ebdc"/><stop offset="1" stop-color="#aabdab"/>
-    </linearGradient>
-    <linearGradient id="entrance-asset-lilac" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#f2dce9"/><stop offset="1" stop-color="#bda7cc"/>
-    </linearGradient>
-    <linearGradient id="entrance-asset-denim" x1="0" y1="0" x2="1" y2="1">
-      <stop stop-color="#778094"/><stop offset="1" stop-color="#535d75"/>
-    </linearGradient>
-    <filter id="entrance-asset-glow" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="9"/>
+    <mask id="entrance-asset-reveal-mask" maskUnits="userSpaceOnUse"
+      x="0" y="0" width="1000" height="900" style="mask-type:alpha">
+      <circle class="entrance-reveal-window" cx="500" cy="450" r="680"
+        fill="url(#entrance-asset-reveal)"/>
+    </mask>
+    <mask id="entrance-asset-wrist-mask" maskUnits="userSpaceOnUse"
+      x="405" y="365" width="190" height="150" style="mask-type:alpha">
+      <ellipse cx="500" cy="449" rx="77" ry="64" fill="url(#entrance-asset-wrist-fade)"/>
+    </mask>
+    <mask id="entrance-asset-reflection-mask" maskUnits="userSpaceOnUse"
+      x="190" y="807" width="620" height="180" style="mask-type:alpha">
+      <rect x="190" y="807" width="620" height="180" fill="url(#entrance-asset-reflection)"/>
+    </mask>
+    <filter id="entrance-asset-water-soft" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="1.8 .7"/>
     </filter>
-    <symbol id="entrance-asset-spark" viewBox="0 0 24 24">
-      <path d="M12 0 14.4 9.6 24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4Z"/>
-    </symbol>
-    <symbol id="entrance-asset-comet" viewBox="0 0 420 100">
-      <path d="M7 48h338" stroke="url(#entrance-asset-trail)" stroke-width="20"
-        stroke-linecap="round" filter="url(#entrance-asset-glow)"/>
-      <path d="M9 48h340" stroke="url(#entrance-asset-trail)" stroke-width="4"
-        stroke-linecap="round"/>
-      <path d="M112 31h186M184 65h115" stroke="url(#entrance-asset-trail)"
-        stroke-width="2" stroke-linecap="round"/>
-      <path d="M368 79c-13-11-43-32-43-51 0-22 28-30 43-10
-        15-20 43-12 43 10 0 19-30 40-43 51Z" fill="url(#entrance-asset-heart)"
-        stroke="#fff2f4" stroke-width="1.5"/>
-      <path d="M336 28c0-10 11-16 20-10" fill="none" stroke="#fff" stroke-width="3"
-        stroke-linecap="round" opacity=".8"/>
-      <use href="#entrance-asset-spark" x="310" y="16" width="11" height="11" fill="#fff"/>
-    </symbol>
+    <g id="entrance-asset-figures" stroke="url(#entrance-asset-rim)"
+      stroke-width="1.15" stroke-opacity=".6" stroke-linejoin="round">
+      <g class="entrance-person-one">
+        <path d="m315 466 39 3-3 157-9 163-27 1-3-152Z" fill="#10101b"/>
+        <path d="m352 469 39-3 1 163 8 161-28 1-15-151Z" fill="#14131f"/>
+        <path d="m316 784 26 1 3 16 14 11q3 6-5 8l-44-1-2-12Z" fill="#0a0a12"/>
+        <path d="m372 784 27-1 8 17 21 10q7 7-2 10h-53l-4-13Z" fill="#0b0a13"/>
+        <path d="m332 500-6 123-2 143m48-261 4 119 12 142" fill="none"
+          stroke="#86717d" stroke-opacity=".23"/>
+        <path d="m348 222-4 29 18 24 20-21-9-31Z" fill="url(#entrance-asset-face)"/>
+        <path d="m345 249-23 12-8 90 2 118q37 14 75-1l4-122-17-94-17 18Z"
+          fill="#211b25"/>
+        <path d="M342 248c-19 5-44 18-54 35-12 29-16 68-17 108l-5 55
+          18 7 15-58 10-44 5 116 37 9 5-204Z" fill="url(#entrance-asset-jacket)"/>
+        <path d="m379 249 29 20q13 7 20 31l17 63 33 57-15 15-44-61-22-46
+          -5 141-28 7 5-203Z" fill="url(#entrance-asset-jacket)"/>
+        <path d="m343 251-15 26 21 34 7-39m23-20 15 26-23 32-2-36"
+          fill="#251b28" stroke-opacity=".42"/>
+        <path d="m326 379 18-2m27 0 15-2m-59 50 16 1m26 0 18-3"
+          fill="none" stroke="#d0a6aa" stroke-opacity=".24"/>
+        <path d="m274 445 11 4-2 22-4 10q-3 5-6 1l-4-12Z"
+          fill="url(#entrance-asset-face)"/>
+        <path d="m464 418 13-7 14 24-12 10Z" fill="url(#entrance-asset-face)"/>
+        <path d="m459 415 15-9 6 10-15 10Z" fill="#2c202d"/>
+        <path d="M333 198c-7-15-3-32 9-41 12-13 33-12 45 1l6 23 7 11
+          -7 5-2 18q-5 13-19 17l-21-4q-18-8-18-30Z"
+          fill="url(#entrance-asset-face)"/>
+        <path d="M332 207c-10-16-11-36-1-48 7-13 22-18 34-15 23-1 36 15 31 33
+          l-13 2-5-13c-12 11-23 10-36 21l-4 21Z" fill="#14111b"/>
+        <path d="M335 164q17-21 39-11m13 30 5 9-6 6m-44 13q-2-15 7-17"
+          fill="none" stroke="#cba4a5" stroke-opacity=".35"/>
+        <path d="M393 198q-1 18-12 24" fill="none" stroke="#edc0ad" stroke-opacity=".65"/>
+      </g>
+      <g class="entrance-person-two">
+        <path d="m615 644 32 1-5 73-8 74-22-1-1-75Z" fill="#201823"/>
+        <path d="m659 645 29-4-2 77 6 75-23-1-10-73Z" fill="#17131f"/>
+        <path d="m613 785 22 1 5 20 13 8q4 6-5 7l-41-1-1-17Z" fill="#0c0a14"/>
+        <path d="m670 786 22-2 8 19 19 10q5 7-4 8h-47l-1-18Z" fill="#0c0a14"/>
+        <path d="M621 184c-3-21 10-37 29-39 23-3 40 17 41 39
+          l-1 39c-4 21 5 43 13 64-20 18-57 18-83-1 9-24 3-43-3-62Z"
+          fill="#14101d"/>
+        <path d="m640 225-4 30 15 17 18-15-8-31Z" fill="url(#entrance-asset-face-two)"/>
+        <path d="M637 252c-16 1-29 9-35 26l-15 59-12 27-36 48 16 15
+          43-49 19-38 6 73-23 112-11 123q51 21 119-1l-14-122-23-114 5-69
+          14 51 12 52 17-5-5-66-15-72q-4-24-31-31l-19 20Z"
+          fill="url(#entrance-asset-dress)"/>
+        <path d="M637 253q12 23 30 1m-39 39q16 12 32-1m-37 119q20 9 46 0"
+          fill="none" stroke="#c49fa9" stroke-opacity=".44"/>
+        <path d="M625 436c-4 64-14 125-12 194m45-193 3 197m15-202 18 197"
+          fill="none" stroke="#b58a9f" stroke-opacity=".2"/>
+        <path d="M593 641q51 21 113-2" fill="none" stroke="#d3a6b3" stroke-opacity=".46"/>
+        <path d="m539 410 13 8-24 30-12-10Z" fill="url(#entrance-asset-face-two)"/>
+        <path d="m537 411 13 13 7-9-14-13Z" fill="#302032"/>
+        <path d="m703 439 16-3 2 26-5 16q-4 4-7-1l-6-15Z"
+          fill="url(#entrance-asset-face-two)"/>
+        <path d="M645 161c-13 6-16 17-18 31l-9 9 6 5 1 13q6 16 20 19
+          l19-11q13-18 10-36c-2-18-13-31-29-30Z" fill="url(#entrance-asset-face-two)"/>
+        <path d="M644 152c25-13 46 12 43 38-2 20-4 35 4 54l8 32
+          -21-9c-12-24-14-51-15-73l-8-20c-11 6-16 16-26 20-2-21 3-35 15-42Z"
+          fill="#18111e"/>
+        <path d="M650 156q24 1 26 28c-2 23 2 49 12 73"
+          fill="none" stroke="#d5a9ad" stroke-opacity=".4"/>
+        <path d="m626 190-8 11 7 5q-2 17 12 27" fill="none"
+          stroke="#edc0ad" stroke-opacity=".7"/>
+        <path d="M678 281q6 31 3 57" fill="none" stroke="#72566e" stroke-opacity=".4"/>
+      </g>
+    </g>
   </defs>
-  <g class="entrance-stars" fill="#fffaf5">
-    <use href="#entrance-asset-spark" x="154" y="226" width="19" height="19"/>
-    <use href="#entrance-asset-spark" x="708" y="211" width="15" height="15"/>
-    <use href="#entrance-asset-spark" x="180" y="511" width="13" height="13"/>
-    <use href="#entrance-asset-spark" x="733" y="473" width="20" height="20"/>
-    <use href="#entrance-asset-spark" x="381" y="138" width="10" height="10"/>
-    <circle cx="275" cy="153" r="2.5"/><circle cx="654" cy="138" r="2"/>
-    <circle cx="763" cy="331" r="2.5"/><circle cx="135" cy="399" r="2"/>
-    <circle cx="220" cy="632" r="3"/><circle cx="706" cy="622" r="2"/>
-    <circle cx="309" cy="685" r="2"/><circle cx="608" cy="726" r="2.5"/>
+  <g class="entrance-liquid-fallback" fill="none" stroke="url(#entrance-asset-liquid)">
+    <path d="M500 765C398 669 126 484 143 299c11-145 195-165 357-17
+      162-148 346-128 357 17 17 185-255 370-357 466Z" stroke-width="13"/>
+    <path d="M500 756C408 650 149 481 159 313c8-123 187-152 341-21
+      154-131 333-102 341 21 10 168-249 337-341 443Z" stroke-width="1.5"/>
   </g>
-  <g class="entrance-ground">
-    <ellipse cx="450" cy="704" rx="340" ry="94" fill="url(#entrance-asset-ground)"/>
-    <ellipse cx="450" cy="704" rx="208" ry="26" fill="none" stroke="#fff7f4"
-      stroke-width="1.5" opacity=".6"/>
+  <g class="entrance-waterlight" fill="none" stroke="url(#entrance-asset-liquid)">
+    <ellipse cx="500" cy="823" rx="277" ry="12" stroke-width="1.2"/>
+    <path d="M214 839q286 20 572 0M286 854q214 17 428 0M359 874q141 9 282 0"
+      stroke-width="1" opacity=".5"/>
+    <path d="M301 817h77m245 2h82m-256 29h106" stroke-width="2" opacity=".5"/>
   </g>
-  <g class="entrance-portal">
-    <ellipse cx="450" cy="419" rx="330" ry="322" fill="url(#entrance-asset-halo)"/>
-    <path class="entrance-portal-glow" d="M450 629C400 594 209 463 209 326
-      209 201 351 170 450 272 549 170 691 201 691 326 691 463 500 594 450 629Z"
-      fill="none" stroke="#f2a1c7" stroke-width="24" filter="url(#entrance-asset-glow)"/>
-    <path d="M450 629C400 594 209 463 209 326
-      209 201 351 170 450 272 549 170 691 201 691 326 691 463 500 594 450 629Z"
-      fill="#fff5f7" fill-opacity=".15" stroke="url(#entrance-asset-ring)" stroke-width="5"/>
-    <path class="entrance-portal-trace" pathLength="1" d="M450 629
-      C400 594 209 463 209 326 209 201 351 170 450 272
-      549 170 691 201 691 326 691 463 500 594 450 629Z"
-      fill="none" stroke="#fffdf8" stroke-width="2"/>
-    <g fill="#fffdf8">
-      <use href="#entrance-asset-spark" x="209" y="343" width="27" height="27"/>
-      <use href="#entrance-asset-spark" x="664" y="309" width="19" height="19"/>
-      <use href="#entrance-asset-spark" x="552" y="223" width="21" height="21"/>
-      <use href="#entrance-asset-spark" x="357" y="553" width="13" height="13"/>
+  <g class="entrance-reflection" mask="url(#entrance-asset-reflection-mask)"
+    filter="url(#entrance-asset-water-soft)">
+    <use href="#entrance-asset-figures" transform="translate(0 1644) scale(1 -1)"/>
+  </g>
+  <g class="entrance-camera">
+    <g class="entrance-figures" mask="url(#entrance-asset-reveal-mask)">
+      <use href="#entrance-asset-figures"/>
     </g>
-  </g>
-  <g class="entrance-couple-shadow">
-    <ellipse cx="450" cy="699" rx="125" ry="13" fill="#9a6d8a" opacity=".12"/>
-  </g>
-  <g class="entrance-couple">
-    <g class="entrance-walk">
-      <g class="entrance-leg entrance-leg-one">
-        <path d="m334 518 34 3-7 80-4 71-27 1-1-75Z" fill="url(#entrance-asset-denim)"/>
-        <path d="m343 535-4 64 1 63" fill="none" stroke="#929aaa" stroke-width="2"/>
-        <path d="m331 663 26-1 3 14c9 5 15 7 15 14-12 5-33 3-48 2l-1-12Z"
-          fill="#faf5ef" stroke="#d6cbd0" stroke-width="1.5"/>
-        <path d="m327 688 47 1m-35-12 13-1" stroke="#b8b0bb" stroke-width="2"/>
+    <g class="entrance-hands">
+      <ellipse class="entrance-hand-halo" cx="500" cy="448" rx="127" ry="93"
+        fill="url(#entrance-asset-hand-light)"/>
+      <g mask="url(#entrance-asset-wrist-mask)">
+        <path d="m443 393 11-6 30 43-12 12Z" fill="url(#entrance-asset-hands)"/>
+        <path d="m557 393-11-6-30 43 12 12Z" fill="url(#entrance-asset-hands)"/>
+        <path d="m446 396 30 38m77-38-29 38" fill="none" stroke="#edc7b6"
+          stroke-width="1" opacity=".6"/>
       </g>
-      <g class="entrance-leg entrance-leg-two">
-        <path d="m365 521 37-3-2 81 1 73-28 1-7-73Z" fill="url(#entrance-asset-denim)"/>
-        <path d="m388 539 1 59 2 64" fill="none" stroke="#929aaa" stroke-width="2"/>
-        <path d="m374 663 25-1 4 14c11 2 22 6 23 13-12 7-36 5-53 3l-2-13Z"
-          fill="#faf5ef" stroke="#d6cbd0" stroke-width="1.5"/>
-        <path d="m373 688 51 1m-38-13 13 1" stroke="#b8b0bb" stroke-width="2"/>
-      </g>
-      <g class="entrance-leg entrance-leg-three">
-        <path d="m507 516 32 4-3 80-5 74-28-1 1-75Z" fill="#eee0d6"/>
-        <path d="m518 534-3 67-3 64" fill="none" stroke="#d5c1ba" stroke-width="2"/>
-        <path d="m504 663 27 1 2 14c8 4 15 6 16 12-11 6-33 5-48 1l-1-12Z"
-          fill="#fff7f0" stroke="#d6c0c5" stroke-width="1.5"/>
-        <path d="m502 688 46 1m-33-13 13 1" stroke="#d4a9ba" stroke-width="2"/>
-      </g>
-      <g class="entrance-leg entrance-leg-four">
-        <path d="m536 520 34-4 4 82-3 76-28-1-3-73Z" fill="#f4e6dc"/>
-        <path d="m558 533 4 66-2 65" fill="none" stroke="#dbc7c0" stroke-width="2"/>
-        <path d="m544 664 26-1 4 14c12 2 20 6 21 13-12 6-36 5-52 1l-1-12Z"
-          fill="#fff7f0" stroke="#d6c0c5" stroke-width="1.5"/>
-        <path d="m544 688 49 1m-37-13 13 1" stroke="#d4a9ba" stroke-width="2"/>
-      </g>
-      <path d="M493 346c-13 30-9 55-18 82 16 25 83 28 114 7
-        -13-22-3-57-14-86Z" fill="url(#entrance-asset-hair)"/>
-      <path d="m350 381-1 29 17 15 16-16-4-28Z" fill="url(#entrance-asset-skin)"/>
-      <path d="m520 383-2 26 15 15 16-16-6-27Z" fill="url(#entrance-asset-skin)"/>
-      <path d="M338 407q26-12 52 0l12 113q-37 13-71 0Z" fill="#fff8e9"/>
-      <path d="M336 406q-15 5-19 23l-12 47 17 9 16-37-7 80 25 3-1-114Z"
-        fill="url(#entrance-asset-sage)" stroke="#a4b5a5" stroke-width="1.5"/>
-      <path d="m386 406 15 4 25 49-15 14-18-30 10 85-24 3 1-114Z"
-        fill="url(#entrance-asset-sage)" stroke="#a4b5a5" stroke-width="1.5"/>
-      <path d="m347 410-10 14 17 10m34-24 10 15-18 9" fill="none"
-        stroke="#91a895" stroke-width="2" stroke-linejoin="round"/>
-      <path d="M361 416q5 7 11 0m-30 37 10 1m31-1 11-1" fill="none"
-        stroke="#cfc6b8" stroke-width="2" stroke-linecap="round"/>
-      <path d="m308 474 15 7 5 30c7 11 4 22-2 23-6 1-7-7-8-12l-6-8Z"
-        fill="url(#entrance-asset-skin)"/>
-      <path d="m411 464 14-8 16 24 13 7-7 14-20-11Z" fill="url(#entrance-asset-skin)"/>
-      <path d="m304 473 20 8 4-10-20-7Z" fill="#c5d1be"/>
-      <path d="m410 472 18-14-6-9-18 13Z" fill="#c5d1be"/>
-      <path d="M514 405q18 12 36 0l17 9 11 59-19 5-5-28 18 77
-        q-34 14-70 0l9-79-18 26-17-13 24-45Z" fill="url(#entrance-asset-lilac)"
-        stroke="#b69bbd" stroke-width="1.5"/>
-      <path d="M514 405q18 28 37 0m-15 15-2 101m-27-31 11 3m32 0 12-3"
-        fill="none" stroke="#a78cae" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="m503 520 67 0 2 8q-34 13-70 0Z" fill="#c9b3ce"/>
-      <circle cx="533" cy="443" r="2" fill="#fbf2ec"/>
-      <circle cx="533" cy="469" r="2" fill="#fbf2ec"/>
-      <circle cx="533" cy="495" r="2" fill="#fbf2ec"/>
-      <path d="m477 459 16 11-23 24-18 7-8-13 14-9Z" fill="url(#entrance-asset-skin)"/>
-      <path d="m477 455 19 13-6 9-19-13Z" fill="#d5bddb"/>
-      <path d="m560 473 17-4 5 40-4 18c-5 8-10 5-10 0l1-15Z"
-        fill="url(#entrance-asset-skin)"/>
-      <path d="m558 470 20-3 2 11-21 3Z" fill="#d5bddb"/>
-      <ellipse cx="327" cy="350" rx="8" ry="12" fill="#efc4b1"/>
-      <ellipse cx="405" cy="350" rx="8" ry="12" fill="#efc4b1"/>
-      <path d="M328 333q0-40 38-40 40 0 40 40l-3 27q-4 35-37 37-34-2-37-37Z"
-        fill="url(#entrance-asset-skin)"/>
-      <path d="M326 351c-14-24-10-45 8-56 9-18 35-20 48-9
-        25-3 40 25 30 47l-8 18-4-25c-17 0-29-8-42-16-4 14-16 23-29 24Z"
-        fill="url(#entrance-asset-hair)"/>
-      <path d="M335 311q12-19 35-15m-11 7q19 17 37 17" fill="none"
-        stroke="#8c6b76" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-      <path d="m339 346 12-2m29 0 11 3" stroke="#5e4651" stroke-width="2.5"
-        stroke-linecap="round"/>
-      <ellipse cx="347" cy="355" rx="2.2" ry="3" fill="#4a3543"/>
-      <ellipse cx="383" cy="355" rx="2.2" ry="3" fill="#4a3543"/>
-      <path d="m364 357-2 9 5 1m-12 10q11 8 22-1" fill="none"
-        stroke="#bc8c80" stroke-width="2" stroke-linecap="round"/>
-      <ellipse cx="340" cy="369" rx="7" ry="3.5" fill="#e7a8ab" opacity=".55"/>
-      <ellipse cx="391" cy="369" rx="7" ry="3.5" fill="#e7a8ab" opacity=".55"/>
-      <path d="M494 334q-4-42 38-44 42 1 41 44l-4 30q-7 33-37 32-32-2-36-33Z"
-        fill="url(#entrance-asset-skin)"/>
-      <path d="M493 364c-17-17-16-44-4-62 12-22 45-27 65-14
-        32 4 35 37 24 67l-9 21-3-42c-12-5-22-14-28-25-10 15-28 24-41 26Z"
-        fill="url(#entrance-asset-hair)"/>
-      <path d="M492 344c-5 31-1 51-9 77m87-74c9 21 2 49 12 73"
-        fill="none" stroke="#79606d" stroke-width="4" stroke-linecap="round"/>
-      <path d="M504 309q11-13 26-13m18 13q6 11 17 17" fill="none"
-        stroke="#8e717d" stroke-width="3" stroke-linecap="round" opacity=".6"/>
-      <path d="m507 346 11-2m27 1 10 3" stroke="#70505d" stroke-width="2"
-        stroke-linecap="round"/>
-      <path d="m507 355 3-2m44 3 3-2" stroke="#674451" stroke-width="2"/>
-      <ellipse cx="513" cy="356" rx="2.3" ry="3" fill="#4a3543"/>
-      <ellipse cx="549" cy="356" rx="2.3" ry="3" fill="#4a3543"/>
-      <path d="m531 357-2 9 4 1m-10 10q10 8 20-1" fill="none"
-        stroke="#bd8a80" stroke-width="2" stroke-linecap="round"/>
-      <ellipse cx="507" cy="370" rx="7.5" ry="4" fill="#e4a0aa" opacity=".65"/>
-      <ellipse cx="555" cy="370" rx="7.5" ry="4" fill="#e4a0aa" opacity=".65"/>
-      <path d="m565 335 6 7-7 4" fill="#edc0ca"/>
-      <g class="entrance-joined-hands">
-        <path d="M438 483q5-4 10 3l4 3 6-3q8 0 9 6l-3 9-9 5-13-8-7-7Z"
-          fill="#f5d1bd" stroke="#d5a99c" stroke-width="1.2" stroke-linejoin="round"/>
-        <path d="m447 488 6 8m-2-10 7 8m-1-8 6 7" fill="none" stroke="#d5a99c"
-          stroke-width="1.3" stroke-linecap="round"/>
-      </g>
+      <path d="M473 430c7 1 14 7 18 12l11-1c6 0 10 4 8 8-2 4-8 4-14 2
+        l8 10c4 5 2 10-3 10-4 0-10-6-13-10l-8-10-12-12Z"
+        fill="url(#entrance-asset-hands)" stroke="#e5baa6" stroke-width="1.2"/>
+      <path d="m526 430 7 9-13 10-7 11c-3 5-8 10-12 10-5 0-6-5-3-8l8-9
+        c-6 4-11 6-14 2-3-4 1-7 6-10l12-5 7-7Z"
+        fill="url(#entrance-asset-hands)" stroke="#e5baa6" stroke-width="1.2"/>
+      <path d="m489 444 7 7m-2 8 7 6m1-15 6-5m-7 15 8-9m-1 12 7-9"
+        fill="none" stroke="#8d5e68" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="m478 433 7 5m37-4-7 5" fill="none" stroke="#f2d2ba"
+        stroke-width="1.5" stroke-linecap="round" opacity=".8"/>
     </g>
-  </g>
-  <g class="entrance-floating-heart" fill="url(#entrance-asset-heart)">
-    <path d="M450 456c-5-5-18-14-18-22 0-9 12-13 18-4 7-9 19-5 19 4 0 8-13 17-19 22Z"/>
-    <path d="m423 425-5-4m63 10 5-3m-34-21 1-6" fill="none" stroke="#fff9f4"
-      stroke-width="2" stroke-linecap="round"/>
   </g>
 </svg>
-<svg class="entrance-comet entrance-comet-one" viewBox="0 0 420 100"
-  aria-hidden="true" focusable="false"><use href="#entrance-asset-comet"/></svg>
-<svg class="entrance-comet entrance-comet-two" viewBox="0 0 420 100"
-  aria-hidden="true" focusable="false"><use href="#entrance-asset-comet"/></svg>
-<svg class="entrance-comet entrance-comet-three" viewBox="0 0 420 100"
-  aria-hidden="true" focusable="false"><use href="#entrance-asset-comet"/></svg>
-<div class="entrance-flare"></div>`;
+<div class="entrance-fade-light"></div>`;
 
 let sceneNumber = 0;
 

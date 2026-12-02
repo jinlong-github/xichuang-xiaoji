@@ -1,0 +1,198 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createHeartFlow } from "../demo/entrance-flow.js";
+
+function drawingContext() {
+  const state = { draws: 0, fail: false };
+  const draw = () => {
+    if (state.fail) throw new Error("Canvas context lost");
+    state.draws++;
+  };
+  const context = Object.fromEntries(["setTransform", "clearRect", "save", "restore",
+    "beginPath", "moveTo", "lineTo", "bezierCurveTo", "closePath", "stroke", "fill",
+    "drawImage", "fillRect", "arc", "translate", "scale", "rotate"].map(name => [name, draw]));
+  const gradient = () => { draw(); return { addColorStop: draw }; };
+  context.createLinearGradient = gradient;
+  context.createRadialGradient = gradient;
+  return { context, state };
+}
+
+function frameWindow() {
+  const host = new EventTarget();
+  const pending = new Map(), listeners = new Map();
+  const add = host.addEventListener.bind(host), remove = host.removeEventListener.bind(host);
+  let sequence = 0, now = performance.now();
+  Object.assign(host, {
+    devicePixelRatio: 2, performance: { now: () => now },
+    requestAnimationFrame(callback) { pending.set(++sequence, callback); return sequence; },
+    cancelAnimationFrame(id) { pending.delete(id); },
+    addEventListener(type, listener, options) {
+      if (!listeners.has(type)) listeners.set(type, new Set());
+      listeners.get(type).add(listener);
+      add(type, listener, options);
+    },
+    removeEventListener(type, listener, options) {
+      listeners.get(type)?.delete(listener);
+      remove(type, listener, options);
+    }
+  });
+  return { host, pending,
+    listenerCount: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0),
+    advance() {
+      now += 16;
+      const callbacks = [...pending.values()];
+      pending.clear();
+      callbacks.forEach(callback => callback(now));
+    }
+  };
+}
+
+function fixture(t, mode = "live") {
+  const frames = frameWindow();
+  const { context, state } = drawingContext();
+  const box = { width: 640, height: 480 };
+  const attributes = new Map();
+  const doc = { defaultView: frames.host };
+  const canvas = { width: 0, height: 0, clientWidth: box.width, clientHeight: box.height,
+    style: {}, ownerDocument: doc, getBoundingClientRect: () => box,
+    setAttribute: (name, value) => attributes.set(name, String(value)),
+    getAttribute: name => attributes.get(name) ?? null,
+    getContext() {
+      if (mode === "throws") throw new Error("Canvas unavailable");
+      return mode === "null" ? null : context;
+    }
+  };
+  doc.createElement = () => ({ width: 0, height: 0, getContext: () => context });
+  const flow = createHeartFlow(canvas);
+  t.after(() => flow.dispose());
+  return { flow, canvas, box, context, state, frames };
+}
+
+test("a missing Canvas provides safe lifecycle methods without browser globals", () => {
+  const flow = createHeartFlow(null);
+  assert.doesNotThrow(() => {
+    flow.setPhase("hands");
+    flow.start();
+    flow.start(true);
+    flow.stop();
+    flow.dispose();
+    flow.start();
+  });
+});
+
+for (const mode of ["null", "throws"]) {
+  test("getContext " + mode + " keeps a no-op flow without frames or listeners", t => {
+    const { flow, frames, canvas } = fixture(t, mode);
+    assert.doesNotThrow(() => {
+      flow.setPhase("hands");
+      flow.start();
+      flow.start(true);
+      flow.stop();
+      flow.dispose();
+    });
+    assert.equal(frames.pending.size, 0);
+    assert.equal(frames.listenerCount(), 0);
+    assert.equal(canvas.getAttribute("data-ready"), "false");
+  });
+}
+
+test("repeated start and phase changes share one loop; stop cancels all future drawing", t => {
+  const { flow, frames, state, canvas } = fixture(t);
+  flow.setPhase("hands");
+  flow.start();
+  assert.equal(frames.pending.size, 1);
+  assert.equal(canvas.getAttribute("data-ready"), "true");
+  frames.advance();
+  assert.ok(state.draws > 0);
+  assert.equal(frames.pending.size, 1);
+  flow.start();
+  for (const phase of ["hearts", "hands", "together", "reveal"]) flow.setPhase(phase);
+  assert.equal(frames.pending.size, 1);
+  flow.stop();
+  flow.stop();
+  assert.equal(frames.pending.size, 0);
+  assert.equal(canvas.getAttribute("data-ready"), "false");
+  const draws = state.draws;
+  frames.advance();
+  assert.equal(state.draws, draws);
+  flow.start();
+  assert.equal(frames.pending.size, 1);
+  assert.equal(canvas.getAttribute("data-ready"), "true");
+  flow.dispose();
+  assert.equal(frames.pending.size, 0);
+  assert.equal(frames.listenerCount(), 0);
+  assert.equal(canvas.getAttribute("data-ready"), "false");
+  flow.start();
+  frames.host.dispatchEvent(new Event("resize"));
+  frames.advance();
+  assert.equal(frames.pending.size, 0);
+});
+
+test("static replay paints without a loop and replaces any earlier animation frame", t => {
+  const { flow, frames, state, canvas } = fixture(t);
+  flow.start();
+  assert.equal(frames.pending.size, 1);
+  const before = state.draws;
+  flow.setPhase("together");
+  flow.start(true);
+  assert.ok(state.draws > before);
+  assert.equal(frames.pending.size, 0);
+  assert.equal(canvas.getAttribute("data-ready"), "true");
+  const draws = state.draws;
+  frames.advance();
+  assert.equal(state.draws, draws);
+  frames.host.dispatchEvent(new Event("resize"));
+  assert.equal(frames.pending.size, 0);
+  assert.equal(canvas.getAttribute("data-ready"), "true");
+});
+
+test("resizing an active canvas redraws without creating a second frame loop", t => {
+  const { flow, frames, state, box, canvas } = fixture(t);
+  flow.start();
+  frames.advance();
+  const before = state.draws;
+  box.width = 920;
+  frames.host.dispatchEvent(new Event("resize"));
+  assert.ok(state.draws > before);
+  assert.equal(frames.pending.size, 1);
+  assert.equal(canvas.getAttribute("data-ready"), "true");
+  frames.advance();
+  assert.equal(frames.pending.size, 1);
+});
+
+for (const stage of ["start", "frame", "resize"]) {
+  test("Canvas failure during " + stage + " stops drawing without blocking the entrance", t => {
+    const { flow, frames, state, canvas } = fixture(t);
+    if (stage !== "start") flow.start();
+    state.fail = true;
+    assert.doesNotThrow(() => {
+      if (stage === "start") flow.start();
+      if (stage === "resize") frames.host.dispatchEvent(new Event("resize"));
+      frames.advance();
+    });
+    assert.equal(frames.pending.size, 0);
+    assert.equal(canvas.getAttribute("data-ready"), "false");
+    const draws = state.draws;
+    frames.advance();
+    assert.equal(state.draws, draws);
+    assert.doesNotThrow(() => flow.dispose());
+    assert.equal(frames.listenerCount(), 0);
+    assert.equal(canvas.getAttribute("data-ready"), "false");
+  });
+}
+
+test("disposal before the first start removes subscriptions and prevents later work", t => {
+  const { flow, frames, state, canvas } = fixture(t);
+  flow.dispose();
+  flow.dispose();
+  const draws = state.draws;
+  flow.start();
+  flow.start(true);
+  flow.setPhase("together");
+  frames.host.dispatchEvent(new Event("resize"));
+  frames.advance();
+  assert.equal(frames.pending.size, 0);
+  assert.equal(frames.listenerCount(), 0);
+  assert.equal(state.draws, draws);
+  assert.equal(canvas.getAttribute("data-ready"), "false");
+});
