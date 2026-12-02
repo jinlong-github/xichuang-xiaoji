@@ -123,9 +123,18 @@ def offline_gallery():
             + others + '</section></main>')
 
 
+def embed_entrance_art(source):
+    asset = "assets/entrance-cinematic.png"
+    if asset not in source:
+        return source
+    data = base64.b64encode((DEMO / asset).read_bytes()).decode("ascii")
+    return source.replace(asset, "data:image/png;base64," + data)
+
+
 def embed_script(match):
     source = (build_javascript(match[2]) if match[1]
               else (DEMO / match[2]).read_text(encoding="utf-8"))
+    source = embed_entrance_art(source)
     source = re.sub(r"</script", r"<\\/script", source, flags=re.IGNORECASE)
     return "<script>\n" + source + "\n</script>"
 
@@ -144,6 +153,8 @@ def detached_photo(match):
 
 def build():
     page = (DEMO / "index.html").read_text(encoding="utf-8")
+    page = re.sub(r'<link rel="preload" as="image" href="assets/entrance-cinematic\.png"[^>]*>',
+                  "", page)
     page = page.replace('<html ', '<html data-offline="true" ', 1)
     if page.count('id="hero-photo"') != 1:
         raise ValueError("The page must contain one featured photo")
@@ -151,7 +162,7 @@ def build():
     page = STYLESHEET.sub(lambda m: "<style>\n" + (DEMO / m[1]).read_text(encoding="utf-8")
                           + "\n</style>", page)
     style = """<style>
-.offline-preview > :not(#offline-album) { display: none; }
+.offline-preview > :not(#offline-album):not(#entrance-loading) { display: none; }
 #offline-album { width: min(69rem, 100%); margin: 0 auto 2rem; }
 #offline-album[hidden] { display: none; }
 #offline-album figure { margin: 0; }

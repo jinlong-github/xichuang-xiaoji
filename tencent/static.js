@@ -2,7 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { extname } from "node:path";
 
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
-  ".jpg": "image/jpeg" };
+  ".jpg": "image/jpeg", ".png": "image/png" };
 
 async function collect(root, prefix, files) {
   for (const entry of await readdir(root, { withFileTypes: true })) {
@@ -23,12 +23,12 @@ export async function staticSite() {
       return new Response(null, { status: 404 });
     }
     const file = files.get(path);
+    const type = types[extname(file.pathname)];
     const policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
       "img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; " +
       "frame-ancestors 'none'; form-action 'self'";
     return new Response(method === "HEAD" ? null : await readFile(file), { headers: {
-      "Content-Type": types[extname(file.pathname)] + (file.pathname.endsWith(".jpg") ?
-        "" : "; charset=utf-8"),
+      "Content-Type": type + (type.startsWith("image/") ? "" : "; charset=utf-8"),
       "Content-Security-Policy": policy, "X-Content-Type-Options": "nosniff",
       "Cache-Control": "no-cache", "Referrer-Policy": "no-referrer"
     } });

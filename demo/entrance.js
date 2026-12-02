@@ -1,25 +1,15 @@
 import { makeEntranceScene } from "./entrance-scene.js";
 import { createHeartFlow } from "./entrance-flow.js";
 
-const seenKey = "xichuang-entrance-v2";
 const copy = {
-  hearts: ["心动，流向你。", "所有微光，都在奔向同一个地方。"],
-  hands: ["先牵住你。", "然后，世界慢慢亮起。"],
-  together: ["后来，每一步都有你。", "把漫长的以后，走成我们的故事。"]
+  hearts: ["万千心动，都奔向你。", "在所有可能里，我们选择了彼此。"],
+  hands: ["先牵住你。", "再让整个世界，慢慢亮起。"],
+  together: ["幸好，是你。", "人海很大，我的世界刚好有你。"],
+  ready: ["幸好，是你。", "人海很大，我的世界刚好有你。"]
 };
 
-export function shouldPlayEntrance(hash, motion, seen) {
-  return ["", "#home"].includes(hash) && motion === "on" && !seen;
-}
-
-function hasSeenEntrance() {
-  try { return sessionStorage.getItem(seenKey) === "1"; }
-  catch { return true; }
-}
-
-function rememberEntrance() {
-  try { sessionStorage.setItem(seenKey, "1"); return true; }
-  catch { return false; }
+export function shouldPlayEntrance(hash) {
+  return ["", "#home"].includes(hash);
 }
 
 function announceState() {
@@ -29,9 +19,14 @@ function announceState() {
 function setPhase(state, phase) {
   state.dialog.dataset.phase = phase;
   state.flow?.setPhase(phase);
-  const words = copy[phase] || copy.together;
+  const words = copy[phase] || copy.ready;
   state.dialog.querySelector("h2").textContent = words[0];
   state.dialog.querySelector(".entrance-caption").textContent = words[1];
+}
+
+function setMotion(state) {
+  state.still = document.documentElement.dataset.motion !== "on";
+  state.dialog.dataset.still = String(state.still);
 }
 
 function stopTimers(state) {
@@ -42,9 +37,12 @@ function stopTimers(state) {
 function finishEntrance(state, restoreFocus = true) {
   if (!state.active) return;
   state.active = false;
+  state.leaving = false;
+  state.suspended = false;
   stopTimers(state);
   state.flow?.stop();
   document.documentElement.removeAttribute("data-intro-active");
+  state.dialog.removeAttribute("data-leaving");
   if (state.dialog.open) state.dialog.close();
   if (restoreFocus && state.returnFocus?.isConnected && !document.hidden) {
     if (!state.returnFocus.closest("[hidden]")) {
@@ -60,63 +58,116 @@ function later(state, delay, callback) {
   }, delay));
 }
 
+function settleReady(state, focus = false, paused = document.hidden) {
+  if (!state.active || state.leaving) return;
+  stopTimers(state);
+  state.suspended = paused;
+  setMotion(state);
+  setPhase(state, "ready");
+  if (paused) state.flow?.stop();
+  else state.flow?.start(state.still);
+  if (focus && !document.hidden) {
+    state.dialog.querySelector(".entrance-enter").focus({ preventScroll: true });
+  }
+}
+
+function enterEntrance(state) {
+  if (!state.active || state.leaving) return false;
+  stopTimers(state);
+  state.leaving = true;
+  state.dialog.dataset.leaving = "true";
+  state.flow?.setPhase("reveal");
+  if (state.still || document.hidden) finishEntrance(state);
+  else later(state, 800, () => finishEntrance(state));
+  return true;
+}
+
+function pauseEntrance(state) {
+  if (state.leaving) finishEntrance(state, false);
+  else settleReady(state, false, true);
+}
+
+function resumeEntrance(state) {
+  if (state.suspended && !document.hidden) settleReady(state);
+}
+
+function changeMotion(state) {
+  if (state.leaving) finishEntrance(state);
+  else settleReady(state, false, document.hidden || state.suspended);
+}
+
 function playEntrance(state, automatic) {
   if (state.disposed || state.active || document.hidden) return false;
   if (document.querySelector("dialog[open]")) return false;
-  const still = document.documentElement.dataset.motion !== "on";
-  if (automatic && still) return false;
   state.returnFocus = automatic ? document.querySelector("#main") : document.activeElement;
-  state.dialog.dataset.still = String(still);
-  setPhase(state, still ? "together" : "hearts");
+  state.leaving = false;
+  state.suspended = false;
+  state.dialog.removeAttribute("data-leaving");
+  setMotion(state);
+  setPhase(state, state.still ? "ready" : "hearts");
   try { state.dialog.showModal(); } catch { return false; }
   state.active = true;
   document.documentElement.dataset.introActive = "true";
-  if (!rememberEntrance() && automatic) {
-    finishEntrance(state);
-    return false;
-  }
-  state.dialog.querySelector(".entrance-skip").focus({ preventScroll: true });
+  state.dialog.querySelector(".entrance-enter").focus({ preventScroll: true });
   announceState();
-  state.flow?.start(still);
-  if (!still) {
-    later(state, 1800, () => setPhase(state, "hands"));
-    later(state, 4000, () => setPhase(state, "together"));
-    later(state, 8200, () => setPhase(state, "reveal"));
-    later(state, 9600, () => finishEntrance(state));
+  state.flow?.start(state.still);
+  if (!state.still) {
+    later(state, 1600, () => setPhase(state, "hands"));
+    later(state, 3400, () => setPhase(state, "together"));
+    later(state, 7600, () => setPhase(state, "ready"));
   }
   return true;
 }
 
-export function createEntranceController(dialog, flow = null) {
-  const state = { dialog, flow, active: false, disposed: false, timers: [], returnFocus: null };
-  const events = new AbortController();
+function listenEntrance(state, events) {
   const options = { signal: events.signal };
-  const finish = (restoreFocus = true) => finishEntrance(state, restoreFocus);
-  dialog.querySelectorAll("button").forEach(button => {
-    button.addEventListener("click", () => finish(), options);
-  });
+  const dialog = state.dialog;
+  dialog.querySelector(".entrance-enter").addEventListener("click", () => {
+    enterEntrance(state);
+  }, options);
+  dialog.querySelector(".entrance-skip").addEventListener("click", () => {
+    settleReady(state, true);
+  }, options);
   dialog.addEventListener("cancel", event => {
     event.preventDefault();
-    finish();
+    settleReady(state, true);
+  }, options);
+  dialog.addEventListener("keydown", event => {
+    if (event.key !== "Escape") return;
+    event.preventDefault();
+    event.stopPropagation();
+    settleReady(state, true);
   }, options);
   dialog.addEventListener("close", () => {
-    if (!dialog.open) finish(false);
+    if (!dialog.open) finishEntrance(state, false);
   }, options);
-  window.addEventListener("hashchange", () => finish(false), options);
-  window.addEventListener("pagehide", () => finish(false), options);
-  window.addEventListener("journal:motion", () => {
-    if (document.documentElement.dataset.motion !== "on") finish();
+  window.addEventListener("hashchange", () => {
+    if (!shouldPlayEntrance(location.hash)) finishEntrance(state, false);
   }, options);
+  window.addEventListener("pagehide", () => pauseEntrance(state), options);
+  window.addEventListener("pageshow", () => resumeEntrance(state), options);
+  window.addEventListener("journal:motion", () => changeMotion(state), options);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) finish(false);
+    if (document.hidden) pauseEntrance(state);
+    else resumeEntrance(state);
   }, options);
+}
+
+export function createEntranceController(dialog, flow = null) {
+  const state = { dialog, flow, active: false, disposed: false, timers: [], returnFocus: null,
+    leaving: false, suspended: false, still: false };
+  const events = new AbortController();
+  listenEntrance(state, events);
   return {
     play: (automatic = false) => playEntrance(state, automatic),
-    finish,
+    enter: () => enterEntrance(state),
+    skip: () => settleReady(state, true),
+    finish: (restoreFocus = true) => finishEntrance(state, restoreFocus),
     dispose() {
+      if (state.disposed) return;
       state.disposed = true;
       events.abort();
-      finish(false);
+      finishEntrance(state, false);
       state.flow?.dispose();
       dialog.remove();
     }
@@ -127,19 +178,40 @@ function entranceDialog() {
   const dialog = document.createElement("dialog");
   dialog.id = "love-entrance";
   dialog.className = "love-entrance";
+  dialog.setAttribute("closedby", "none");
   dialog.setAttribute("aria-labelledby", "entrance-title");
-  dialog.setAttribute("aria-describedby", "entrance-caption");
+  dialog.setAttribute("aria-describedby", "entrance-caption entrance-hint");
   dialog.innerHTML = `
-    <button class="entrance-skip" type="button">跳过开场</button>
+    <button class="entrance-skip" type="button">跳过动画</button>
     <div class="entrance-copy">
       <span class="entrance-eyebrow" translate="no">LONGLONG &amp; JINGJING</span>
-      <h2 id="entrance-title">心动，流向你。</h2>
-      <p id="entrance-caption" class="entrance-caption">所有微光，都在奔向同一个地方。</p>
+      <h2 id="entrance-title">万千心动，都奔向你。</h2>
+      <p id="entrance-caption" class="entrance-caption">在所有可能里，我们选择了彼此。</p>
     </div>
     <button class="entrance-enter" type="button">进入我们的故事</button>
+    <p id="entrance-hint" class="entrance-hint">轻点进入，让故事继续。</p>
     <span class="entrance-progress" aria-hidden="true"><i></i></span>`;
   dialog.prepend(makeEntranceScene());
   return dialog;
+}
+
+function openMountedEntrance(controller) {
+  const root = document.documentElement;
+  const boot = root.dataset.entranceBoot;
+  const loading = document.querySelector("#entrance-loading");
+  if (["entered", "bypassed"].includes(boot)) return;
+  if (boot === "waiting" && loading && !loading.open) {
+    root.dataset.entranceBoot = "entered";
+    return;
+  }
+  if (!shouldPlayEntrance(location.hash)) {
+    if (boot === "waiting") root.dataset.entranceBoot = "bypassed";
+    return;
+  }
+  if (controller.play(true) && boot === "waiting") {
+    root.dataset.entranceBoot = "handed";
+    loading?.removeAttribute("open");
+  }
 }
 
 export function mountEntrance() {
@@ -153,14 +225,20 @@ export function mountEntrance() {
   replay.hidden = false;
   const replayOpening = () => controller.play();
   replay.addEventListener("click", replayOpening);
-  const frame = requestAnimationFrame(() => {
-    if (shouldPlayEntrance(location.hash, document.documentElement.dataset.motion,
-      hasSeenEntrance())) controller.play(true);
-  });
+  let attempted = false;
+  const opening = () => {
+    if (attempted || document.hidden) return;
+    attempted = true;
+    document.removeEventListener("visibilitychange", opening);
+    openMountedEntrance(controller);
+  };
+  document.addEventListener("visibilitychange", opening);
+  const frame = requestAnimationFrame(opening);
   return {
     ...controller,
     dispose() {
       cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", opening);
       replay.removeEventListener("click", replayOpening);
       replay.hidden = true;
       controller.dispose();

@@ -1,9 +1,10 @@
 const tau = Math.PI * 2;
 const phases = {
-  hearts: { ring: .46, streams: .65, drops: .5, meeting: .35 },
-  hands: { ring: .72, streams: 1, drops: .8, meeting: 1 },
-  together: { ring: 1, streams: .2, drops: 1, meeting: .18 },
-  reveal: { ring: .32, streams: 0, drops: .25, meeting: 0 }
+  hearts: { ring: .18, streams: .8, drops: .15, meeting: .3, dust: .25 },
+  hands: { ring: .16, streams: 1, drops: .22, meeting: .75, dust: .4 },
+  together: { ring: .13, streams: .12, drops: .22, meeting: .1, dust: .85 },
+  ready: { ring: .11, streams: .018, drops: .14, meeting: .025, dust: .65 },
+  reveal: { ring: .025, streams: 0, drops: 0, meeting: 0, dust: .12 }
 };
 const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
 const clamp = value => Math.max(0, Math.min(1, finite(value)));
@@ -118,9 +119,11 @@ function onPath(path, progress, lane, time) {
   const b = path.points[first + 1];
   const fraction = index - first;
   const amplitude = path.layout.mobile ? 3.6 : 5.4;
+  const spiral = path.closed ? 0 : Math.sin(t * tau * 2.2 - time * 1.6 + lane * 1.15)
+    * (path.layout.mobile ? 12 : 22) * (1 - t * .55);
   const wave = lane * (path.layout.mobile ? 2.6 : 3.8)
     + Math.sin(t * tau * 3 - time * 1.1 + lane * .5) * amplitude
-    + Math.sin(t * tau * 7 - time * 1.8) * amplitude * .18;
+    + Math.sin(t * tau * 7 - time * 1.8) * amplitude * .18 + spiral;
   const taper = path.closed ? Math.abs(Math.sin(t * tau)) ** 1.35 : Math.sin(Math.PI * t);
   const offset = wave * taper;
   const breath = path.closed ? 1 + Math.sin(time * .9) * .012 : 1;
@@ -132,20 +135,32 @@ function onPath(path, progress, lane, time) {
   };
 }
 
-function tracePath(context, path, lane, time) {
+function edgeLight(layout, point) {
+  const x = point.x / layout.width;
+  const y = point.y / layout.height;
+  const side = ease((Math.abs(x - .5) - .2) / .16);
+  const top = ease((y - .24) / .1);
+  return side * top * (1 - ease((y - .77) / .1) * (1 - side));
+}
+
+function tracePath(context, path, lane, time, from, to) {
   context.beginPath();
-  for (let i = 0; i <= path.count; i++) {
-    const point = onPath(path, i / path.count, lane, time);
+  const steps = Math.max(8, Math.ceil(path.count * (to - from)));
+  for (let i = 0; i <= steps; i++) {
+    const point = onPath(path, mix(from, to, i / steps), lane, time);
     if (i) context.lineTo(point.x, point.y);
     else context.moveTo(point.x, point.y);
   }
 }
 
-function drawRibbon(state, path, lane, time, opacity) {
+function drawRibbon(state, path, lane, time, opacity, from = 0, to = 1) {
+  if (path.closed) opacity *= edgeLight(state.layout, onPath(path, (from + to) / 2, lane, time));
+  if (opacity < .025) return;
   const context = state.context;
-  tracePath(context, path, lane, time);
+  tracePath(context, path, lane, time, from, to);
   context.strokeStyle = path.gradient;
-  const scale = state.layout.mobile ? .78 : 1;
+  const scale = (state.layout.mobile ? .78 : 1)
+    * (path.closed ? 1 : 1 + Math.sin(time * .8 + lane) * .16);
   for (const [width, alpha] of [[30, .008], [17, .019], [6.4, .06], [1.3, .22]]) {
     context.lineWidth = width * scale;
     context.globalAlpha = opacity * alpha;
@@ -169,6 +184,7 @@ function drawGlow(state, point, size, opacity) {
 }
 
 function drawTrail(state, path, index, time, opacity) {
+  if (opacity < .025) return;
   const context = state.context;
   const head = cycle(index * .61803398875 + time * (path.closed ? .075 : .15));
   const length = path.closed ? .075 + (index % 4) * .013 : Math.min(head, .16);
@@ -181,16 +197,21 @@ function drawTrail(state, path, index, time, opacity) {
     context.moveTo(before.x, before.y);
     context.lineTo(after.x, after.y);
     context.lineWidth = .35 + step * .13;
-    context.globalAlpha = opacity * (step / 7) ** 2 * .44;
+    const visible = path.closed ? edgeLight(state.layout, after) : 1;
+    context.globalAlpha = opacity * visible * (step / 7) ** 2 * .44;
     context.stroke();
   }
   if (index % 4 === 0) {
-    drawGlow(state, onPath(path, head, lane, time), state.layout.mobile ? 12 : 18, opacity * .55);
+    const point = onPath(path, head, lane, time);
+    const visible = path.closed ? edgeLight(state.layout, point) : 1;
+    drawGlow(state, point, state.layout.mobile ? 12 : 18, opacity * visible * .55);
   }
 }
 
 function drawHeartDrop(state, path, progress, size, time, opacity) {
   const point = onPath(path, progress, .4, time);
+  opacity *= edgeLight(state.layout, point);
+  if (opacity < .025) return;
   const next = onPath(path, progress + .003, .4, time);
   const angle = Math.atan2(next.y - point.y, next.x - point.x) - Math.PI / 2;
   const cosine = Math.cos(angle);
@@ -213,36 +234,73 @@ function drawHeartDrop(state, path, progress, size, time, opacity) {
 
 function styleAt(state) {
   const target = phases[state.phase];
-  const blend = ease((state.elapsed - state.changedAt) / .85);
+  const blend = ease((state.elapsed - state.changedAt) / (state.phase === "reveal" ? .6 : .85));
   return Object.fromEntries(Object.keys(target).map(key =>
     [key, mix(state.previous[key], target[key], blend)]));
 }
 
 function drawRibbons(state, time, style) {
-  const lanes = state.layout.mobile ? 4 : 6;
+  const lanes = state.layout.mobile ? 2 : 3;
   for (let i = 0; i < lanes; i++) {
-    drawRibbon(state, state.paths.ring, i - (lanes - 1) / 2, time, style.ring);
+    const from = cycle(.08 + i / lanes + time * .035);
+    drawRibbon(state, state.paths.ring, i - 1, time, style.ring * .7, from, from + .12);
   }
   for (const kind of ["left", "right"]) {
-    for (const lane of [-1, 0, 1]) {
+    for (const lane of [-1.5, -.5, .5, 1.5]) {
       drawRibbon(state, state.paths[kind], lane, time, style.streams * .78);
     }
   }
 }
 
 function drawCurrent(state, time, style) {
-  for (let i = 0; i < state.layout.count; i++) {
+  const quiet = state.phase === "ready" || state.still;
+  const count = quiet ? (state.layout.mobile ? 8 : 12) : state.layout.count;
+  for (let i = 0; i < count; i++) {
     const kind = i % 6 === 0 ? "left" : i % 6 === 1 ? "right" : "ring";
-    const opacity = kind === "ring" ? style.ring : style.streams;
+    const opacity = kind === "ring" ? style.ring * 1.5 : style.streams;
     drawTrail(state, state.paths[kind], i, time, opacity);
   }
-  const drops = state.layout.mobile ? 3 : 5;
+  const drops = quiet ? 2 : state.layout.mobile ? 3 : 5;
   for (let i = 0; i < drops; i++) {
     const progress = cycle(.12 + i / drops + time * .075);
     drawHeartDrop(state, state.paths.ring, progress, 3.2 + i % 3, time, style.drops);
   }
   drawGlow(state, { x: state.layout.cx, y: state.layout.height * .52 },
     state.layout.mobile ? 60 : 100, style.meeting * .45);
+}
+
+function drawStar(state, point, size, opacity) {
+  const context = state.context;
+  context.beginPath();
+  context.moveTo(point.x - size, point.y);
+  context.lineTo(point.x + size, point.y);
+  context.moveTo(point.x, point.y - size * 1.3);
+  context.lineTo(point.x, point.y + size * 1.3);
+  context.strokeStyle = "#f7c8be";
+  context.lineWidth = .65;
+  context.globalAlpha = opacity;
+  context.stroke();
+}
+
+function drawDust(state, time, opacity) {
+  const quiet = state.phase === "ready" || state.still;
+  const count = state.layout.mobile ? (quiet ? 10 : 16) : (quiet ? 16 : 24);
+  for (let i = 0; i < count; i++) {
+    const progress = cycle(i * .381966 + time * (.018 + i % 3 * .002));
+    const side = i % 2 ? -1 : 1;
+    const lane = .29 + cycle(i * .618034) * .17;
+    const point = {
+      x: state.layout.width * (.5 + side * lane)
+        + Math.sin(time * .28 + i) * (state.layout.mobile ? 3 : 8),
+      y: state.layout.height * (.84 - progress * .52)
+    };
+    const pulse = .5 + Math.sin(time * .6 + i) ** 2 * .5;
+    const alpha = opacity * Math.sin(progress * Math.PI) ** 2 * pulse;
+    const large = i % 5 === 0;
+    const size = large ? (state.layout.mobile ? 28 : 42) : 5 + i % 4 * 2;
+    drawGlow(state, point, size, alpha * (large ? .23 : .6));
+    if (i % 7 === 0) drawStar(state, point, 1.3 + i % 3 * .4, alpha * .55);
+  }
 }
 
 function paint(state) {
@@ -253,10 +311,11 @@ function paint(state) {
   context.globalCompositeOperation = "screen";
   context.lineCap = "round";
   context.lineJoin = "round";
-  const time = state.still ? 5.8 : state.elapsed;
-  const style = state.still ? phases.together : styleAt(state);
+  const time = state.still ? 5.8 : state.motion;
+  const style = state.still ? phases.ready : styleAt(state);
   drawRibbons(state, time, style);
   drawCurrent(state, time, style);
+  drawDust(state, state.still ? 5.8 : state.elapsed, style.dust);
   context.restore();
 }
 
@@ -281,6 +340,7 @@ function stopFlow(state) {
   } catch { /* A detached view must not block the opening controls. */ }
   state.frame = null;
   state.last = null;
+  state.paintedAt = null;
   try {
     state.context.setTransform(1, 0, 0, 1, 0, 0);
     state.context.clearRect(0, 0, state.canvas.width, state.canvas.height);
@@ -308,9 +368,16 @@ function schedule(state) {
       state.frame = null;
       if (!state.active || state.disposed) return;
       const now = finite(timestamp, state.last ?? 0);
-      if (state.last !== null) state.elapsed += Math.max(0, now - state.last) / 1000;
+      const delta = state.last === null ? 0 : Math.max(0, now - state.last) / 1000;
+      state.elapsed += delta;
+      state.motion += delta * (state.phase === "ready" ? .32 : state.phase === "together" ? .6 : 1);
       state.last = now;
-      if (render(state)) schedule(state);
+      const interval = state.phase === "ready" ? 50 : state.layout.mobile ? 1000 / 30 : 1000 / 60;
+      if (state.paintedAt === null || now - state.paintedAt >= interval - .5) {
+        state.paintedAt = now;
+        if (!render(state)) return;
+      }
+      schedule(state);
     });
   } catch {
     state.failed = true;
@@ -322,6 +389,7 @@ function startFlow(state, still) {
   if (state.disposed || state.failed) return;
   stopFlow(state);
   state.elapsed = 0;
+  state.motion = 0;
   state.changedAt = 0;
   state.previous = phases[state.phase];
   state.still = Boolean(still);
@@ -336,7 +404,8 @@ export function createHeartFlow(canvas) {
   if (!context) return emptyFlow(canvas);
   const view = canvas.ownerDocument?.defaultView || globalThis.window || globalThis;
   const state = { canvas, context, view, phase: "hearts", previous: phases.hearts,
-    elapsed: 0, changedAt: 0, last: null, frame: null, active: false, still: false,
+    elapsed: 0, motion: 0, changedAt: 0, last: null, paintedAt: null, frame: null,
+    active: false, still: false,
     disposed: false, failed: false, ready: false, sprite: null, layout: null, paths: null };
   const resize = () => {
     if (!state.disposed && !state.failed && (state.active || state.still)) render(state, true);
