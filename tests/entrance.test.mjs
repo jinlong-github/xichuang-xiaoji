@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createEntranceController, mountEntrance, shouldPlayEntrance } from "../demo/entrance.js";
 
-const seenKey = "xichuang-entrance-v1";
+const seenKey = "xichuang-entrance-v2";
 
 class Element extends EventTarget {
   constructor() {
@@ -111,6 +111,16 @@ function frames() {
   };
 }
 
+function flowSpy() {
+  const calls = { starts: [], phases: [], stops: 0, disposals: 0 };
+  return { calls,
+    start: still => calls.starts.push(still),
+    setPhase: phase => calls.phases.push(phase),
+    stop() { calls.stops++; },
+    dispose() { calls.disposals++; }
+  };
+}
+
 function replaceGlobals(replacements) {
   const originals = Object.keys(replacements).map(key =>
     [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
@@ -143,7 +153,7 @@ function fixture(t, options = {}) {
     return controller;
   };
   if (!options.mount) {
-    context.controller = createEntranceController(context.dialog);
+    context.controller = createEntranceController(context.dialog, options.flow ?? null);
     controllers.push(context.controller);
   }
   t.after(() => { controllers.forEach(controller => controller.dispose()); restore(); });
@@ -166,14 +176,21 @@ test("only an unseen home landing with motion enabled qualifies for automatic en
   assert.equal(shouldPlayEntrance("", "on", true), false);
 });
 
-test("automatic entrance always releases the page at 5800ms and focuses main once", t => {
-  const context = fixture(t);
+test("hands precede the silhouettes and automatic entrance finishes at 9600ms", t => {
+  const flow = flowSpy();
+  const context = fixture(t, { flow });
   assert.equal(context.controller.play(true), true);
   assert.equal(context.root.dataset.introActive, "true");
   assert.deepEqual(context.storage.writes, [[seenKey, "1"]]);
   assert.equal(context.document.activeElement, context.dialog.nodes[".entrance-skip"]);
-  t.mock.timers.tick(5799);
-  assert.equal(context.dialog.open, true);
+  assert.equal(context.dialog.dataset.phase, "hearts");
+  assert.deepEqual(flow.calls.starts, [false]);
+  for (const [elapsed, phase] of [[1799, "hearts"], [1, "hands"], [2199, "hands"],
+    [1, "together"], [4199, "together"], [1, "reveal"], [1399, "reveal"]]) {
+    t.mock.timers.tick(elapsed);
+    assert.equal(context.dialog.dataset.phase, phase);
+    assert.equal(context.dialog.open, true);
+  }
   t.mock.timers.tick(1);
   assertReleased(context);
   assert.equal(context.document.activeElement, context.main);
@@ -182,11 +199,14 @@ test("automatic entrance always releases the page at 5800ms and focuses main onc
   assert.equal(context.dialog.closeCalls, 1);
   assert.equal(context.main.focuses.length, 1);
   assert.equal(context.announcements, 2);
+  assert.deepEqual(flow.calls.phases, ["hearts", "hands", "together", "reveal"]);
+  assert.equal(flow.calls.stops, 1);
 });
 
 for (const action of ["skip", "enter", "Escape"]) {
   test(action + " releases an active entrance and cancels its pending completion", t => {
-    const context = fixture(t);
+    const flow = flowSpy();
+    const context = fixture(t, { flow });
     context.controller.play();
     const event = new Event(action === "Escape" ? "cancel" : "click", { cancelable: true });
     const target = action === "Escape" ? context.dialog :
@@ -199,11 +219,14 @@ for (const action of ["skip", "enter", "Escape"]) {
     assert.equal(context.dialog.closeCalls, 1);
     assert.deepEqual(context.opener.focuses, [{ preventScroll: true }]);
     assert.equal(context.announcements, 2);
+    assert.equal(flow.calls.stops, 1);
+    assert.deepEqual(flow.calls.phases, ["hearts"]);
   });
 }
 
 test("repeated play and finish do not duplicate locks, timers or focus restoration", t => {
-  const context = fixture(t);
+  const flow = flowSpy();
+  const context = fixture(t, { flow });
   assert.equal(context.controller.play(), true);
   assert.equal(context.controller.play(), false);
   assert.equal(context.dialog.showCalls, 1);
@@ -214,14 +237,19 @@ test("repeated play and finish do not duplicate locks, timers or focus restorati
   assertReleased(context);
   assert.equal(context.opener.focuses.length, 1);
   assert.equal(context.announcements, 2);
+  assert.deepEqual(flow.calls.starts, [false]);
+  assert.equal(flow.calls.stops, 1);
   assert.equal(context.controller.play(), true);
   context.controller.finish();
   assert.equal(context.dialog.showCalls, 2);
   assert.equal(context.dialog.closeCalls, 2);
+  assert.deepEqual(flow.calls.starts, [false, false]);
+  assert.equal(flow.calls.stops, 2);
 });
 
 test("hash navigation releases the overlay without restoring an obsolete focus target", t => {
-  const context = fixture(t);
+  const flow = flowSpy();
+  const context = fixture(t, { flow });
   context.controller.play(true);
   const destination = new Element();
   context.document.activeElement = destination;
@@ -233,11 +261,13 @@ test("hash navigation releases the overlay without restoring an obsolete focus t
   assert.equal(context.main.focuses.length, 0);
   assert.equal(context.opener.focuses.length, 0);
   assert.equal(context.location.hash, "#account?invite=keep-this");
+  assert.equal(flow.calls.stops, 1);
 });
 
 for (const reason of ["pagehide", "hidden", "motion-off", "native-close"]) {
   test(reason + " releases the active lock and cancels later callbacks", t => {
-    const context = fixture(t);
+    const flow = flowSpy();
+    const context = fixture(t, { flow });
     context.controller.play();
     if (reason === "hidden") {
       context.document.hidden = true;
@@ -252,6 +282,8 @@ for (const reason of ["pagehide", "hidden", "motion-off", "native-close"]) {
     assert.equal(context.dialog.closeCalls, 1);
     assert.equal(context.opener.focuses.length, reason === "motion-off" ? 1 : 0);
     assert.equal(context.announcements, 2);
+    assert.equal(flow.calls.stops, 1);
+    assert.deepEqual(flow.calls.phases, ["hearts"]);
   });
 }
 
@@ -267,7 +299,8 @@ for (const option of ["hidden", "otherDialog"]) {
 }
 
 test("showModal failure never acquires a page lock or marks the session as seen", t => {
-  const context = fixture(t);
+  const flow = flowSpy();
+  const context = fixture(t, { flow });
   context.dialog.failShow = true;
   assert.equal(context.controller.play(true), false);
   assertReleased(context);
@@ -275,6 +308,7 @@ test("showModal failure never acquires a page lock or marks the session as seen"
   assert.equal(context.storage.writes.length, 0);
   assert.equal(context.main.focuses.length, 0);
   assert.equal(context.announcements, 0);
+  assert.deepEqual(flow.calls.starts, []);
   context.dialog.failShow = false;
   assert.equal(context.controller.play(true), true);
   context.controller.finish();
@@ -293,15 +327,19 @@ test("blocked session writes abort automatic opening but leave manual replay usa
 });
 
 test("manual replay with motion off remains a static scene with working close controls", t => {
-  const context = fixture(t, { motion: "off" });
+  const flow = flowSpy();
+  const context = fixture(t, { motion: "off", flow });
   assert.equal(context.controller.play(true), false);
   assert.equal(context.controller.play(), true);
   assert.equal(context.dialog.dataset.still, "true");
+  assert.deepEqual(flow.calls.starts, [true]);
+  assert.deepEqual(flow.calls.phases, ["together"]);
   t.mock.timers.tick(60000);
   assert.equal(context.dialog.open, true);
   context.dialog.nodes[".entrance-enter"].dispatchEvent(new Event("click"));
   assertReleased(context);
   assert.deepEqual(context.opener.focuses, [{ preventScroll: true }]);
+  assert.equal(flow.calls.stops, 1);
 });
 
 for (const condition of ["hidden", "disconnected"]) {
@@ -317,7 +355,8 @@ for (const condition of ["hidden", "disconnected"]) {
 }
 
 test("controller disposal releases locks and prevents replay even if the node reconnects", t => {
-  const context = fixture(t);
+  const flow = flowSpy();
+  const context = fixture(t, { flow });
   context.controller.play();
   context.controller.dispose();
   assertReleased(context);
@@ -330,6 +369,28 @@ test("controller disposal releases locks and prevents replay even if the node re
   assert.equal(context.dialog.showCalls, 1);
   assert.equal(context.opener.focuses.length, 0);
   assert.equal(context.announcements, 2);
+  assert.equal(flow.calls.stops, 1);
+  assert.equal(flow.calls.disposals, 1);
+});
+
+test("a v1 session sees the new entrance once and records only the v2 marker", t => {
+  const context = fixture(t, { mount: true });
+  context.storage.values.set("xichuang-entrance-v1", "1");
+  context.mount();
+  context.frames.flush();
+  assert.equal(context.dialog.open, true);
+  assert.deepEqual(context.storage.writes, [[seenKey, "1"]]);
+  assert.equal(context.storage.values.get("xichuang-entrance-v1"), "1");
+});
+
+test("the full entrance still finishes when no Canvas flow is available", t => {
+  const context = fixture(t);
+  assert.equal(context.controller.play(true), true);
+  t.mock.timers.tick(4000);
+  assert.equal(context.dialog.dataset.phase, "together");
+  t.mock.timers.tick(5600);
+  assertReleased(context);
+  assert.equal(context.main.focuses.length, 1);
 });
 
 test("mount opens on the next frame and the session prevents a second automatic entrance", t => {
