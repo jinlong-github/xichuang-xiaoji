@@ -134,7 +134,8 @@ function paintDaily(state) {
   const list = findNotes(sourceNotes(state), query, translatedFields);
   if (document.querySelector("#story-order").value === "oldest") list.reverse();
   const timeline = document.querySelector("#timeline");
-  const output = state.layout === "axis" ? drawTimeline(list) : element("ul", "", "moment-grid");
+  const output = state.layout === "axis" ? drawTimeline(list, state.urls) :
+    element("ul", "", "moment-grid");
   if (state.layout === "cards") output.append(...list.map(note => dailyCard(note, state)));
   const hint = query ? "换一个日期、地名或关键词试试。" : "写下今天，时光就从这里开始。";
   const empty = element("div", "", "timeline-empty");

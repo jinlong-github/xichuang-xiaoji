@@ -1,0 +1,51 @@
+.game-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .9rem;
+  margin-bottom: 1.5rem;
+}
+.game-choice {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding: 1.1rem;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 1.15rem;
+  background: var(--surface);
+  text-align: left;
+  color: var(--ink);
+  transition: border-color .16s, box-shadow .16s, transform .16s;
+}
+.game-choice[aria-selected="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent), var(--shadow);
+}
+.game-choice-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 3.2rem;
+  height: 3.2rem;
+  border-radius: .85rem;
+  background: var(--paper);
+  color: var(--accent);
+  font-size: 1.7rem;
+  letter-spacing: -.1em;
+}
+.game-icon-gomoku { font-size: 1.15rem; letter-spacing: .05em; }
+.game-choice-copy { min-width: 0; display: grid; gap: .25rem; }
+.game-choice-copy strong { font-size: 1.1rem; }
+.game-choice-copy > span { color: var(--muted); font-size: .875rem; line-height: 1.45; }
+.game-content { min-width: 0; }
+.game-content > [role="tabpanel"] { scroll-margin-top: 1rem; }
+@media (hover: hover) {
+  .game-choice:hover { border-color: var(--accent); transform: translateY(-2px); }
+}
+@media (max-width: 40rem) {
+  .game-switcher { gap: .5rem; }
+  .game-choice { display: grid; justify-items: center; gap: .55rem; padding: .8rem .4rem; }
+  .game-choice-icon { height: 2.6rem; width: 2.6rem; }
+  .game-choice-copy { text-align: center; }
+  .game-choice-copy strong { font-size: 1rem; }
+  .game-choice-copy > span { display: none; }
+}

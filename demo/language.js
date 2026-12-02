@@ -6,6 +6,12 @@ import { samples } from "./en-samples.js";
 
 const phrases = new Map(Object.entries({ ...site, ...account, ...desk, ...errors, ...samples,
   "浏览方式": "View", "时光轴": "Timeline", "照片卡片": "Photo cards",
+  "时光卡片": "Memory cards", "一起玩": "Play together", "显示": "Display",
+  "主题与语言": "Theme and language", "自动保存到此浏览器": "Saved in this browser",
+  "让时光集更像你喜欢的样子。": "Make this little space feel like you.",
+  "把这一局，也放进回忆里": "Another little memory in the making",
+  "下一盘棋，猜一段回忆，和你慢慢消磨好时光。":
+    "Play a board game, revisit a photo, and spend a little time together.",
   "玫瑰粉": "Rose", "海盐蓝": "Ocean", "鼠尾草绿": "Sage",
   "薰衣草紫": "Lavender", "主题": "Theme", "语言": "Language", "显示设置": "Display settings",
   "我们的时光轴": "Our timeline", "查看时光轴": "View timeline", "按事件时间排列": "Event order",

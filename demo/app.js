@@ -1,6 +1,7 @@
 import { mountAppearance } from "./appearance.js";
 import { participants, encounterAt } from "./participants.js";
-import { renderDay, renderGame, syncDayPermissions } from "./activities.js";
+import { renderDay, syncDayPermissions } from "./activities.js";
+import { mountGames } from "./games.js";
 import { mountJournal } from "./journal.js";
 import { findNotes } from "./markdown.js";
 import { openNote, renderAlbum } from "./paper-ui.js";
@@ -66,7 +67,7 @@ function showView(moveFocus = false) {
     if (link.dataset.view === active.dataset.page) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
-  if (active.dataset.page === "game") renderGame(game, gameContext);
+  if (active.dataset.page === "game") mountGames(game, gameContext);
   if (active.dataset.page === "day") renderDay(document.querySelector("#countdown"));
   if (active.dataset.page === "account") renderAccount(document.querySelector("#account-panel"));
   if (active.dataset.page === "room") mountRoom(document.querySelector("#room-demo"));

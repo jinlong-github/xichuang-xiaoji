@@ -18,6 +18,9 @@
   <link rel="stylesheet" href="access.css">
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="timeline.css">
+  <link rel="stylesheet" href="games.css">
+  <link rel="stylesheet" href="gomoku.css">
+  <link rel="stylesheet" href="junqi.css">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
@@ -30,14 +33,16 @@
         <a data-view="home" href="#home" aria-current="page">我们的故事</a>
         <a data-view="album" href="#album">心动相册</a>
         <a data-view="day" href="#day">特别的日子</a>
-        <a data-view="game" href="#game">默契小游戏</a>
+        <a data-view="game" href="#game">一起玩</a>
         <a data-view="room" href="#room" data-requires-private>双人空间</a>
         <a class="desk-link" data-view="desk" href="#desk" data-requires-private>我们的书桌</a>
       </nav>
-      <a class="account-entry" id="account-entry" href="#account"
-        data-view="account" aria-label="账户与权限">游客 · 登录</a>
+      <div class="header-actions">
+        <div class="display-menu" data-appearance></div>
+        <a class="account-entry" id="account-entry" href="#account"
+          data-view="account" aria-label="账户与权限">游客 · 登录</a>
+      </div>
     </div>
-    <div class="display-bar" data-appearance role="group" aria-label="显示设置"></div>
   </header>
   <main id="main" tabindex="-1">
     <noscript><p>请启用 JavaScript，或打开单文件离线版阅读示例图文。</p></noscript>
@@ -143,7 +148,7 @@
               <option value="personal">我们的记录</option></select>
           </label>
           <button type="button" class="text-button" data-layout="axis" aria-pressed="true">
-            时光轴</button>
+            时光卡片</button>
           <button type="button" class="text-button" data-layout="cards" aria-pressed="false">
             照片卡片</button>
         </div>
@@ -168,7 +173,8 @@
     </section>
     <section data-page="game" hidden aria-labelledby="game-title">
       <div class="page-heading">
-        <h1 id="game-title">还记得这里吗？</h1><p>从一张照片，找回那天的小事。</p></div>
+        <p class="game-eyebrow">把这一局，也放进回忆里</p>
+        <h1 id="game-title">一起玩</h1><p>下一盘棋，猜一段回忆，和你慢慢消磨好时光。</p></div>
       <div id="game"></div>
     </section>
     <section data-page="room" hidden aria-labelledby="room-title">
