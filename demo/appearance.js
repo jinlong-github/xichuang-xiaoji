@@ -1,8 +1,8 @@
 import { watchLanguage } from "./localize.js";
 
 const languages = [["zh-CN", "中文"], ["en", "English"]];
-const themes = [["rose", "玫瑰粉", "#fff3f7"], ["ocean", "海盐蓝", "#eff6ff"],
-  ["sage", "鼠尾草绿", "#eff7f1"], ["lavender", "薰衣草紫", "#f6f1ff"]];
+const themes = [["rose", "蜜桃粉", "#fcfaf8"], ["ocean", "海盐蓝", "#f8fafb"],
+  ["sage", "鼠尾草绿", "#fafbf8"], ["lavender", "薰衣草紫", "#faf9fc"]];
 
 function settingsMenu(host) {
   const details = document.createElement("details");
@@ -10,9 +10,11 @@ function settingsMenu(host) {
   details.innerHTML = `
     <summary class="display-trigger" aria-label="显示设置" title="主题与语言">
       <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
-        <path d="M4 7h6m4 0h6M4 17h10m4 0h2"></path>
-        <circle cx="12" cy="7" r="2"></circle><circle cx="16" cy="17" r="2"></circle>
-      </svg><span>显示</span>
+        <path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-3.7
+          1.5 1.5 0 0 1 1-2.8h2a4 4 0 0 0 4-4C21 6 17 3 12 3Z"/>
+        <circle cx="7" cy="10" r=".7"/><circle cx="11" cy="7" r=".7"/>
+        <circle cx="16" cy="8" r=".7"/>
+      </svg><span>装扮</span>
     </summary>
     <div class="display-panel">
       <div class="display-heading"><strong>显示设置</strong>

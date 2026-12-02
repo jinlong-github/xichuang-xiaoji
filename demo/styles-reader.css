@@ -16,27 +16,27 @@
 .album-title { font: 750 clamp(1.18rem, 2vw, 1.5rem)/1.5 var(--sans); }
 .album-copy, .reader-body { min-width: 0; overflow-wrap: anywhere; }
 .album-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
-.album-card { min-width: 0; padding: .6rem; border-radius: 1.5rem; overflow: hidden; }
+.album-card { min-width: 0; padding: .6rem; border-radius: .8rem; overflow: hidden; }
 .album-card img {
   width: 100%;
   height: auto;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 1rem;
+  border-radius: .45rem;
 }
 .album-copy { gap: .65rem; padding: 1rem .6rem .65rem; }
 .album-copy .dateline {
   max-width: 100%;
   padding: .3rem .6rem;
   border-radius: .7rem;
-  background: #fff0f6;
-  color: #8f4d6a;
+  background: var(--tint);
+  color: var(--muted);
 }
 .empty { padding-block: 1.6rem; color: var(--muted); }
 @media (hover: hover) {
   .album-card:hover {
-    border-color: #df95b6;
-    box-shadow: 0 .9rem 2.25rem #9f476b20;
+    border-color: var(--accent);
+    box-shadow: var(--shadow);
   }
   html[data-motion="on"] .album-card:hover { transform: translateY(-4px); }
   .album-card:hover .album-title { color: var(--accent); }
@@ -54,10 +54,10 @@ dialog#reader {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 1.5rem;
-  box-shadow: 0 1.5rem 6rem #67334d40;
+  box-shadow: 0 1.5rem 6rem #342d3440;
   overscroll-behavior: contain;
 }
-#reader::backdrop { background: #3e203c80; backdrop-filter: blur(7px); }
+#reader::backdrop { background: #34303980; backdrop-filter: blur(7px); }
 #reader[open] { animation: reader-arrive .26s ease-out; }
 body:has(#reader[open]) { overflow: hidden; }
 dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-gap))); }
@@ -67,7 +67,7 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   display: flex;
   justify-content: flex-end;
   padding: .5rem max(.8rem, env(safe-area-inset-right, 0px));
-  background: #fff8fcec;
+  background: var(--surface);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
   z-index: 1;
@@ -88,7 +88,7 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
 }
 .reader-close span { font-size: 1.35rem; line-height: 1; }
 @media (hover: hover) and (pointer: fine) {
-  .reader-close:hover { background: #ffe8f2; border-color: #e3a2bf; }
+  .reader-close:hover { background: var(--tint); border-color: var(--accent); }
 }
 .reader-body { padding: clamp(1.1rem, 3.8vw, 2.75rem); }
 .reader-body img {
@@ -108,12 +108,12 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   grid-template-columns: minmax(0, 1fr);
 }
 .story-plate, .story-copy { min-width: 0; padding: var(--leaf-pad); }
-.story-plate { background: linear-gradient(155deg, #ffe9f2, #fff4f9 60%, #f4edfc); }
+.story-plate { background: var(--sage); }
 .reader-body .story-plate img {
   max-height: none;
   border: .4rem solid #fff;
   border-radius: 1.2rem;
-  box-shadow: 0 .6rem 1.8rem #9f476b18;
+  box-shadow: var(--shadow);
 }
 .story-plate figcaption {
   display: flex;
@@ -131,7 +131,7 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   min-height: 2.75rem;
   line-height: 2.75rem;
   cursor: pointer;
-  color: #8d4565;
+  color: var(--accent);
 }
 .plate-date summary::marker { font-size: .7em; }
 .plate-date small { display: block; font: .875rem/1.5 var(--sans); }
@@ -141,15 +141,15 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
 .story-voice {
   margin-top: 1rem;
   padding: 1rem 1.2rem;
-  border: 1px solid #e9dced;
+  border: 1px solid var(--line);
   border-radius: 1.25rem;
   color: var(--indigo, #7554a3);
-  background: #faf5ff;
+  background: var(--lilac);
 }
 .story-voice[data-voice="1"] {
   color: var(--rouge, #b83e6b);
-  background: #fff0f6;
-  border-color: #f0d0df;
+  background: var(--tint);
+  border-color: var(--line);
 }
 .story-voice h3, .story-postscript h3 { font: 750 1rem/1.5 var(--sans); }
 .story-voice p, .story-postscript p {
@@ -209,7 +209,7 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   min-height: 2.75rem;
   padding: .65rem 1.2rem;
   border: 1px solid var(--accent);
-  border-radius: 1rem;
+  border-radius: 2rem;
   background: var(--accent);
   color: #fff;
   font-size: 1rem;
@@ -218,14 +218,14 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   text-decoration: none;
   transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
-.button.secondary { background: #fffafd; color: var(--accent); border-color: #ecc1d4; }
+.button.secondary { background: var(--surface); color: var(--accent); border-color: var(--line); }
 @media (hover: hover) and (pointer: fine) {
   .button:not(:disabled):hover {
-    background: #a72f64;
-    border-color: #a72f64;
-    box-shadow: 0 .4rem 1rem #ae3b6c26;
+    background: color-mix(in srgb, var(--accent), black 12%);
+    border-color: var(--accent);
+    box-shadow: var(--shadow);
   }
-  .button.secondary:not(:disabled):hover { background: #ffeaf3; border-color: #db92b2; }
+  .button.secondary:not(:disabled):hover { background: var(--tint); border-color: var(--accent); }
 }
 @media (max-width: 50rem) {
   .album-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }

@@ -30,7 +30,9 @@ function entry(note, urls) {
   const button = element("button", undefined, "axis-memory");
   button.type = "button";
   const picture = element("span", undefined, "axis-photo");
-  picture.append(memoryImage(note, urls));
+  const image = memoryImage(note, urls);
+  if (note.photo) image.sizes = "(max-width: 46rem) 92vw, (max-width: 76rem) 44vw, 35rem";
+  picture.append(image);
   button.append(picture, cardCopy(note));
   button.addEventListener("click", () => openMemory(note));
   item.append(button);

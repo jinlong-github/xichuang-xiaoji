@@ -4,8 +4,6 @@ html[data-auth="guest"] [data-requires-private],
 html[data-auth="guest"] .daily-invitation,
 html[data-can-create="false"] [data-write],
 html[data-can-create="false"] .daily-invitation { display: none !important; }
-html[data-auth="guest"] .feature-cards,
-html[data-can-create="false"] .feature-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html[data-notes-create="false"] [data-permission="notesCreate"],
 html[data-notes-edit="false"] [data-permission="notesEdit"],
 html[data-notes-delete="false"] [data-permission="notesDelete"],
@@ -82,24 +80,14 @@ html[data-notes-publish="false"] [data-permission="notesPublish"] { display: non
 .account-invite-output { display: grid; gap: .85rem; width: 100%; }
 .account-invite-output textarea { resize: vertical; overflow-wrap: anywhere; }
 .account-invite-output > .button { justify-self: start; }
-@media (max-width: 75rem) {
-  .masthead-inner { flex-wrap: wrap; }
-  .primary-nav { order: 3; width: 100%; justify-content: space-between; }
-  .account-entry { margin-left: auto; }
-}
 @media (max-width: 62rem) {
-  .masthead-inner { flex-direction: row; align-items: center; }
   .account-users { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 48rem) {
   .account-overview { grid-template-columns: minmax(0, 1fr); }
-  html[data-auth="guest"] .feature-cards,
-  html[data-can-create="false"] .feature-cards { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 38rem) {
-  .masthead-inner { gap: .6rem .25rem; }
   .account-entry { padding-inline: .5rem; }
-  html[data-auth="guest"] .primary-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .account-admin-help { margin: -.4rem 0 1.3rem; color: var(--muted); }
