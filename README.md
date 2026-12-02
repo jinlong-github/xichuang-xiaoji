@@ -5,6 +5,7 @@
 这是 longlong 和 jingjing 的粉色恋爱记录网站，项目仓库沿用「西窗小记」名称。
 五个章节串起相遇、相识、相见、相爱和日常。照片、两人的回忆、纪念日统一保存在服务端。
 
+[Sites 在线部署与登录](docs/sites-deployment.md) ·
 [腾讯云部署、账户开通与旧数据迁移](docs/tencent-cloud.md)
 
 ## 账户与权限
@@ -70,7 +71,10 @@
 
 ## 开发与部署
 
-生产入口为腾讯云 SCF Web 镜像函数，PostgreSQL 保存数据和会话，私有 COS 保存照片。
+支持两套独立部署：Sites 使用 ChatGPT 登录、D1 与私有 R2；腾讯云使用本站账号、
+SCF Web 镜像函数、PostgreSQL 与私有 COS。两套环境之间不会自动同步记录或账号。
+Sites 受管环境中的 `npm run dev` / `npm run build` 自动选择 Sites；
+普通本地环境保持腾讯云默认，也可显式设置 `DEPLOYMENT_TARGET`。
 使用 Node.js 24，在根目录运行权限与腾讯云适配回归。
 
 ```sh
@@ -79,7 +83,8 @@ npm test
 npm run test:tencent
 ```
 
-部署配置、建库、旧身份绑定、私有对象迁移及切流验收见[腾讯云部署说明](docs/tencent-cloud.md)。
+Sites 构建使用 `npm run build:sites`；腾讯云运行依赖使用 `npm run build:tencent`。
+完整步骤见 [Sites 部署说明](docs/sites-deployment.md)与[腾讯云部署说明](docs/tencent-cloud.md)。
 
 ## 离线版与验收
 

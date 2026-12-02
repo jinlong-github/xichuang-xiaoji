@@ -3,7 +3,8 @@ import page from "../demo/index.html?raw";
 export const dynamic = "force-dynamic";
 
 export function GET() {
-  return new Response(page, {
+  const sitePage = page.replace("<html ", '<html data-auth-provider="sites" ');
+  return new Response(sitePage, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
