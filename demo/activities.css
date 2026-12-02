@@ -22,8 +22,8 @@
   min-height: 22rem;
   overflow: hidden;
   text-align: center;
-  background: linear-gradient(145deg, #ffdce9, #fff1f6 58%, #f0e6fc);
-  border-color: #edbfd3;
+  background: var(--tint);
+  border-color: var(--line);
 }
 
 .activity-calendar::before {
@@ -45,8 +45,8 @@
   overflow-wrap: anywhere;
 }
 
-.activity-calendar h3 { color: #893655; font-size: 1.35rem; }
-.activity-calendar > .muted { color: #825267; font-size: .9375rem; }
+.activity-calendar h3 { color: var(--accent); font-size: 1.35rem; }
+.activity-calendar > .muted { color: var(--muted); font-size: .9375rem; }
 
 .activity-number {
   color: var(--accent);
@@ -147,13 +147,13 @@
 .activity-form .muted, .activity-game-controls .muted { font-size: 1rem; line-height: 1.8; }
 .activity-guess input:focus-visible, .activity-form input:focus-visible {
   border-color: var(--accent);
-  outline: 3px solid #f4c9dc;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   background: #fff;
 }
 
 @media (hover: hover) {
-  .activity-thumb:hover { border-color: #d887ac; box-shadow: 0 .5rem 1.2rem #9f476b1a; }
+  .activity-thumb:hover { border-color: var(--accent); box-shadow: var(--shadow); }
   html[data-motion="on"] .activity-thumb:hover { transform: translateY(-3px); }
 }
 

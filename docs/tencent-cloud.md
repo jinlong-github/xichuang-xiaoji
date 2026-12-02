@@ -2,7 +2,8 @@
 
 运行入口是 SCF Web 镜像函数，Node.js 24 在 9000 端口提供前端和 API。
 持久数据使用腾讯云 PostgreSQL，图片放入私有 COS。生产流量只使用同一 HTTPS 域名。
-仓库保留旧 Sites 配置供核对历史部署。部署腾讯云版使用以下入口。
+仓库同时支持 [Sites 独立部署](sites-deployment.md)，两套环境的数据与登录分别管理。
+部署腾讯云版使用以下入口。
 
 ## 资源与环境
 
@@ -40,7 +41,7 @@ Node 驱动启用证书和主机名验证，每实例最多使用 3 个数据库
 通过私密渠道交给经核实的本人，避免终端录制和 CI 日志。
 
 ```sh
-npm run build
+npm run build:tencent
 node tencent/provision.js create owner@example.test
 node tencent/provision.js create member@example.test
 ```

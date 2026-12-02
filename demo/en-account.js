@@ -40,6 +40,9 @@ export const account = {
   "重新检查账户": "Check account again",
   "退出登录": "Sign out",
   "使用本站账户登录": "Sign in to Memory Book",
+  "使用 ChatGPT 登录": "Sign in with ChatGPT",
+  "请使用自己的 ChatGPT 账户登录，修改仍需管理员授权。":
+    "Sign in with your ChatGPT account. Editing still requires administrator approval.",
   "请使用站点所有者为你开通的邮箱和密码。": "Use the email and password provided by the site owner.",
   "谁可以做什么": "Who can do what?",
   "浏览公开内容；不能新增、编辑、删除或上传。": "Browse public content.",
@@ -56,6 +59,8 @@ export const account = {
   "接受专属邀请": "Join with an invitation",
   "邀请已暂存。请先登录，再确认加入。": "Your invitation is saved temporarily. Sign in to accept it.",
   "先使用自己的本站账户登录，再输入管理员发送的邀请。": "Sign in, then enter the invitation from the administrator.",
+  "先使用自己的 ChatGPT 账户登录，再输入管理员发送的邀请。":
+    "Sign in with your ChatGPT account, then enter the administrator's invitation.",
   "登录并继续": "Sign in to continue",
   "邀请链接或邀请码": "Invitation link or code",
   "接受邀请": "Accept invitation",

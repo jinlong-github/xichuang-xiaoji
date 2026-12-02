@@ -8,8 +8,17 @@ let root;
 let stopManagement;
 let pendingToken = "";
 
+function sitesAuthentication() {
+  return document.documentElement.dataset.authProvider === "sites";
+}
+
 function accountLink(text, kind) {
   const link = node("a", text, "button" + (kind === "signout" ? " secondary" : ""));
+  if (sitesAuthentication()) {
+    link.href = "/" + kind + "-with-chatgpt?return_to=" + encodeURIComponent("/#account");
+    link.target = "_top";
+    return link;
+  }
   if (kind === "signout") return action(text, async () => {
     try {
       await apiFetch("/api/logout", { method: "POST", body: "{}" });
@@ -67,8 +76,10 @@ function identityCard(session) {
   } else if (session.authenticated) {
     card.append(accountLink("退出登录", "signout"));
   } else {
-    card.append(accountLink("使用本站账户登录", "signin"));
-    card.append(node("p", "请使用站点所有者为你开通的邮箱和密码。", "muted"));
+    const label = sitesAuthentication() ? "使用 ChatGPT 登录" : "使用本站账户登录";
+    const detail = sitesAuthentication() ? "请使用自己的 ChatGPT 账户登录，修改仍需管理员授权。" :
+      "请使用站点所有者为你开通的邮箱和密码。";
+    card.append(accountLink(label, "signin"), node("p", detail, "muted"));
   }
   return card;
 }
@@ -135,8 +146,11 @@ function invitationCard(session) {
   const card = node("section", undefined, "panel account-invitation");
   card.append(node("h2", "接受专属邀请"));
   if (!session.authenticated) {
-    const message = pendingToken ? "邀请已暂存。请先登录，再确认加入。" :
+    const instruction = sitesAuthentication() ?
+      "先使用自己的 ChatGPT 账户登录，再输入管理员发送的邀请。" :
       "先使用自己的本站账户登录，再输入管理员发送的邀请。";
+    const message = pendingToken ? "邀请已暂存。请先登录，再确认加入。" :
+      instruction;
     card.append(node("p", message), accountLink("登录并继续", "signin"));
     return card;
   }

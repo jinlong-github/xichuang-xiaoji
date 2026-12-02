@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#fff3f7">
+  <meta name="theme-color" content="#fcfaf8">
   <meta name="description" content="longlong 和 jingjing 的恋爱时光集，记录相遇到相爱的每一天。">
   <title>我们的时光集 · longlong &amp; jingjing</title>
   <link rel="stylesheet" href="styles.css">
@@ -18,60 +18,79 @@
   <link rel="stylesheet" href="access.css">
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="timeline.css">
+  <link rel="stylesheet" href="games.css">
+  <link rel="stylesheet" href="gomoku.css">
+  <link rel="stylesheet" href="junqi.css">
 </head>
 <body>
   <a class="skip-link" href="#main">跳到正文</a>
   <header class="masthead">
     <div class="masthead-inner">
       <a class="brand" href="#home" aria-label="我们的时光集首页">
-        <span class="brand-heart" aria-hidden="true">♥</span><span>时光集</span>
+        <span class="brand-heart" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M16 25S5 19 5 12a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 7-11 13-11 13Z"/>
+            <path d="m12 14 3 3 6-6"/>
+          </svg></span><span>时光集</span>
       </a>
       <nav class="primary-nav" aria-label="时光集栏目">
         <a data-view="home" href="#home" aria-current="page">我们的故事</a>
         <a data-view="album" href="#album">心动相册</a>
         <a data-view="day" href="#day">特别的日子</a>
-        <a data-view="game" href="#game">默契小游戏</a>
+        <a data-view="game" href="#game">一起玩</a>
         <a data-view="room" href="#room" data-requires-private>双人空间</a>
         <a class="desk-link" data-view="desk" href="#desk" data-requires-private>我们的书桌</a>
       </nav>
-      <a class="account-entry" id="account-entry" href="#account"
-        data-view="account" aria-label="账户与权限">游客 · 登录</a>
+      <div class="header-actions">
+        <div class="display-menu" data-appearance></div>
+        <a class="account-entry" id="account-entry" href="#account"
+          data-view="account" aria-label="账户与权限">游客 · 登录</a>
+      </div>
     </div>
-    <div class="display-bar" data-appearance role="group" aria-label="显示设置"></div>
   </header>
   <main id="main" tabindex="-1">
     <noscript><p>请启用 JavaScript，或打开单文件离线版阅读示例图文。</p></noscript>
     <section data-page="home" aria-label="恋爱时光集">
       <div class="hero">
         <div class="hero-copy">
-          <div class="hero-hearts" aria-hidden="true">
-            <span>♡</span><span>♥</span><span>✦</span></div>
-          <p class="hero-kicker">两个人，一本慢慢写的时光集</p>
+          <p class="hero-kicker"><span aria-hidden="true">♡</span> 两个人的日常收藏夹</p>
+          <h1>把日子，<br>过成<span>我们的故事。</span></h1>
+          <p class="hero-intro">一起吃饭、散步、发呆，<br>也一起把平凡的小事，记很久。</p>
           <p id="cover-owners" class="couple-names"></p>
-          <h1>从第一次遇见，<br>到<span>每一天的我们。</span></h1>
-          <p class="hero-intro">初见的心动，重逢的拥抱，还有一起度过的平凡日子。<br>
-            都想好好收藏。</p>
-          <p class="encounter-start"><span>♡ 我们的相遇起点</span>
-            <time id="encounter-start"></time><span>北京时间</span></p>
           <div class="hero-actions">
             <button class="button" type="button" data-explore>翻开我们的故事</button>
-            <a class="button secondary" href="#memory-timeline">查看时光轴</a>
+            <a class="hero-text-link" href="#memory-timeline">查看时光轴</a>
             <button class="button secondary" type="button" data-write>记录此刻</button>
           </div>
+          <p class="encounter-start"><span>故事开始于</span>
+            <time id="encounter-start"></time><span>北京时间</span></p>
         </div>
         <div class="hero-gallery">
+          <span class="gallery-note" data-english-text="Ordinary days, our favorite ones.">
+            喜欢和你，虚度时光。</span>
+          <div class="snapshot-small" aria-hidden="true">
+            <img src="assets/cups.jpg" width="1400" height="933" alt="" loading="lazy"
+              srcset="assets/cups-480.jpg 480w, assets/cups-900.jpg 900w" sizes="18vw">
+            <span>慢慢来，一起走。</span>
+          </div>
           <button class="memory-cover" type="button" data-action="featured"
             aria-label="打开示例故事 晚霞里，刚好牵住你">
-            <span class="photo-sticker">相爱 · 精选回忆</span>
+            <span class="photo-tape" aria-hidden="true"></span>
             <img id="hero-photo" src="assets/seaside.jpg" width="1400" height="933"
               alt="虚构情侣在海边晚霞中牵手" fetchpriority="high"
               srcset="assets/seaside-480.jpg 480w, assets/seaside-900.jpg 900w,
                 assets/seaside.jpg 1400w"
               sizes="(max-width: 48rem) 90vw, 42vw">
-            <span class="memory-caption"><span>晚霞里的约定</span><span>♡</span></span>
+            <span class="memory-caption"><span>晚霞里的约定</span><span aria-hidden="true">♡</span></span>
             <span class="photo-date" id="featured-date"></span>
             <span class="photo-read">点开这段回忆</span>
           </button>
+          <span class="gallery-stamp" aria-hidden="true">WITH YOU<br><b>♡</b> ALWAYS</span>
+          <svg class="gallery-spark" viewBox="0 0 80 80" aria-hidden="true"
+            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="m40 8 4 24 22 8-22 7-4 25-7-25-22-7 22-8 7-24Z"/>
+            <path d="m64 9 1 10 9 2-9 3-2 9-1-9-8-3 8-2Z"/>
+          </svg>
         </div>
       </div>
       <nav class="feature-cards" aria-label="时光集快捷入口">
@@ -93,6 +112,16 @@
           <span class="feature-copy"><strong>特别的日子</strong>
             <span>记得相遇，也期待下一个纪念日。</span></span>
         </a>
+        <a class="feature-card feature-play" href="#game">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="5" y="5" width="22" height="22" rx="6" transform="rotate(-8 16 16)"/>
+              <circle cx="11" cy="11" r="1.5"/><circle cx="21" cy="21" r="1.5"/>
+              <path d="M16 19s-5-3-5-6a3 3 0 0 1 5-1 3 3 0 0 1 5 1c0 3-5 6-5 6Z"/>
+            </svg></span>
+          <span class="feature-copy"><strong>一起玩</strong>
+            <span>胜负随意，开心要紧。</span></span>
+        </a>
         <button class="feature-card feature-write" type="button" data-write>
           <span class="feature-icon" aria-hidden="true">
             <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
@@ -105,7 +134,8 @@
       </nav>
       <section class="collection" id="journey" aria-labelledby="journey-title">
         <div class="collection-heading">
-          <div><h2 id="journey-title">我们的恋爱时光</h2></div>
+          <div><p class="section-kicker">从心动，到日常</p>
+            <h2 id="journey-title">我们的恋爱时光</h2></div>
           <div class="source-switch" role="group" aria-label="选择记录来源">
             <button type="button" data-source="sample" aria-pressed="true">示例时光</button>
             <button type="button" data-source="personal" aria-pressed="false">我们的记录</button>
@@ -122,7 +152,8 @@
       </section>
       <section class="daily-section" id="memory-timeline" aria-labelledby="timeline-title">
         <div class="section-heading">
-          <div><h2 id="timeline-title">我们的时光轴</h2></div>
+          <div><p class="section-kicker">每一件小事，都值得记得</p>
+            <h2 id="timeline-title">我们的时光轴</h2></div>
           <button class="text-button" type="button" data-write>写下今天</button>
         </div>
         <div class="timeline-toolbar">
@@ -143,7 +174,7 @@
               <option value="personal">我们的记录</option></select>
           </label>
           <button type="button" class="text-button" data-layout="axis" aria-pressed="true">
-            时光轴</button>
+            时光卡片</button>
           <button type="button" class="text-button" data-layout="cards" aria-pressed="false">
             照片卡片</button>
         </div>
@@ -157,18 +188,21 @@
       </section>
     </section>
     <section data-page="album" hidden aria-labelledby="album-title">
-      <div class="page-heading">
+      <div class="page-heading"><p class="section-kicker">喜欢的瞬间，慢慢收藏</p>
         <h1 id="album-title">心动相册</h1><p>已公开的照片与示例故事，点开就能重温。</p></div>
       <div id="album"></div>
     </section>
     <section data-page="day" hidden aria-labelledby="day-title">
-      <div class="page-heading">
+      <div class="page-heading"><p class="section-kicker">因为是你，日子有了意义</p>
         <h1 id="day-title">特别的日子</h1><p>把每一次期待，留在日历里。</p></div>
       <div id="countdown"></div>
     </section>
     <section data-page="game" hidden aria-labelledby="game-title">
-      <div class="page-heading">
-        <h1 id="game-title">还记得这里吗？</h1><p>从一张照片，找回那天的小事。</p></div>
+      <div class="page-heading game-heading">
+        <p class="section-kicker">属于两个人的中场休息</p>
+        <h1 id="game-title">今天，和你玩一会儿。</h1>
+        <p>下一盘棋，猜一张照片。胜负随意，陪伴刚好。</p>
+        <span class="game-heading-note" aria-hidden="true">you + me = ♡</span></div>
       <div id="game"></div>
     </section>
     <section data-page="room" hidden aria-labelledby="room-title">
