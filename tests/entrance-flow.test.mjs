@@ -39,7 +39,7 @@ function frameWindow() {
   return { host, pending,
     listenerCount: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0),
     advance() {
-      now += 16;
+      now += 50;
       const callbacks = [...pending.values()];
       pending.clear();
       callbacks.forEach(callback => callback(now));
@@ -96,7 +96,7 @@ for (const mode of ["null", "throws"]) {
   });
 }
 
-test("repeated start and phase changes share one loop; stop cancels all future drawing", t => {
+test("repeated starts and ready ambience share one loop; stop cancels future drawing", t => {
   const { flow, frames, state, canvas } = fixture(t);
   flow.setPhase("hands");
   flow.start();
@@ -106,7 +106,11 @@ test("repeated start and phase changes share one loop; stop cancels all future d
   assert.ok(state.draws > 0);
   assert.equal(frames.pending.size, 1);
   flow.start();
-  for (const phase of ["hearts", "hands", "together", "reveal"]) flow.setPhase(phase);
+  for (const phase of ["hearts", "hands", "together", "reveal", "ready"]) flow.setPhase(phase);
+  assert.equal(frames.pending.size, 1);
+  const readyDraws = state.draws;
+  for (let frame = 0; frame < 5; frame++) frames.advance();
+  assert.ok(state.draws > readyDraws);
   assert.equal(frames.pending.size, 1);
   flow.stop();
   flow.stop();

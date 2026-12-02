@@ -2,25 +2,24 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createEntranceController, mountEntrance, shouldPlayEntrance } from "../demo/entrance.js";
 
-const seenKey = "xichuang-entrance-v2";
-
 class Element extends EventTarget {
   constructor() {
     super();
-    this.dataset = {};
-    this.children = [];
-    this.attributes = new Map();
-    this.focuses = [];
-    this.isConnected = true;
-    this.hidden = false;
+    Object.assign(this, { dataset: {}, children: [], attributes: new Map(), focuses: [],
+      isConnected: true, hidden: false });
   }
   focus(options) { this.focuses.push(options); document.activeElement = this; }
   closest(selector) { return selector === "[hidden]" && this.hidden ? this : null; }
-  setAttribute(name, value) { this.attributes.set(name, value); }
+  setAttribute(name, value) {
+    this.attributes.set(name, value);
+    if (name.startsWith("data-")) this.dataset[this.dataKey(name)] = value;
+  }
   removeAttribute(name) {
     this.attributes.delete(name);
-    if (name === "data-intro-active") delete this.dataset.introActive;
+    if (name.startsWith("data-")) delete this.dataset[this.dataKey(name)];
+    if (name === "open") this.open = false;
   }
+  dataKey(name) { return name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()); }
   append(...items) {
     this.children.push(...items);
     items.forEach(item => { item.isConnected = true; });
@@ -32,10 +31,7 @@ class Element extends EventTarget {
 class Dialog extends Element {
   constructor() {
     super();
-    this.open = false;
-    this.showCalls = 0;
-    this.closeCalls = 0;
-    this.failShow = false;
+    Object.assign(this, { open: false, showCalls: 0, closeCalls: 0, failShow: false });
     this.nodes = Object.fromEntries([".entrance-skip", ".entrance-enter", "h2",
       ".entrance-caption"].map(selector => [selector, new Element()]));
   }
@@ -60,10 +56,12 @@ class Dialog extends Element {
 function page(options) {
   const root = new Element();
   root.dataset.motion = options.motion ?? "on";
+  if (options.boot) root.dataset.entranceBoot = options.boot;
   const main = new Element(), opener = new Element(), replay = new Element();
-  const dialog = new Dialog();
+  const dialog = new Dialog(), body = new Element();
+  const loading = new Element();
+  loading.open = options.loadingOpen ?? true;
   replay.hidden = true;
-  const body = new Element();
   const doc = Object.assign(new EventTarget(), {
     documentElement: root, body, activeElement: opener, hidden: Boolean(options.hidden),
     otherDialog: Boolean(options.otherDialog),
@@ -71,6 +69,7 @@ function page(options) {
     querySelector(selector) {
       if (selector === "#main") return main;
       if (selector === "#entrance-replay") return replay;
+      if (selector === "#entrance-loading") return options.boot ? loading : null;
       if (selector === "dialog[open]") return this.otherDialog || dialog.open ? dialog : null;
       if (selector === "#love-entrance") {
         return body.children.find(item => item.id === "love-entrance" && item.isConnected) ?? null;
@@ -78,23 +77,7 @@ function page(options) {
       return null;
     }
   });
-  return { document: doc, window: new EventTarget(), root, main, opener, replay, dialog };
-}
-
-function storage(options) {
-  const values = new Map(options.seen ? [[seenKey, "1"]] : []);
-  const writes = [];
-  return { values, writes,
-    getItem(key) {
-      if (options.readFailure) throw new Error("Storage blocked");
-      return values.get(key) ?? null;
-    },
-    setItem(key, value) {
-      if (options.writeFailure) throw new Error("Storage blocked");
-      writes.push([key, value]);
-      values.set(key, value);
-    }
-  };
+  return { document: doc, window: new EventTarget(), root, main, opener, replay, dialog, loading };
 }
 
 function frames() {
@@ -138,13 +121,14 @@ function replaceGlobals(replacements) {
 function fixture(t, options = {}) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const context = page(options);
-  context.storage = storage(options);
   context.frames = frames();
+  context.flow = options.noFlow ? null : flowSpy();
   context.location = { hash: options.hash ?? "" };
-  context.announcements = 0;
-  context.window.addEventListener("journal:entrance", () => { context.announcements++; });
+  context.storageCalls = 0;
+  const blockedStorage = () => { context.storageCalls++; throw new Error("Storage blocked"); };
   const restore = replaceGlobals({ document: context.document, window: context.window,
-    location: context.location, sessionStorage: context.storage,
+    location: context.location,
+    sessionStorage: { getItem: blockedStorage, setItem: blockedStorage },
     requestAnimationFrame: context.frames.request, cancelAnimationFrame: context.frames.cancel });
   const controllers = [];
   context.mount = () => {
@@ -153,305 +137,351 @@ function fixture(t, options = {}) {
     return controller;
   };
   if (!options.mount) {
-    context.controller = createEntranceController(context.dialog, options.flow ?? null);
+    context.controller = createEntranceController(context.dialog, context.flow);
     controllers.push(context.controller);
   }
   t.after(() => { controllers.forEach(controller => controller.dispose()); restore(); });
   return context;
 }
 
+function assertGate(context, phase) {
+  assert.equal(context.dialog.open, true);
+  assert.equal(context.root.dataset.introActive, "true");
+  if (phase) assert.equal(context.dialog.dataset.phase, phase);
+}
 function assertReleased(context) {
   assert.equal(context.dialog.open, false);
   assert.equal(context.root.dataset.introActive, undefined);
 }
+function click(context, action = "enter") {
+  context.dialog.nodes[".entrance-" + action].dispatchEvent(new Event("click"));
+}
+function motion(context, value) {
+  context.root.dataset.motion = value;
+  context.window.dispatchEvent(new Event("journal:motion"));
+}
 
-test("only an unseen home landing with motion enabled qualifies for automatic entrance", () => {
-  for (const hash of ["", "#home"]) assert.equal(shouldPlayEntrance(hash, "on", false), true);
+test("only the home URL qualifies; motion and remembered sessions do not bypass the gate", () => {
+  for (const hash of ["", "#home"]) assert.equal(shouldPlayEntrance(hash), true);
   for (const hash of ["#main", "#album", "#account?invite=token", "#desk", "#memory-timeline",
     "#timeline", "#games", "#unknown", "#home?return=account"]) {
-    assert.equal(shouldPlayEntrance(hash, "on", false), false, hash);
+    assert.equal(shouldPlayEntrance(hash), false, hash);
   }
-  assert.equal(shouldPlayEntrance("", "off", false), false);
-  assert.equal(shouldPlayEntrance("", undefined, false), false);
-  assert.equal(shouldPlayEntrance("", "on", true), false);
 });
 
-test("hands precede the silhouettes and automatic entrance finishes at 9600ms", t => {
-  const flow = flowSpy();
-  const context = fixture(t, { flow });
+test("hands precede the figures and ready stays locked beyond sixty seconds", t => {
+  const context = fixture(t);
   assert.equal(context.controller.play(true), true);
-  assert.equal(context.root.dataset.introActive, "true");
-  assert.deepEqual(context.storage.writes, [[seenKey, "1"]]);
-  assert.equal(context.document.activeElement, context.dialog.nodes[".entrance-skip"]);
-  assert.equal(context.dialog.dataset.phase, "hearts");
-  assert.deepEqual(flow.calls.starts, [false]);
-  for (const [elapsed, phase] of [[1799, "hearts"], [1, "hands"], [2199, "hands"],
-    [1, "together"], [4199, "together"], [1, "reveal"], [1399, "reveal"]]) {
+  assertGate(context, "hearts");
+  assert.equal(context.document.activeElement, context.dialog.nodes[".entrance-enter"]);
+  for (const [elapsed, phase] of [[1599, "hearts"], [1, "hands"], [1799, "hands"],
+    [1, "together"], [4199, "together"], [1, "ready"], [60000, "ready"]]) {
     t.mock.timers.tick(elapsed);
-    assert.equal(context.dialog.dataset.phase, phase);
-    assert.equal(context.dialog.open, true);
+    assertGate(context, phase);
   }
+  assert.equal(context.dialog.closeCalls, 0);
+  assert.equal(context.main.focuses.length, 0);
+  assert.equal(context.storageCalls, 0);
+  assert.deepEqual(context.flow.calls.phases, ["hearts", "hands", "together", "ready"]);
+});
+
+test("only Enter leaves: repeated clicks share the exact 800ms transition and cancel phases", t => {
+  const context = fixture(t);
+  context.controller.play(true);
+  assert.equal(context.controller.play(), false);
+  click(context);
+  assert.equal(context.dialog.dataset.leaving, "true");
+  t.mock.timers.tick(400);
+  click(context);
+  t.mock.timers.tick(399);
+  assertGate(context);
   t.mock.timers.tick(1);
   assertReleased(context);
   assert.equal(context.document.activeElement, context.main);
   assert.deepEqual(context.main.focuses, [{ preventScroll: true }]);
-  t.mock.timers.tick(20000);
+  t.mock.timers.tick(60000);
+  assert.equal(context.dialog.showCalls, 1);
   assert.equal(context.dialog.closeCalls, 1);
-  assert.equal(context.main.focuses.length, 1);
-  assert.equal(context.announcements, 2);
-  assert.deepEqual(flow.calls.phases, ["hearts", "hands", "together", "reveal"]);
-  assert.equal(flow.calls.stops, 1);
+  assert.deepEqual(context.flow.calls.phases, ["hearts", "reveal"]);
+  assert.equal(context.flow.calls.stops, 1);
 });
 
-for (const action of ["skip", "enter", "Escape"]) {
-  test(action + " releases an active entrance and cancels its pending completion", t => {
-    const flow = flowSpy();
-    const context = fixture(t, { flow });
+for (const action of ["skip", "Escape"]) {
+  test(action + " settles the scene and focuses Enter without revealing the homepage", t => {
+    const context = fixture(t);
     context.controller.play();
     const event = new Event(action === "Escape" ? "cancel" : "click", { cancelable: true });
-    const target = action === "Escape" ? context.dialog :
-      context.dialog.nodes[".entrance-" + action];
+    const target = action === "Escape" ? context.dialog : context.dialog.nodes[".entrance-skip"];
     target.dispatchEvent(event);
     if (action === "Escape") assert.equal(event.defaultPrevented, true);
-    assertReleased(context);
-    assert.equal(context.document.activeElement, context.opener);
-    t.mock.timers.tick(20000);
-    assert.equal(context.dialog.closeCalls, 1);
-    assert.deepEqual(context.opener.focuses, [{ preventScroll: true }]);
-    assert.equal(context.announcements, 2);
-    assert.equal(flow.calls.stops, 1);
-    assert.deepEqual(flow.calls.phases, ["hearts"]);
+    assertGate(context, "ready");
+    assert.equal(context.document.activeElement, context.dialog.nodes[".entrance-enter"]);
+    t.mock.timers.tick(60000);
+    assertGate(context, "ready");
+    assert.equal(context.opener.focuses.length, 0);
+    assert.deepEqual(context.flow.calls.phases, ["hearts", "ready"]);
   });
 }
 
-test("repeated play and finish do not duplicate locks, timers or focus restoration", t => {
-  const flow = flowSpy();
-  const context = fixture(t, { flow });
-  assert.equal(context.controller.play(), true);
-  assert.equal(context.controller.play(), false);
-  assert.equal(context.dialog.showCalls, 1);
-  assert.equal(context.storage.writes.length, 1);
-  context.controller.finish();
-  context.controller.finish();
-  t.mock.timers.tick(20000);
-  assertReleased(context);
-  assert.equal(context.opener.focuses.length, 1);
-  assert.equal(context.announcements, 2);
-  assert.deepEqual(flow.calls.starts, [false]);
-  assert.equal(flow.calls.stops, 1);
-  assert.equal(context.controller.play(), true);
-  context.controller.finish();
-  assert.equal(context.dialog.showCalls, 2);
-  assert.equal(context.dialog.closeCalls, 2);
-  assert.deepEqual(flow.calls.starts, [false, false]);
-  assert.equal(flow.calls.stops, 2);
+test("Escape key prevents native dismissal and page handlers while other keys stay native", t => {
+  const context = fixture(t);
+  context.controller.play(true);
+  for (const key of ["Tab", "ArrowRight", "Escape"]) {
+    const event = Object.assign(new Event("keydown", { cancelable: true, bubbles: true }), { key });
+    context.dialog.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, key === "Escape");
+    assert.equal(event.cancelBubble, key === "Escape");
+    assertGate(context, key === "Escape" ? "ready" : "hearts");
+  }
+  assert.equal(context.document.activeElement, context.dialog.nodes[".entrance-enter"]);
+  t.mock.timers.tick(60000);
+  assertGate(context, "ready");
+  assert.equal(context.dialog.closeCalls, 0);
+  assert.equal(context.main.focuses.length, 0);
+  assert.deepEqual(context.flow.calls.phases, ["hearts", "ready"]);
 });
 
-test("hash navigation releases the overlay without restoring an obsolete focus target", t => {
-  const flow = flowSpy();
-  const context = fixture(t, { flow });
+test("motion off opens a static gate and requires an explicit immediate Enter", t => {
+  const context = fixture(t, { motion: "off" });
+  assert.equal(context.controller.play(true), true);
+  assertGate(context, "ready");
+  assert.equal(context.dialog.dataset.still, "true");
+  t.mock.timers.tick(60000);
+  assertGate(context, "ready");
+  assert.deepEqual(context.flow.calls.starts, [true]);
+  click(context);
+  assertReleased(context);
+  assert.equal(context.main.focuses.length, 1);
+});
+
+test("changing motion preserves the gate and resumes ready ambience without replaying", t => {
+  const context = fixture(t);
+  context.controller.play();
+  motion(context, "off");
+  assertGate(context, "ready");
+  assert.equal(context.dialog.dataset.still, "true");
+  t.mock.timers.tick(60000);
+  assertGate(context, "ready");
+  motion(context, "on");
+  assertGate(context, "ready");
+  assert.equal(context.dialog.dataset.still, "false");
+  assert.equal(context.flow.calls.starts.at(-1), false);
+  t.mock.timers.tick(60000);
+  assertGate(context, "ready");
+  assert.equal(context.flow.calls.phases.filter(phase => phase === "hearts").length, 1);
+});
+
+for (const reason of ["visibility", "pagehide"]) {
+  test(reason + " suspends drawing but preserves the gate through resume", t => {
+    const context = fixture(t);
+    context.controller.play();
+    context.window.dispatchEvent(new Event("pageshow"));
+    assertGate(context, "hearts");
+    if (reason === "visibility") {
+      context.document.hidden = true;
+      context.document.dispatchEvent(new Event("visibilitychange"));
+    } else context.window.dispatchEvent(new Event("pagehide"));
+    assertGate(context, "ready");
+    assert.ok(context.flow.calls.stops >= 1);
+    t.mock.timers.tick(60000);
+    assertGate(context, "ready");
+    context.document.hidden = false;
+    if (reason === "visibility") context.document.dispatchEvent(new Event("visibilitychange"));
+    else context.window.dispatchEvent(new Event("pageshow"));
+    assertGate(context, "ready");
+    assert.equal(context.flow.calls.starts.at(-1), false);
+    assert.equal(context.opener.focuses.length, 0);
+    assert.equal(context.flow.calls.phases.filter(phase => phase === "hearts").length, 1);
+  });
+}
+
+for (const reason of ["visibility", "pagehide", "motion-off"]) {
+  test(reason + " may complete an Enter transition that the visitor already authorized", t => {
+    const context = fixture(t);
+    context.controller.play();
+    click(context);
+    if (reason === "visibility") {
+      context.document.hidden = true;
+      context.document.dispatchEvent(new Event("visibilitychange"));
+    } else if (reason === "motion-off") motion(context, "off");
+    else context.window.dispatchEvent(new Event("pagehide"));
+    assertReleased(context);
+    t.mock.timers.tick(60000);
+    assert.equal(context.dialog.closeCalls, 1);
+    assert.equal(context.flow.calls.stops, 1);
+  });
+}
+
+test("home hashes keep the gate; deep links clean up without stealing focus", t => {
+  const context = fixture(t);
   context.controller.play(true);
+  for (const hash of ["#home", ""]) {
+    context.location.hash = hash;
+    context.window.dispatchEvent(new Event("hashchange"));
+    assertGate(context);
+  }
   const destination = new Element();
   context.document.activeElement = destination;
   context.location.hash = "#account?invite=keep-this";
   context.window.dispatchEvent(new Event("hashchange"));
   assertReleased(context);
-  t.mock.timers.tick(20000);
+  t.mock.timers.tick(60000);
   assert.equal(context.document.activeElement, destination);
   assert.equal(context.main.focuses.length, 0);
-  assert.equal(context.opener.focuses.length, 0);
   assert.equal(context.location.hash, "#account?invite=keep-this");
-  assert.equal(flow.calls.stops, 1);
 });
 
-for (const reason of ["pagehide", "hidden", "motion-off", "native-close"]) {
-  test(reason + " releases the active lock and cancels later callbacks", t => {
-    const flow = flowSpy();
-    const context = fixture(t, { flow });
-    context.controller.play();
-    if (reason === "hidden") {
-      context.document.hidden = true;
-      context.document.dispatchEvent(new Event("visibilitychange"));
-    } else if (reason === "motion-off") {
-      context.root.dataset.motion = "off";
-      context.window.dispatchEvent(new Event("journal:motion"));
-    } else if (reason === "native-close") context.dialog.close();
-    else context.window.dispatchEvent(new Event("pagehide"));
-    assertReleased(context);
-    t.mock.timers.tick(20000);
-    assert.equal(context.dialog.closeCalls, 1);
-    assert.equal(context.opener.focuses.length, reason === "motion-off" ? 1 : 0);
-    assert.equal(context.announcements, 2);
-    assert.equal(flow.calls.stops, 1);
-    assert.deepEqual(flow.calls.phases, ["hearts"]);
-  });
-}
-
 for (const option of ["hidden", "otherDialog"]) {
-  test("entrance does not open while " + option + " is active", t => {
+  test("play does not open over " + option + " and acquires no lock", t => {
     const context = fixture(t, { [option]: true });
     assert.equal(context.controller.play(true), false);
-    assert.equal(context.controller.play(), false);
     assertReleased(context);
     assert.equal(context.dialog.showCalls, 0);
-    assert.equal(context.storage.writes.length, 0);
+    assert.equal(context.flow.calls.starts.length, 0);
   });
 }
 
-test("showModal failure never acquires a page lock or marks the session as seen", t => {
-  const flow = flowSpy();
-  const context = fixture(t, { flow });
+test("showModal failure acquires no lock and a later retry can open normally", t => {
+  const context = fixture(t);
   context.dialog.failShow = true;
   assert.equal(context.controller.play(true), false);
   assertReleased(context);
-  t.mock.timers.tick(20000);
-  assert.equal(context.storage.writes.length, 0);
-  assert.equal(context.main.focuses.length, 0);
-  assert.equal(context.announcements, 0);
-  assert.deepEqual(flow.calls.starts, []);
+  t.mock.timers.tick(60000);
+  assert.equal(context.flow.calls.starts.length, 0);
   context.dialog.failShow = false;
   assert.equal(context.controller.play(true), true);
-  context.controller.finish();
+  assertGate(context);
 });
 
-test("blocked session writes abort automatic opening but leave manual replay usable", t => {
-  const context = fixture(t, { writeFailure: true });
-  assert.equal(context.controller.play(true), false);
-  assertReleased(context);
-  t.mock.timers.tick(20000);
-  assert.equal(context.dialog.closeCalls, 1);
-  assert.equal(context.storage.values.size, 0);
-  assert.equal(context.controller.play(), true);
-  context.dialog.nodes[".entrance-skip"].dispatchEvent(new Event("click"));
-  assertReleased(context);
-});
-
-test("manual replay with motion off remains a static scene with working close controls", t => {
-  const flow = flowSpy();
-  const context = fixture(t, { motion: "off", flow });
-  assert.equal(context.controller.play(true), false);
-  assert.equal(context.controller.play(), true);
-  assert.equal(context.dialog.dataset.still, "true");
-  assert.deepEqual(flow.calls.starts, [true]);
-  assert.deepEqual(flow.calls.phases, ["together"]);
-  t.mock.timers.tick(60000);
-  assert.equal(context.dialog.open, true);
-  context.dialog.nodes[".entrance-enter"].dispatchEvent(new Event("click"));
-  assertReleased(context);
-  assert.deepEqual(context.opener.focuses, [{ preventScroll: true }]);
-  assert.equal(flow.calls.stops, 1);
-});
-
-for (const condition of ["hidden", "disconnected"]) {
-  test("finish avoids a " + condition + " return-focus element", t => {
+for (const cleanup of ["native-close", "finish"]) {
+  test(cleanup + " safely releases the page and cancels all later phase callbacks", t => {
     const context = fixture(t);
     context.controller.play();
-    if (condition === "hidden") context.opener.hidden = true;
-    else context.opener.isConnected = false;
-    context.controller.finish();
+    if (cleanup === "native-close") context.dialog.close();
+    else context.controller.finish(false);
     assertReleased(context);
+    const phases = [...context.flow.calls.phases];
+    t.mock.timers.tick(60000);
+    assert.deepEqual(context.flow.calls.phases, phases);
+    assert.equal(context.flow.calls.stops, 1);
     assert.equal(context.opener.focuses.length, 0);
   });
 }
 
-test("controller disposal releases locks and prevents replay even if the node reconnects", t => {
-  const flow = flowSpy();
-  const context = fixture(t, { flow });
+test("manual entry restores its opener and replay starts without the old leaving state", t => {
+  const context = fixture(t, { noFlow: true });
+  context.replay.hidden = false;
+  context.document.activeElement = context.replay;
+  context.controller.play();
+  click(context);
+  t.mock.timers.tick(800);
+  assertReleased(context);
+  assert.equal(context.document.activeElement, context.replay);
+  assert.deepEqual(context.replay.focuses, [{ preventScroll: true }]);
+  assert.equal(context.controller.play(), true);
+  assertGate(context, "hearts");
+  assert.notEqual(context.dialog.dataset.leaving, "true");
+});
+
+test("dispose is idempotent, releases the lock, and prevents work after reconnection", t => {
+  const context = fixture(t);
   context.controller.play();
   context.controller.dispose();
+  context.controller.dispose();
   assertReleased(context);
-  assert.equal(context.dialog.isConnected, false);
+  assert.equal(context.flow.calls.stops, 1);
+  assert.equal(context.flow.calls.disposals, 1);
   context.dialog.isConnected = true;
   assert.equal(context.controller.play(), false);
-  context.window.dispatchEvent(new Event("hashchange"));
-  context.document.dispatchEvent(new Event("visibilitychange"));
-  t.mock.timers.tick(20000);
-  assert.equal(context.dialog.showCalls, 1);
+  context.window.dispatchEvent(new Event("pageshow"));
+  t.mock.timers.tick(60000);
+  assertReleased(context);
   assert.equal(context.opener.focuses.length, 0);
-  assert.equal(context.announcements, 2);
-  assert.equal(flow.calls.stops, 1);
-  assert.equal(flow.calls.disposals, 1);
 });
 
-test("a v1 session sees the new entrance once and records only the v2 marker", t => {
-  const context = fixture(t, { mount: true });
-  context.storage.values.set("xichuang-entrance-v1", "1");
-  context.mount();
-  context.frames.flush();
-  assert.equal(context.dialog.open, true);
-  assert.deepEqual(context.storage.writes, [[seenKey, "1"]]);
-  assert.equal(context.storage.values.get("xichuang-entrance-v1"), "1");
-});
-
-test("the full entrance still finishes when no Canvas flow is available", t => {
-  const context = fixture(t);
-  assert.equal(context.controller.play(true), true);
-  t.mock.timers.tick(4000);
-  assert.equal(context.dialog.dataset.phase, "together");
-  t.mock.timers.tick(5600);
-  assertReleased(context);
-  assert.equal(context.main.focuses.length, 1);
-});
-
-test("mount opens on the next frame and the session prevents a second automatic entrance", t => {
-  const context = fixture(t, { mount: true });
+test("each new home mount opens despite blocked storage and static preference", t => {
+  const context = fixture(t, { mount: true, motion: "off", boot: "waiting" });
   const first = context.mount();
+  assert.equal(context.dialog.attributes.get("closedby"), "none");
   assertReleased(context);
-  assert.equal(context.replay.hidden, false);
   assert.equal(context.mount(), undefined);
   context.frames.flush();
-  assert.equal(context.dialog.open, true);
-  assert.equal(context.storage.values.get(seenKey), "1");
-  first.dispose();
-  const second = context.mount();
-  context.frames.flush();
+  assertGate(context, "ready");
+  assert.equal(context.root.dataset.entranceBoot, "handed");
+  assert.equal(context.loading.open, false);
+  click(context);
   assertReleased(context);
-  assert.equal(context.dialog.showCalls, 1);
-  context.replay.dispatchEvent(new Event("click"));
-  assert.equal(context.dialog.open, true);
-  second.finish();
+  first.dispose();
+  context.mount();
+  context.frames.flush();
+  assertGate(context, "ready");
+  assert.equal(context.dialog.showCalls, 2);
+  assert.equal(context.storageCalls, 0);
 });
 
-for (const options of [{ seen: true }, { hash: "#account?invite=token" }, { motion: "off" },
-  { readFailure: true }, { writeFailure: true }]) {
-  test("automatic mount bypasses the overlay for " + JSON.stringify(options), t => {
-    const context = fixture(t, { mount: true, ...options });
+for (const late of [false, true]) {
+  test("mount preserves " + (late ? "a new" : "an initial") + " deep link", t => {
+    const context = fixture(t, { mount: true, hash: late ? "" : "#account?invite=token" });
     context.mount();
+    context.location.hash = "#account?invite=token";
     context.frames.flush();
     assertReleased(context);
-    t.mock.timers.tick(20000);
-    assertReleased(context);
-    assert.equal(context.replay.hidden, false);
-    assert.equal(context.location.hash, options.hash ?? "");
-    if (!options.seen) assert.equal(context.storage.values.size, 0);
-  });
-}
-
-for (const change of ["hash", "motion"]) {
-  test("automatic mount rechecks " + change + " before the scheduled opening", t => {
-    const context = fixture(t, { mount: true });
-    context.mount();
-    if (change === "hash") context.location.hash = "#main";
-    else context.root.dataset.motion = "off";
+    context.location.hash = "#home";
+    context.document.dispatchEvent(new Event("visibilitychange"));
     context.frames.flush();
     assertReleased(context);
     assert.equal(context.dialog.showCalls, 0);
-    assert.equal(context.storage.writes.length, 0);
   });
 }
 
-test("mounted disposal cancels the opening frame and removes the replay handler", t => {
-  const context = fixture(t, { mount: true });
+test("a background home load opens on first visibility and never reopens after Enter", t => {
+  const context = fixture(t, { mount: true, hidden: true });
+  context.mount();
+  context.frames.flush();
+  assertReleased(context);
+  context.document.hidden = false;
+  context.document.dispatchEvent(new Event("visibilitychange"));
+  context.frames.flush();
+  assertGate(context);
+  click(context);
+  t.mock.timers.tick(800);
+  assertReleased(context);
+  context.document.hidden = true;
+  context.document.dispatchEvent(new Event("visibilitychange"));
+  context.document.hidden = false;
+  context.document.dispatchEvent(new Event("visibilitychange"));
+  context.window.dispatchEvent(new Event("pageshow"));
+  context.frames.flush();
+  assertReleased(context);
+  assert.equal(context.dialog.showCalls, 1);
+});
+
+test("mounted disposal removes deferred opening and replay listeners", t => {
+  const context = fixture(t, { mount: true, hidden: true });
   const controller = context.mount();
-  assert.equal(context.frames.pending.size, 1);
+  controller.dispose();
   controller.dispose();
   assert.equal(context.frames.pending.size, 0);
   assert.equal(context.replay.hidden, true);
+  context.document.hidden = false;
+  context.document.dispatchEvent(new Event("visibilitychange"));
   context.frames.flush();
   context.replay.dispatchEvent(new Event("click"));
   assert.equal(controller.play(), false);
   assertReleased(context);
   assert.equal(context.dialog.showCalls, 0);
-  assert.equal(context.storage.writes.length, 0);
-  assert.equal(context.dialog.isConnected, false);
 });
+
+for (const boot of ["entered", "bypassed", "waiting"]) {
+  test("late modules respect " + boot + " fallback release but allow intentional replay", t => {
+    const context = fixture(t, { mount: true, boot, loadingOpen: false });
+    context.mount();
+    context.frames.flush();
+    t.mock.timers.tick(60000);
+    assertReleased(context);
+    assert.equal(context.dialog.showCalls, 0);
+    assert.equal(context.root.dataset.entranceBoot, boot === "waiting" ? "entered" : boot);
+    context.replay.dispatchEvent(new Event("click"));
+    assertGate(context, "hearts");
+  });
+}

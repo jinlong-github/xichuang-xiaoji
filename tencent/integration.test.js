@@ -9,6 +9,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { database } from "./postgres.js";
 import { passwordHash } from "./password.js";
 import { resolveIdentity, login, logout } from "./auth.js";
+import { staticSite } from "./static.js";
 import { call, claim, fixture, noteForm, people, png, write } from "../tests/access-fixtures.mjs";
 
 async function environment(t) {
@@ -45,6 +46,29 @@ async function signIn(env, email, password = "test-password") {
 function post(env, path, headers, body = {}) {
   return call(env, path, { method: "POST", headers, body });
 }
+
+test("static site serves cinematic PNG bytes and preserves GET/HEAD behavior", async () => {
+  const serve = await staticSite();
+  const path = "/assets/entrance-cinematic.png";
+  const expected = await readFile(new URL("../demo" + path, import.meta.url));
+  const image = await serve(path, "GET");
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get("Content-Type"), "image/png");
+  assert.equal(image.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.deepEqual([...expected.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.deepEqual(Buffer.from(await image.arrayBuffer()), expected);
+  const head = await serve(path, "HEAD");
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get("Content-Type"), "image/png");
+  assert.equal((await head.arrayBuffer()).byteLength, 0);
+  const jpeg = await serve("/assets/seaside.jpg", "HEAD");
+  assert.equal(jpeg.headers.get("Content-Type"), "image/jpeg");
+  const css = await serve("/styles.css", "HEAD");
+  assert.equal(css.headers.get("Content-Type"), "text/css; charset=utf-8");
+  assert.equal((await serve(path, "POST")).status, 404);
+  assert.equal((await serve("/assets/missing.png", "GET")).status, 404);
+  assert.equal((await serve("/../README.md", "GET")).status, 404);
+});
 
 test("PostgreSQL journal uses only a verified local session", async t => {
   const env = await environment(t);
