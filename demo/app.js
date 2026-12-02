@@ -9,6 +9,7 @@ import { mountRoom } from "./room.js";
 import { notes } from "./sample-data.js";
 import { mountCollection } from "./collection.js";
 import { mountMotion } from "./motion.js";
+import { mountEntrance } from "./entrance.js";
 import { memoryDate } from "./album-date.js";
 import { initAccess, refreshAccess, accessState, can, canReadPrivate } from "./access.js";
 import { onAccessChange } from "./access.js";
@@ -173,6 +174,7 @@ async function start() {
   mountAppearance();
   renderCover();
   mountMotion();
+  mountEntrance();
   bindNavigation();
   renderAlbum(findNotes(notes));
   showView();

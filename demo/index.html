@@ -10,6 +10,7 @@
   <title>我们的时光集 · longlong &amp; jingjing</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="entrance.css">
   <link rel="stylesheet" href="journey.css">
   <link rel="stylesheet" href="styles-reader.css">
   <link rel="stylesheet" href="activities.css">
@@ -51,6 +52,9 @@
     <noscript><p>请启用 JavaScript，或打开单文件离线版阅读示例图文。</p></noscript>
     <section data-page="home" aria-label="恋爱时光集">
       <div class="hero">
+        <div class="home-atmosphere" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
         <div class="hero-copy">
           <p class="hero-kicker"><span aria-hidden="true">♡</span> 两个人的日常收藏夹</p>
           <h1>把日子，<br>过成<span>我们的故事。</span></h1>
@@ -63,6 +67,11 @@
           </div>
           <p class="encounter-start"><span>故事开始于</span>
             <time id="encounter-start"></time><span>北京时间</span></p>
+          <button class="entrance-replay" id="entrance-replay" type="button" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
+              <circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z"/>
+            </svg><span>重播心动开场</span>
+          </button>
         </div>
         <div class="hero-gallery">
           <span class="gallery-note" data-english-text="Ordinary days, our favorite ones.">
