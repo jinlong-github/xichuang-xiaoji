@@ -86,8 +86,16 @@ async function checkNotes(page) {
   const form = page.locator(".desk-form");
   await form.locator('[name="title"]').fill("Preview memory");
   await form.locator('[name="mine"]').fill("A note stored only in this browser.");
-  const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwC" +
-    "AAAAC0lEQVR42mP8/x8AAwMCAO+aG2cAAAAASUVORK5CYII=", "base64");
+  const png = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 16;
+    canvas.height = 16;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#d97b9b";
+    context.fillRect(0, 0, 16, 16);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const pixel = Buffer.from(png, "base64");
   await form.locator('[name="photo"]').setInputFiles({
     name: "preview.png", mimeType: "image/png", buffer: pixel });
   await form.locator('[type="submit"]').click();
@@ -98,8 +106,20 @@ async function checkNotes(page) {
   assert.equal(await page.locator('[data-do="legacy"]').isVisible(), false);
   await route(page, "planet");
   await page.locator(".planet-list").getByText("Preview memory", { exact: true }).waitFor();
-  await page.waitForFunction(() => [...document.querySelectorAll(".planet-dot img")]
-    .some(image => image.src.startsWith("blob:") && image.complete && image.naturalWidth > 0));
+  const dot = page.locator('.planet-dot[aria-label="Preview memory"]');
+  await dot.waitFor({ state: "attached" });
+  for (let i = 0; i < 12 && !await dot.isVisible(); i++) {
+    await page.locator('[data-rotate="1"]').click();
+  }
+  assert.equal(await dot.isVisible(), true, "Rotate the stored memory to the front");
+  const photo = dot.locator("img");
+  await photo.waitFor();
+  assert.match(await photo.getAttribute("src"), /^blob:/);
+  await photo.evaluate(async image => {
+    image.loading = "eager";
+    await image.decode();
+    if (image.naturalWidth !== 16) throw new Error("Stored preview photo did not decode");
+  });
   await noOverflow(page);
   console.log("PASS: photo note, persistence, planet thumbnail");
 }
