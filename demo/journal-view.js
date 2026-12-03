@@ -1,4 +1,5 @@
 import { original } from "./language.js";
+import { pageArt } from "./page-art.js";
 import { previewMode } from "./preview-mode.js";
 import { memoryHeadings, participants } from "./participants.js";
 import { pictureParts, resolveImagePath } from "./markdown.js";
@@ -26,9 +27,11 @@ export function action(text, handler) {
 
 export function makeDesk(root) {
   root.innerHTML = `
-    <header class="page-heading">
+    <header class="page-heading" data-page-art="desk">
+      <p class="section-kicker" translate="no">DEAR DIARY</p>
       <h1>我们的书桌</h1>
       <p>新小记默认私密；操作权限由管理员逐项设置，已开启的权限自动生效。</p>
+      ${pageArt("desk")}
     </header>
     <div class="desk-actions">
       <button type="button" data-do="write" class="desk-primary">写一篇小记</button>

@@ -3,6 +3,7 @@ import { element } from "./journal-view.js";
 import { stageOf } from "./journey-data.js";
 import { memoryImage, memoryExcerpt, openMemory } from "./memory-ui.js";
 import { original } from "./language.js";
+import { timelineMonths } from "./timeline-model.js";
 
 function memoryText(note, tag, text, className) {
   const value = element(tag, text, className);
@@ -14,6 +15,7 @@ function cardCopy(note) {
   const meta = element("span", undefined, "axis-meta");
   const date = element("time", memoryDate(note));
   date.dateTime = note.time ? note.date + "T" + note.time + ":00+08:00" : note.date;
+  if (note.time) date.dataset.englishText = note.date + " " + note.time + " · Beijing time";
   meta.append(date, element("span", stageOf(note).label, "axis-stage"));
   const footer = element("span", undefined, "axis-footer");
   if (note.place) footer.append(memoryText(note, "span", note.place, "axis-place"));
@@ -25,43 +27,57 @@ function cardCopy(note) {
   return copy;
 }
 
-function entry(note, urls) {
+function entry(event, urls) {
+  const { note, side, number } = event;
   const item = element("li", undefined, "axis-entry");
+  item.dataset.side = side;
+  item.dataset.stage = stageOf(note).id;
+  const node = element("span", "♥", "axis-node");
+  node.setAttribute("aria-hidden", "true");
+  const chapter = element("span", String(number).padStart(2, "0"), "axis-number");
+  chapter.setAttribute("aria-hidden", "true");
+  chapter.setAttribute("translate", "no");
   const button = element("button", undefined, "axis-memory");
   button.type = "button";
   const picture = element("span", undefined, "axis-photo");
   const image = memoryImage(note, urls);
-  if (note.photo) image.sizes = "(max-width: 46rem) 92vw, (max-width: 76rem) 44vw, 35rem";
+  if (note.photo) image.sizes = "(max-width: 48rem) 76vw, (max-width: 70rem) 40vw, 32rem";
   picture.append(image);
+  picture.append(chapter);
+  button.dataset.noteId = note.id;
   button.append(picture, cardCopy(note));
   button.addEventListener("click", () => openMemory(note));
-  item.append(button);
+  item.append(node, button);
   return item;
 }
 
-function monthSection(month) {
+function monthSection(group, urls) {
+  const { month, events } = group;
   const section = element("section", undefined, "axis-month");
   const heading = element("header", undefined, "axis-month-heading");
-  const count = element("span", undefined, "axis-count");
-  heading.append(element("h3", month.replace("-", " / ")), count);
+  const badge = element("div", undefined, "axis-month-badge");
+  const date = element("h3", month.replace("-", " / "));
+  date.setAttribute("translate", "no");
+  const count = element("span", events.length + " 段回忆", "axis-count");
+  count.dataset.englishText = events.length + (events.length === 1 ? " memory" : " memories");
+  badge.append(date, count);
+  heading.append(badge);
   const list = element("ol");
+  list.start = events[0].number;
+  list.append(...events.map(event => entry(event, urls)));
   section.append(heading, list);
-  return { section, list, count, total: 0 };
+  return section;
 }
 
 export function drawTimeline(notes, urls) {
   const timeline = element("div", undefined, "memory-axis");
-  let previous;
-  let group;
-  for (const note of notes) {
-    const month = note.date.slice(0, 7);
-    if (month !== previous) {
-      group = monthSection(month);
-      timeline.append(group.section);
-      previous = month;
-    }
-    group.list.append(entry(note, urls));
-    group.count.textContent = ++group.total + " 段回忆";
+  timeline.append(...timelineMonths(notes).map(group => monthSection(group, urls)));
+  if (notes.length) {
+    const ending = element("div", undefined, "axis-ending");
+    const label = element("span", "故事还在继续 ♡");
+    label.dataset.englishText = "Our story continues ♡";
+    ending.append(label);
+    timeline.append(ending);
   }
   return timeline;
 }

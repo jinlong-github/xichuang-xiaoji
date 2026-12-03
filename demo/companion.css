@@ -2,10 +2,17 @@
 .pet-card { background: linear-gradient(140deg, var(--surface), var(--sweet-mint)); }
 .signal-card { background: linear-gradient(140deg, var(--surface), var(--sweet-lilac)); }
 .pet-art {
-  background: radial-gradient(ellipse at 50% 72%, #fae9db, transparent 68%), var(--sweet);
-  border-radius: 1rem; overflow: hidden; margin-block: .75rem;
+  background:
+    radial-gradient(ellipse at 50% 76%, #fae9db, transparent 70%),
+    radial-gradient(circle at 28% 18%, var(--surface), transparent 32%),
+    var(--sweet);
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  overflow: hidden;
+  margin-block: .75rem;
+  padding-block: .35rem;
 }
-.pet-art svg { width: 100%; max-height: 12rem; display: block; }
+.pet-art svg { width: 100%; max-height: 14rem; display: block; }
 .pet-ribbon, .pet-stars { opacity: 0; transition: opacity .35s ease; }
 .pet-art[data-level="2"] .pet-ribbon, .pet-art[data-level="3"] .pet-ribbon,
 .pet-art[data-level="4"] .pet-ribbon, .pet-art[data-level="3"] .pet-stars,
@@ -25,8 +32,14 @@
 .pet-last { margin-block: .7rem; font-size: .9rem; color: var(--muted); }
 .signal-receive {
   display: grid; gap: .35rem; padding: 1rem; margin-block: 1rem;
-  border: 1px dashed var(--line); border-radius: 1.2rem; background: var(--surface);
+  border: 1px dashed var(--line); border-radius: 1.2rem;
+  background: linear-gradient(140deg, var(--surface), var(--sweet-lilac));
   text-align: center; overflow-wrap: anywhere;
+}
+.signal-receive::before {
+  content: "♡";
+  color: var(--accent);
+  font: 2rem/1 var(--serif);
 }
 .signal-receive > strong { color: var(--accent); font: 700 1.1rem/1.5 var(--serif); }
 .signal-receive > span, .signal-sent { color: var(--muted); font-size: .85rem; }
@@ -34,15 +47,43 @@
 .signal-actions button { border-radius: 1rem; padding: .5rem; }
 .companion-grid button:disabled, .online-lobby button:disabled { opacity: .5; cursor: default; }
 .online-lobby { margin-bottom: 1.2rem; }
-.online-toolbar { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.online-toolbar {
+  display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center;
+  justify-content: space-between;
+}
 .online-toolbar label { display: grid; gap: .3rem; min-width: 0; font-size: .85rem; }
 .online-toolbar select {
   border: 1px solid var(--line); padding: .6rem 2rem .6rem .6rem;
   border-radius: .75rem; background-color: var(--surface); min-height: 2.75rem;
 }
 .online-match { margin-top: .9rem; }
-.online-match-status { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin-bottom: .6rem; }
-.online-board { display: grid; max-width: 30rem; margin: .8rem auto; gap: 0; }
+.online-match-status {
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+  margin-bottom: .9rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--sweet);
+}
+.online-match-status > strong { color: var(--accent-deep); }
+.online-match-tools { min-width: 0; }
+.online-match [data-online-member]:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: clamp(1rem, 3vw, 2rem);
+  margin-top: .75rem;
+  align-items: start;
+}
+.online-match-tools .room-actions { margin-bottom: .8rem; }
+@media (max-width: 48rem) {
+  .online-match [data-online-member]:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+}
+.online-board {
+  display: grid; width: 100%; max-width: 29rem; margin: 0 auto; gap: 0;
+  box-shadow: 0 8px 22px #795b4120;
+}
 .online-board[data-kind="gomoku"] {
   grid-template-columns: repeat(15, minmax(0,1fr)); background: #ecd4ae;
   border: 1px solid #ad9070; border-radius: .35rem; padding: .25rem;

@@ -139,14 +139,31 @@
 .feature-copy { display: grid; gap: .25rem; min-width: 0; }
 .feature-copy strong { font-size: 1rem; font-weight: 650; }
 .feature-copy > span { color: var(--muted); font-size: .875rem; line-height: 1.6; }
-.daily-section { margin-top: 4rem; scroll-margin-top: 1.5rem; }
+.daily-section {
+  margin-top: 3.5rem;
+  scroll-margin-top: 1rem;
+  padding: clamp(.7rem, 2.5vw, 1.8rem);
+  border-radius: var(--card-radius);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  border: 1px solid var(--line);
+}
+.daily-section .section-heading { margin-bottom: 1.2rem; }
+.timeline-matches {
+  font-size: .8rem;
+  color: var(--muted);
+  margin-bottom: .35rem;
+}
 .timeline-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: .8rem;
-  margin-bottom: 1rem;
+  margin-bottom: .65rem;
+  padding: .65rem;
+  background: var(--sweet);
+  border-radius: 1.1rem;
+  border: 1px solid var(--line);
 }
 .search-box {
   display: flex;
@@ -208,7 +225,7 @@
 .daily-invitation p { color: var(--muted); margin-top: .4rem; font-size: 1rem; }
 .daily-invitation > .button { margin-left: auto; }
 @media (hover: hover) and (pointer: fine) {
-  .feature-card:hover { border-color: var(--line); transform: translateY(-3px); }
+  .feature-card:hover { border-color: var(--accent); transform: translateY(-3px); }
 }
 html[lang=en] .hero h1 { font-size: clamp(2.3rem, 3.6vw, 3.35rem); letter-spacing: -.045em; }
 html[lang=en] .hero h1 > span { white-space: normal; }
@@ -253,5 +270,6 @@ html[lang=en] .hero h1 > span { white-space: normal; }
   .feature-copy strong { font-size: .9rem; }
   .feature-copy > span { font-size: .75rem; }
   .feature-icon { width: 2.6rem; height: 2.6rem; }
-  .sort-picker { margin-left: auto; }
+  .sort-picker { flex-wrap: wrap; margin-left: 0; }
+  .timeline-toolbar { padding: .45rem; gap: .5rem; }
 }

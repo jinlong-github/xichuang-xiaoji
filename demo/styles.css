@@ -148,10 +148,30 @@ main { flex: 1; padding-block: 1.2rem 4rem; }
   margin-bottom: 1.25rem;
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
-  background: linear-gradient(115deg, var(--surface), var(--tint), var(--sweet-lilac));
+  background: linear-gradient(120deg, var(--surface) 12%, var(--sweet), var(--tint));
   box-shadow: var(--shadow);
 }
-.page-heading h1 { color: var(--accent-deep); overflow-wrap: anywhere; }
+.page-heading h1 {
+  color: var(--accent-deep);
+  font-family: var(--serif);
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+.page-heading[data-page-art] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(5rem, 17vw, 13rem);
+  column-gap: clamp(.6rem, 3vw, 2rem);
+  align-content: center;
+  align-items: center;
+}
+.page-heading[data-page-art] > :not(.page-art) { grid-column: 1; min-width: 0; }
+.page-art { width: 100%; grid-column: 2; grid-row: 1 / span 3; pointer-events: none; }
+[data-page="planet"] .page-heading, [data-page="game"] .page-heading {
+  background: linear-gradient(120deg, var(--surface), var(--sweet-lilac), var(--tint));
+}
+[data-page="room"] .page-heading, [data-page="day"] .page-heading {
+  background: linear-gradient(120deg, var(--surface), var(--sweet-alt), var(--tint));
+}
 .page-heading > p:last-of-type { margin-top: .7rem; color: var(--muted); }
 .section-kicker {
   margin-bottom: .5rem;
@@ -177,15 +197,6 @@ main { flex: 1; padding-block: 1.2rem 4rem; }
   color: var(--accent);
   font-size: .875rem;
 }
-.game-heading { padding-right: 13rem; }
-.game-heading-note {
-  position: absolute;
-  right: 2rem;
-  top: 3rem;
-  transform: rotate(-8deg);
-  font: italic 1.65rem/1.5 Georgia, serif;
-  color: var(--accent);
-}
 .colophon {
   border-top: 1px dashed var(--line);
   padding-block: 1.7rem;
@@ -205,11 +216,15 @@ main { flex: 1; padding-block: 1.2rem 4rem; }
   .text-button:hover, .motion-toggle:hover { border-color: var(--accent); }
 }
 @media (max-width: 48rem) {
-  .game-heading { padding-right: 0; }
-  .game-heading-note { position: static; display: block; margin-top: .8rem; font-size: 1.25rem; }
   .page-heading { padding: 1.3rem 1rem; }
 }
 @media (max-width: 38rem) {
+  .page-heading[data-page-art] {
+    grid-template-columns: minmax(0, 1fr) 4.75rem;
+    column-gap: .5rem;
+  }
+  .page-heading[data-page-art] h1 { font-size: 1.65rem; }
+  .page-heading[data-page-art] > p { font-size: .875rem; }
   .section-heading { align-items: flex-start; flex-wrap: wrap; }
   .section-heading h2 { font-size: 1.5rem; }
   .section-heading .text-button { flex-shrink: 0; }
