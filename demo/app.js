@@ -4,7 +4,7 @@ import { renderDay, syncDayPermissions } from "./activities.js";
 import { mountGames } from "./games.js";
 import { mountJournal } from "./journal.js";
 import { findNotes } from "./markdown.js";
-import { openNote, renderAlbum } from "./paper-ui.js";
+import { openNote, renderAlbum, closeReader } from "./paper-ui.js";
 import { mountRoom, disposeRoom } from "./room.js";
 import { notes } from "./sample-data.js";
 import { mountCollection } from "./collection.js";
@@ -13,6 +13,9 @@ import { mountLoveClock } from "./love-clock.js";
 import { mountLoveWorld } from "./love-world.js";
 import { mountDecorStudio } from "./decor-studio.js";
 import { mountTogether } from "./together.js";
+import { mountCompanion } from "./companion.js";
+import { mountOnlineGames } from "./online-games.js";
+import { mountPlanet } from "./planet.js";
 import { mountEntrance } from "./entrance.js";
 import { memoryDate } from "./album-date.js";
 import { initAccess, refreshAccess, accessState, can, canReadPrivate } from "./access.js";
@@ -28,6 +31,7 @@ const game = document.querySelector("#game");
 let refreshDesk;
 let refreshCollection;
 let refreshDecor;
+let renderPlanet;
 let contentVersion = 0;
 let pendingWrite = false;
 let pendingStage;
@@ -97,6 +101,8 @@ function showView(moveFocus = false) {
   }
   if (active === deskPage) pendingEditor();
   refreshDecor?.();
+  window.dispatchEvent(new Event("journal:view"));
+  if (moveFocus && active.dataset.page === "planet") refreshContent();
 }
 
 function writeMemory(stage, prompt) {
@@ -135,13 +141,19 @@ function renderCover() {
   });
 }
 
+function renderMemories(entries) {
+  const ordered = findNotes(entries);
+  renderAlbum(ordered);
+  renderPlanet?.(ordered);
+}
+
 async function refreshContent() {
   const version = ++contentVersion;
-  renderAlbum(findNotes(notes));
+  renderMemories(notes);
   if (accessState().error) return;
   try {
     const cloud = await loadCloudNotes();
-    if (version === contentVersion) renderAlbum(findNotes([...notes, ...cloud]));
+    if (version === contentVersion) renderMemories([...notes, ...cloud]);
   } catch {
     // The sample album remains available when the shared collection cannot be loaded.
   }
@@ -159,6 +171,7 @@ function updateAccess() {
     pendingPrompt = undefined;
   }
   if (changed) {
+    closeReader();
     refreshDesk?.dispose();
     refreshDesk = undefined;
     deskPage.querySelector("#journal").replaceChildren();
@@ -184,6 +197,7 @@ function bindNavigation() {
     await refreshAccess();
     if (!deskPage.hidden && canReadPrivate()) refreshDesk?.();
     if (requestedView() === "room") mountRoom(document.querySelector("#room-demo"));
+    if (["planet", "album"].includes(requestedView())) refreshContent();
     refreshCollection?.();
   });
   window.addEventListener("journal:changed", () => {
@@ -203,7 +217,10 @@ async function start() {
   mountLoveWorld(homeWorld);
   refreshDecor = mountDecorStudio(document.querySelector("#decor-studio"), homeWorld);
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
-  renderAlbum(findNotes(notes));
+  mountCompanion(document.querySelector("#companions"));
+  mountOnlineGames(document.querySelector("#online-games"));
+  renderPlanet = mountPlanet(document.querySelector("#planet"), openNote);
+  renderMemories(notes);
   showView();
   await initAccess();
   contentIdentity = accessState().user?.id;

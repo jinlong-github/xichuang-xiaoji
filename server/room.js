@@ -5,6 +5,8 @@ import { wishPrefix, letterPrefix, roomLimit, enabledUser, enabledMember } from 
 import { enabledSlot, subjectHash, recordValue } from "./room-records.js";
 import { createRecord, updateRecord, removeRecord } from "./room-records.js";
 import { routeDecor } from "./room-decor.js";
+import { routePet, routeRitual, routeSignal } from "./room-companion.js";
+import { routeOnline } from "./room-online.js";
 
 const idPattern = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const wishPath = new RegExp("^/api/room/wishes/(" + idPattern + ")$");
@@ -151,6 +153,11 @@ export async function routeRoom(request, env, access, path) {
   requireRoom(access, letters);
   const method = request.method;
   if (path === "/api/room/decor") return routeDecor(request, env, access);
+  if (path === "/api/room/pet") return routePet(request, env, access);
+  if (path === "/api/room/ritual") return routeRitual(request, env, access);
+  if (path === "/api/room/signal") return routeSignal(request, env, access);
+  const match = /^\/api\/room\/game\/(gomoku|junqi)$/.exec(path);
+  if (match) return routeOnline(request, env, access, match[1]);
   if (path === "/api/room/wishes" && method === "GET") return listWishes(env, access);
   if (path === "/api/room/wishes" && method === "POST") return newWish(request, env, access);
   const wish = wishPath.exec(path);

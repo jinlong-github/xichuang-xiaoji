@@ -1,0 +1,109 @@
+import { accessState, apiFetch, can, canReadPrivate } from "./access.js";
+
+function identity(partnerOnly) {
+  const user = accessState().user;
+  if (!canReadPrivate() || !user) return null;
+  if (partnerOnly && !["longlong", "jingjing"].includes(user.slot)) return null;
+  return JSON.stringify([user.id, user.slot]);
+}
+
+function visible(root) {
+  return !document.hidden && !root.closest("[hidden]") && root.isConnected;
+}
+
+export function sharedText(node, cn, en) {
+  node.setAttribute("translate", "no");
+  node.textContent = document.documentElement.lang === "en" ? en : cn;
+}
+
+export function sharedStamp(value) {
+  return value ? new Date(value + 28800000).toISOString().slice(0, 16).replace("T", " ") : "";
+}
+
+function feedback(error) {
+  if (error.status === 409) return ["记录已变化，正在重新同步。", "Changed. Syncing again."];
+  if (error.status === 429) return ["稍等一下再互动。", "Give it a little moment."];
+  if (error.status === 403 || error.status === 401) return ["当前账号没有权限。", "Access denied."];
+  return ["暂时无法同步，请重试。", "Could not sync. Please retry."];
+}
+
+function paint(state) {
+  const { config } = state;
+  config.render(state.data, { busy: state.busy, fresh: state.fresh, member: !!state.identity,
+    editable: !!state.identity && state.fresh && can(config.permission || "notesEdit"),
+    message: state.message });
+}
+
+function updateIdentity(state) {
+  const next = identity(state.config.partnerOnly);
+  if (next !== state.identity) {
+    state.identity = next;
+    state.version++;
+    state.busy = false;
+    state.fresh = false;
+    state.data = null;
+    state.message = null;
+    paint(state);
+  }
+  return Boolean(next);
+}
+
+function current(state, version) {
+  return state.version === version && state.identity === identity(state.config.partnerOnly) &&
+    Boolean(state.identity);
+}
+
+async function request(state, change) {
+  if (!updateIdentity(state) || state.busy) return;
+  const { config } = state;
+  if (change && (!state.fresh || !state.data || !can(config.permission || "notesEdit"))) return;
+  state.busy = true;
+  const version = ++state.version;
+  paint(state);
+  try {
+    const options = change ? { method: "PUT",
+      body: JSON.stringify({ ...change, revision: state.data.revision }) } : {};
+    const result = await apiFetch(config.path, options);
+    if (!current(state, version)) return;
+    const data = result?.[config.field];
+    if (!data || typeof data !== "object" || !Object.hasOwn(data, "revision")) {
+      throw new Error("Invalid shared state");
+    }
+    state.data = data;
+    if (Number.isFinite(result.now)) state.data = { ...data, now: result.now };
+    state.fresh = true;
+    state.message = change ? ["已同步。", "Saved together."] : null;
+  } catch (error) {
+    if (!current(state, version)) return;
+    state.fresh = false;
+    if (error.status === 401 || error.status === 403) state.data = null;
+    state.message = feedback(error);
+  } finally {
+    if (current(state, version)) {
+      state.busy = false;
+      paint(state);
+    }
+  }
+}
+
+export function mountSharedChannel(config) {
+  const state = { config, identity: null, version: 0, busy: false, fresh: false,
+    data: null, message: null };
+  const sync = () => {
+    if (updateIdentity(state) && visible(config.root)) request(state);
+  };
+  const rerender = () => paint(state);
+  let timer;
+  const start = () => { if (timer == null) timer = setInterval(sync, 4000); sync(); };
+  const stop = () => { clearInterval(timer); timer = null; };
+  window.addEventListener("access:changed", sync);
+  window.addEventListener("focus", sync);
+  window.addEventListener("pageshow", start);
+  window.addEventListener("pagehide", stop);
+  window.addEventListener("journal:view", sync);
+  window.addEventListener("journal:language", rerender);
+  document.addEventListener("visibilitychange", sync);
+  paint(state);
+  start();
+  return { sync, put: change => request(state, change) };
+}

@@ -123,6 +123,7 @@
 .feature-album { background: linear-gradient(135deg, var(--surface), var(--sweet-alt)); }
 .feature-days { background: linear-gradient(135deg, var(--surface), var(--tint)); }
 .feature-play { background: linear-gradient(135deg, var(--surface), var(--sweet-lilac)); }
+.feature-planet { background: linear-gradient(135deg, var(--sweet-lilac), var(--tint)); }
 .feature-room { background: linear-gradient(135deg, var(--sweet-alt), var(--tint)); }
 .feature-write { background: linear-gradient(135deg, var(--surface), var(--sweet-mint)); }
 .feature-icon {
