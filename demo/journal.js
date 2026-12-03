@@ -285,6 +285,9 @@ export function mountJournal(root) {
   syncPermissions(state, root);
   const refresh = () => canUseDesk(state) ? reloadDrafts(state) : clearJournal(state, root);
   refresh.syncPermissions = () => syncPermissions(state, root);
+  refresh.openPrompt = title => {
+    if (canUseDesk(state) && can("notesCreate")) state.editor.openPrompt(title);
+  };
   refresh.dispose = () => clearJournal(state, root);
   refresh();
   return refresh;

@@ -10,6 +10,8 @@ import { notes } from "./sample-data.js";
 import { mountCollection } from "./collection.js";
 import { mountMotion } from "./motion.js";
 import { mountLoveClock } from "./love-clock.js";
+import { mountLoveWorld } from "./love-world.js";
+import { mountTogether } from "./together.js";
 import { mountEntrance } from "./entrance.js";
 import { memoryDate } from "./album-date.js";
 import { initAccess, refreshAccess, accessState, can, canReadPrivate } from "./access.js";
@@ -27,6 +29,7 @@ let refreshCollection;
 let contentVersion = 0;
 let pendingWrite = false;
 let pendingStage;
+let pendingPrompt;
 let contentIdentity;
 let privateAccess = false;
 const gameContext = {
@@ -37,6 +40,13 @@ const gameContext = {
 function pendingEditor() {
   if (!pendingWrite || !can("notesCreate")) return;
   pendingWrite = false;
+  if (pendingPrompt) {
+    const title = pendingPrompt;
+    pendingPrompt = undefined;
+    pendingStage = undefined;
+    refreshDesk?.openPrompt(title);
+    return;
+  }
   deskPage.querySelector("[data-do=write]")?.click();
   const form = deskPage.querySelector(".desk-form");
   if (!form) return;
@@ -85,15 +95,18 @@ function showView(moveFocus = false) {
   if (active === deskPage) pendingEditor();
 }
 
-function writeMemory(stage) {
+function writeMemory(stage, prompt) {
   if (!can("notesCreate")) {
     pendingWrite = false;
+    pendingPrompt = undefined;
+    pendingStage = undefined;
     location.hash = "account";
     showView(true);
     return;
   }
   pendingWrite = true;
   pendingStage = stage;
+  pendingPrompt = prompt;
   if (location.hash === "#desk") showView();
   else location.hash = "desk";
 }
@@ -137,6 +150,7 @@ function updateAccess() {
   if (!can("notesCreate")) {
     pendingWrite = false;
     pendingStage = undefined;
+    pendingPrompt = undefined;
   }
   if (changed) {
     refreshDesk?.dispose();
@@ -156,7 +170,7 @@ function bindNavigation() {
   document.querySelector("[data-explore]").addEventListener("click", () => {
     document.querySelector("#journey").scrollIntoView({ block: "start" });
   });
-  document.querySelectorAll("[data-write]").forEach(button => {
+  document.querySelectorAll("[data-write]:not([data-ritual-write])").forEach(button => {
     button.addEventListener("click", () => writeMemory());
   });
   window.addEventListener("hashchange", () => showView(true));
@@ -178,6 +192,8 @@ async function start() {
   mountEntrance();
   bindNavigation();
   mountLoveClock(document.querySelector(".love-clock"), encounterAt);
+  mountLoveWorld(document.querySelector(".love-world"));
+  mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
   renderAlbum(findNotes(notes));
   showView();
   await initAccess();

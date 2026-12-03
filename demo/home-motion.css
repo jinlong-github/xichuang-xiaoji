@@ -56,34 +56,11 @@
   html[data-motion="on"] .hero[data-live="true"] .home-atmosphere > i {
     animation: home-keepsake-drift var(--duration, 18s) ease-in-out var(--delay) infinite;
   }
-  html[data-motion="on"] .hero[data-live="true"] .memory-cover {
-    animation: home-photo-float 7.5s ease-in-out -2s infinite;
-  }
-  html[data-motion="on"] .hero[data-live="true"] .snapshot-small {
-    animation: home-snapshot-float 9.5s ease-in-out -6s infinite;
-  }
-  html[data-motion="on"] .hero[data-live="true"] .gallery-spark {
-    animation: home-spark-glimmer 8s ease-in-out -3s infinite;
-  }
-  html[data-motion="on"] .hero[data-live="true"] .memory-cover:is(:focus-visible, :active) {
-    animation-play-state: paused;
-  }
+
 }
 @keyframes home-glow-drift {
   0%, 100% { transform: translate(-2%, -3%) scale(.95); opacity: .7; }
   50% { transform: translate(6%, 5%) scale(1.08); opacity: 1; }
-}
-@keyframes home-photo-float {
-  0%, 100% { translate: 0 0; }
-  50% { translate: 0 var(--photo-rise); }
-}
-@keyframes home-snapshot-float {
-  0%, 100% { translate: 0 .2rem; }
-  50% { translate: .2rem var(--photo-rise); }
-}
-@keyframes home-spark-glimmer {
-  0%, 100% { transform: translateY(0) rotate(-4deg) scale(.94); opacity: .65; }
-  50% { transform: translateY(-.35rem) rotate(5deg) scale(1.05); opacity: 1; }
 }
 @keyframes home-keepsake-drift {
   0% { transform: translate(-.5rem, 1.5rem) rotate(-15deg); opacity: 0; }
