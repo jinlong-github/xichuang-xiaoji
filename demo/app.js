@@ -5,7 +5,7 @@ import { mountGames } from "./games.js";
 import { mountJournal } from "./journal.js";
 import { findNotes } from "./markdown.js";
 import { openNote, renderAlbum } from "./paper-ui.js";
-import { mountRoom } from "./room.js";
+import { mountRoom, disposeRoom } from "./room.js";
 import { notes } from "./sample-data.js";
 import { mountCollection } from "./collection.js";
 import { mountMotion } from "./motion.js";
@@ -31,6 +31,7 @@ let pendingWrite = false;
 let pendingStage;
 let pendingPrompt;
 let contentIdentity;
+let contentSlot;
 let privateAccess = false;
 const gameContext = {
   notes, photoURL: path => path,
@@ -144,8 +145,10 @@ async function refreshContent() {
 }
 
 function updateAccess() {
-  const changed = contentIdentity !== accessState().user?.id || privateAccess !== canReadPrivate();
+  const changed = contentIdentity !== accessState().user?.id ||
+    contentSlot !== accessState().user?.slot || privateAccess !== canReadPrivate();
   contentIdentity = accessState().user?.id;
+  contentSlot = accessState().user?.slot;
   privateAccess = canReadPrivate();
   if (!can("notesCreate")) {
     pendingWrite = false;
@@ -156,7 +159,7 @@ function updateAccess() {
     refreshDesk?.dispose();
     refreshDesk = undefined;
     deskPage.querySelector("#journal").replaceChildren();
-    document.querySelector("#room-demo").replaceChildren();
+    disposeRoom(document.querySelector("#room-demo"));
     refreshContent();
     showView();
     return;
@@ -177,6 +180,7 @@ function bindNavigation() {
   window.addEventListener("focus", async () => {
     await refreshAccess();
     if (!deskPage.hidden && canReadPrivate()) refreshDesk?.();
+    if (requestedView() === "room") mountRoom(document.querySelector("#room-demo"));
     refreshCollection?.();
   });
   window.addEventListener("journal:changed", () => {
@@ -198,6 +202,7 @@ async function start() {
   showView();
   await initAccess();
   contentIdentity = accessState().user?.id;
+  contentSlot = accessState().user?.slot;
   privateAccess = canReadPrivate();
   refreshCollection = mountCollection(writeMemory);
   onAccessChange(updateAccess);
