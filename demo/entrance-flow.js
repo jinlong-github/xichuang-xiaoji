@@ -1,10 +1,13 @@
 const tau = Math.PI * 2;
+const openingStyle = { ring: .18, streams: .8, drops: .15, meeting: .3, dust: .25,
+  detail: 1, speed: 1 };
 const phases = {
-  hearts: { ring: .18, streams: .8, drops: .15, meeting: .3, dust: .25 },
-  hands: { ring: .16, streams: 1, drops: .22, meeting: .75, dust: .4 },
-  together: { ring: .13, streams: .12, drops: .22, meeting: .1, dust: .85 },
-  ready: { ring: .11, streams: .018, drops: .14, meeting: .025, dust: .65 },
-  reveal: { ring: .025, streams: 0, drops: 0, meeting: 0, dust: .12 }
+  hearts: openingStyle,
+  hands: { ring: .16, streams: 1, drops: .22, meeting: .75, dust: .4, detail: 1, speed: 1 },
+  together: { ring: .13, streams: .12, drops: .22, meeting: .1, dust: .85, detail: 1, speed: .6 },
+  ready: { ring: .11, streams: .018, drops: .14, meeting: .025, dust: .65, detail: 0, speed: .32 },
+  dissolve: openingStyle,
+  reveal: { ring: .025, streams: 0, drops: 0, meeting: 0, dust: .12, detail: 0, speed: .45 }
 };
 const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
 const clamp = value => Math.max(0, Math.min(1, finite(value)));
@@ -234,9 +237,14 @@ function drawHeartDrop(state, path, progress, size, time, opacity) {
 
 function styleAt(state) {
   const target = phases[state.phase];
-  const blend = ease((state.elapsed - state.changedAt) / (state.phase === "reveal" ? .6 : .85));
+  const duration = state.phase === "dissolve" ? 4 : state.phase === "reveal" ? .6 : 1.2;
+  const blend = ease((state.elapsed - state.changedAt) / duration);
   return Object.fromEntries(Object.keys(target).map(key =>
     [key, mix(state.previous[key], target[key], blend)]));
+}
+
+function detailOpacity(index, quiet, detail) {
+  return index < quiet ? 1 : ease(detail);
 }
 
 function drawRibbons(state, time, style) {
@@ -253,17 +261,19 @@ function drawRibbons(state, time, style) {
 }
 
 function drawCurrent(state, time, style) {
-  const quiet = state.phase === "ready" || state.still;
-  const count = quiet ? (state.layout.mobile ? 8 : 12) : state.layout.count;
-  for (let i = 0; i < count; i++) {
+  const quiet = state.layout.mobile ? 8 : 12;
+  for (let i = 0; i < state.layout.count; i++) {
+    const presence = detailOpacity(i, quiet, style.detail);
+    if (!presence) continue;
     const kind = i % 6 === 0 ? "left" : i % 6 === 1 ? "right" : "ring";
     const opacity = kind === "ring" ? style.ring * 1.5 : style.streams;
-    drawTrail(state, state.paths[kind], i, time, opacity);
+    drawTrail(state, state.paths[kind], i, time, opacity * presence);
   }
-  const drops = quiet ? 2 : state.layout.mobile ? 3 : 5;
+  const drops = state.layout.mobile ? 3 : 5;
   for (let i = 0; i < drops; i++) {
+    const presence = detailOpacity(i, 2, style.detail);
     const progress = cycle(.12 + i / drops + time * .075);
-    drawHeartDrop(state, state.paths.ring, progress, 3.2 + i % 3, time, style.drops);
+    drawHeartDrop(state, state.paths.ring, progress, 3.2 + i % 3, time, style.drops * presence);
   }
   drawGlow(state, { x: state.layout.cx, y: state.layout.height * .52 },
     state.layout.mobile ? 60 : 100, style.meeting * .45);
@@ -282,10 +292,11 @@ function drawStar(state, point, size, opacity) {
   context.stroke();
 }
 
-function drawDust(state, time, opacity) {
-  const quiet = state.phase === "ready" || state.still;
-  const count = state.layout.mobile ? (quiet ? 10 : 16) : (quiet ? 16 : 24);
+function drawDust(state, time, style) {
+  const count = state.layout.mobile ? 16 : 24;
   for (let i = 0; i < count; i++) {
+    const presence = detailOpacity(i, state.layout.mobile ? 10 : 16, style.detail);
+    if (!presence) continue;
     const progress = cycle(i * .381966 + time * (.018 + i % 3 * .002));
     const side = i % 2 ? -1 : 1;
     const lane = .29 + cycle(i * .618034) * .17;
@@ -295,7 +306,7 @@ function drawDust(state, time, opacity) {
       y: state.layout.height * (.84 - progress * .52)
     };
     const pulse = .5 + Math.sin(time * .6 + i) ** 2 * .5;
-    const alpha = opacity * Math.sin(progress * Math.PI) ** 2 * pulse;
+    const alpha = style.dust * presence * Math.sin(progress * Math.PI) ** 2 * pulse;
     const large = i % 5 === 0;
     const size = large ? (state.layout.mobile ? 28 : 42) : 5 + i % 4 * 2;
     drawGlow(state, point, size, alpha * (large ? .23 : .6));
@@ -315,7 +326,7 @@ function paint(state) {
   const style = state.still ? phases.ready : styleAt(state);
   drawRibbons(state, time, style);
   drawCurrent(state, time, style);
-  drawDust(state, state.still ? 5.8 : state.elapsed, style.dust);
+  drawDust(state, state.still ? 5.8 : state.elapsed, style);
   context.restore();
 }
 
@@ -370,9 +381,10 @@ function schedule(state) {
       const now = finite(timestamp, state.last ?? 0);
       const delta = state.last === null ? 0 : Math.max(0, now - state.last) / 1000;
       state.elapsed += delta;
-      state.motion += delta * (state.phase === "ready" ? .32 : state.phase === "together" ? .6 : 1);
+      const style = styleAt(state);
+      state.motion += delta * style.speed;
       state.last = now;
-      const interval = state.phase === "ready" ? 50 : state.layout.mobile ? 1000 / 30 : 1000 / 60;
+      const interval = mix(50, state.layout.mobile ? 1000 / 30 : 1000 / 60, style.detail);
       if (state.paintedAt === null || now - state.paintedAt >= interval - .5) {
         state.paintedAt = now;
         if (!render(state)) return;
