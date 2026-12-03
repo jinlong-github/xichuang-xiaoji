@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createHeartFlow } from "../demo/entrance-flow.js";
 
 function drawingContext() {
-  const state = { draws: 0, fail: false };
+  const state = { draws: 0, fail: false, energy: 0, points: [] };
   const draw = () => {
     if (state.fail) throw new Error("Canvas context lost");
     state.draws++;
@@ -14,6 +14,19 @@ function drawingContext() {
   const gradient = () => { draw(); return { addColorStop: draw }; };
   context.createLinearGradient = gradient;
   context.createRadialGradient = gradient;
+  context.clearRect = () => {
+    draw();
+    state.energy = 0;
+    state.points = [];
+  };
+  context.moveTo = (x, y) => {
+    draw();
+    if (state.points.length < 48) state.points.push([x, y]);
+  };
+  context.stroke = () => {
+    draw();
+    state.energy += Number(context.globalAlpha) || 0;
+  };
   return { context, state };
 }
 
@@ -38,8 +51,8 @@ function frameWindow() {
   });
   return { host, pending,
     listenerCount: () => [...listeners.values()].reduce((sum, set) => sum + set.size, 0),
-    advance() {
-      now += 50;
+    advance(milliseconds = 50) {
+      now += milliseconds;
       const callbacks = [...pending.values()];
       pending.clear();
       callbacks.forEach(callback => callback(now));
@@ -199,4 +212,56 @@ test("disposal before the first start removes subscriptions and prevents later w
   assert.equal(frames.listenerCount(), 0);
   assert.equal(state.draws, draws);
   assert.equal(canvas.getAttribute("data-ready"), "false");
+});
+
+test("dissolve restores water over four seconds and joins hearts without a position reset", t => {
+  const { flow, frames, state, canvas } = fixture(t);
+  flow.setPhase("ready");
+  flow.start();
+  frames.advance(0);
+  const before = state.draws;
+  flow.setPhase("dissolve");
+  assert.equal(state.draws, before);
+  frames.advance(50);
+  const early = state.energy;
+  frames.advance(1950);
+  const middle = state.energy;
+  frames.advance(2000);
+  assert.ok(early < middle, "incoming water fades in instead of appearing at full strength");
+  assert.ok(middle < state.energy, "dissolve continues developing through its fourth second");
+  const seam = state.points.map(point => [...point]);
+  const painted = state.draws;
+  flow.setPhase("hearts");
+  assert.equal(state.draws, painted, "a phase change does not clear or restart the canvas");
+  frames.host.dispatchEvent(new Event("resize"));
+  assert.deepEqual(state.points, seam, "the next cycle retains the current water positions");
+  assert.equal(canvas.getAttribute("data-ready"), "true");
+  assert.equal(frames.pending.size, 1);
+});
+
+test("repeated 28-second cycles retain one frame loop and a fixed set of listeners", t => {
+  const { flow, frames, state, canvas } = fixture(t);
+  const timing = [["hearts", 4], ["hands", 4], ["together", 8], ["ready", 8], ["dissolve", 4]];
+  flow.start();
+  frames.advance(0);
+  const listeners = frames.listenerCount();
+  const first = state.points.map(point => [...point]);
+  for (let round = 0; round < 3; round++) {
+    for (const [phase, seconds] of timing) {
+      const before = state.draws;
+      flow.setPhase(phase);
+      assert.equal(state.draws, before);
+      for (let second = 0; second < seconds; second++) {
+        frames.advance(1000);
+        assert.equal(frames.pending.size, 1);
+        assert.equal(frames.listenerCount(), listeners);
+        assert.equal(canvas.getAttribute("data-ready"), "true");
+      }
+    }
+  }
+  assert.notDeepEqual(state.points, first);
+  flow.stop();
+  assert.equal(frames.pending.size, 0);
+  flow.dispose();
+  assert.equal(frames.listenerCount(), 0);
 });

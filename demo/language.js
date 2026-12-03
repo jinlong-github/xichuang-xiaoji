@@ -17,7 +17,7 @@ const phrases = new Map(Object.entries({ ...site, ...account, ...desk, ...errors
   "幸好，是你。": "So glad it is you.",
   "人海很大，我的世界刚好有你。": "A world of people. My world has you.",
   "轻点进入，让故事继续。": "Tap to enter. Our story awaits.",
-  "跳过动画": "Skip animation", "进入我们的故事": "Enter our story",
+  "跳过本轮": "Skip this cycle", "进入我们的故事": "Enter our story",
   "重播心动开场": "Replay our entrance",
   "两个人的日常收藏夹": "A little collection of us",
   "把日子，": "Little days,", "过成": "our ", "我们的故事。": "favorite story.",

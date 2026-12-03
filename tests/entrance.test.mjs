@@ -1,165 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createEntranceController, mountEntrance, shouldPlayEntrance } from "../demo/entrance.js";
-
-class Element extends EventTarget {
-  constructor() {
-    super();
-    Object.assign(this, { dataset: {}, children: [], attributes: new Map(), focuses: [],
-      isConnected: true, hidden: false });
-  }
-  focus(options) { this.focuses.push(options); document.activeElement = this; }
-  closest(selector) { return selector === "[hidden]" && this.hidden ? this : null; }
-  setAttribute(name, value) {
-    this.attributes.set(name, value);
-    if (name.startsWith("data-")) this.dataset[this.dataKey(name)] = value;
-  }
-  removeAttribute(name) {
-    this.attributes.delete(name);
-    if (name.startsWith("data-")) delete this.dataset[this.dataKey(name)];
-    if (name === "open") this.open = false;
-  }
-  dataKey(name) { return name.slice(5).replace(/-([a-z])/g, (_, letter) => letter.toUpperCase()); }
-  append(...items) {
-    this.children.push(...items);
-    items.forEach(item => { item.isConnected = true; });
-  }
-  prepend(...items) { this.children.unshift(...items); }
-  remove() { this.isConnected = false; }
-}
-
-class Dialog extends Element {
-  constructor() {
-    super();
-    Object.assign(this, { open: false, showCalls: 0, closeCalls: 0, failShow: false });
-    this.nodes = Object.fromEntries([".entrance-skip", ".entrance-enter", "h2",
-      ".entrance-caption"].map(selector => [selector, new Element()]));
-  }
-  querySelector(selector) { return this.nodes[selector] ?? null; }
-  querySelectorAll(selector) {
-    return selector === "button" ?
-      [this.nodes[".entrance-skip"], this.nodes[".entrance-enter"]] : [];
-  }
-  showModal() {
-    this.showCalls++;
-    if (this.failShow || !this.isConnected) throw new Error("Dialog unavailable");
-    this.open = true;
-  }
-  close() {
-    if (!this.open) return;
-    this.closeCalls++;
-    this.open = false;
-    this.dispatchEvent(new Event("close"));
-  }
-}
-
-function page(options) {
-  const root = new Element();
-  root.dataset.motion = options.motion ?? "on";
-  if (options.boot) root.dataset.entranceBoot = options.boot;
-  const main = new Element(), opener = new Element(), replay = new Element();
-  const dialog = new Dialog(), body = new Element();
-  const loading = new Element();
-  loading.open = options.loadingOpen ?? true;
-  replay.hidden = true;
-  const doc = Object.assign(new EventTarget(), {
-    documentElement: root, body, activeElement: opener, hidden: Boolean(options.hidden),
-    otherDialog: Boolean(options.otherDialog),
-    createElement: tag => tag === "dialog" ? dialog : new Element(),
-    querySelector(selector) {
-      if (selector === "#main") return main;
-      if (selector === "#entrance-replay") return replay;
-      if (selector === "#entrance-loading") return options.boot ? loading : null;
-      if (selector === "dialog[open]") return this.otherDialog || dialog.open ? dialog : null;
-      if (selector === "#love-entrance") {
-        return body.children.find(item => item.id === "love-entrance" && item.isConnected) ?? null;
-      }
-      return null;
-    }
-  });
-  return { document: doc, window: new EventTarget(), root, main, opener, replay, dialog, loading };
-}
-
-function frames() {
-  const pending = new Map();
-  let sequence = 0;
-  return { pending,
-    request: callback => { pending.set(++sequence, callback); return sequence; },
-    cancel: id => pending.delete(id),
-    flush() {
-      const callbacks = [...pending.values()];
-      pending.clear();
-      callbacks.forEach(callback => callback(0));
-    }
-  };
-}
-
-function flowSpy() {
-  const calls = { starts: [], phases: [], stops: 0, disposals: 0 };
-  return { calls,
-    start: still => calls.starts.push(still),
-    setPhase: phase => calls.phases.push(phase),
-    stop() { calls.stops++; },
-    dispose() { calls.disposals++; }
-  };
-}
-
-function replaceGlobals(replacements) {
-  const originals = Object.keys(replacements).map(key =>
-    [key, Object.getOwnPropertyDescriptor(globalThis, key)]);
-  for (const [key, value] of Object.entries(replacements)) {
-    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
-  }
-  return () => {
-    for (const [key, descriptor] of originals) {
-      if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-      else delete globalThis[key];
-    }
-  };
-}
-
-function fixture(t, options = {}) {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
-  const context = page(options);
-  context.frames = frames();
-  context.flow = options.noFlow ? null : flowSpy();
-  context.location = { hash: options.hash ?? "" };
-  context.storageCalls = 0;
-  const blockedStorage = () => { context.storageCalls++; throw new Error("Storage blocked"); };
-  const restore = replaceGlobals({ document: context.document, window: context.window,
-    location: context.location,
-    sessionStorage: { getItem: blockedStorage, setItem: blockedStorage },
-    requestAnimationFrame: context.frames.request, cancelAnimationFrame: context.frames.cancel });
-  const controllers = [];
-  context.mount = () => {
-    const controller = mountEntrance();
-    if (controller) controllers.push(controller);
-    return controller;
-  };
-  if (!options.mount) {
-    context.controller = createEntranceController(context.dialog, context.flow);
-    controllers.push(context.controller);
-  }
-  t.after(() => { controllers.forEach(controller => controller.dispose()); restore(); });
-  return context;
-}
-
-function assertGate(context, phase) {
-  assert.equal(context.dialog.open, true);
-  assert.equal(context.root.dataset.introActive, "true");
-  if (phase) assert.equal(context.dialog.dataset.phase, phase);
-}
-function assertReleased(context) {
-  assert.equal(context.dialog.open, false);
-  assert.equal(context.root.dataset.introActive, undefined);
-}
-function click(context, action = "enter") {
-  context.dialog.nodes[".entrance-" + action].dispatchEvent(new Event("click"));
-}
-function motion(context, value) {
-  context.root.dataset.motion = value;
-  context.window.dispatchEvent(new Event("journal:motion"));
-}
+import { shouldPlayEntrance } from "../demo/entrance.js";
+import { Element, fixture, assertGate, assertReleased, click, motion }
+  from "./entrance-fixture.mjs";
 
 test("only the home URL qualifies; motion and remembered sessions do not bypass the gate", () => {
   for (const hash of ["", "#home"]) assert.equal(shouldPlayEntrance(hash), true);
@@ -167,22 +10,6 @@ test("only the home URL qualifies; motion and remembered sessions do not bypass 
     "#timeline", "#games", "#unknown", "#home?return=account"]) {
     assert.equal(shouldPlayEntrance(hash), false, hash);
   }
-});
-
-test("hands precede the figures and ready stays locked beyond sixty seconds", t => {
-  const context = fixture(t);
-  assert.equal(context.controller.play(true), true);
-  assertGate(context, "hearts");
-  assert.equal(context.document.activeElement, context.dialog.nodes[".entrance-enter"]);
-  for (const [elapsed, phase] of [[1599, "hearts"], [1, "hands"], [1799, "hands"],
-    [1, "together"], [4199, "together"], [1, "ready"], [60000, "ready"]]) {
-    t.mock.timers.tick(elapsed);
-    assertGate(context, phase);
-  }
-  assert.equal(context.dialog.closeCalls, 0);
-  assert.equal(context.main.focuses.length, 0);
-  assert.equal(context.storageCalls, 0);
-  assert.deepEqual(context.flow.calls.phases, ["hearts", "hands", "together", "ready"]);
 });
 
 test("only Enter leaves: repeated clicks share the exact 800ms transition and cancel phases", t => {
@@ -216,7 +43,7 @@ for (const action of ["skip", "Escape"]) {
     if (action === "Escape") assert.equal(event.defaultPrevented, true);
     assertGate(context, "ready");
     assert.equal(context.document.activeElement, context.dialog.nodes[".entrance-enter"]);
-    t.mock.timers.tick(60000);
+    t.mock.timers.tick(1000);
     assertGate(context, "ready");
     assert.equal(context.opener.focuses.length, 0);
     assert.deepEqual(context.flow.calls.phases, ["hearts", "ready"]);
@@ -234,7 +61,7 @@ test("Escape key prevents native dismissal and page handlers while other keys st
     assertGate(context, key === "Escape" ? "ready" : "hearts");
   }
   assert.equal(context.document.activeElement, context.dialog.nodes[".entrance-enter"]);
-  t.mock.timers.tick(60000);
+  t.mock.timers.tick(1000);
   assertGate(context, "ready");
   assert.equal(context.dialog.closeCalls, 0);
   assert.equal(context.main.focuses.length, 0);
@@ -254,7 +81,7 @@ test("motion off opens a static gate and requires an explicit immediate Enter", 
   assert.equal(context.main.focuses.length, 1);
 });
 
-test("changing motion preserves the gate and resumes ready ambience without replaying", t => {
+test("changing motion preserves the gate and resumes ambience from ready", t => {
   const context = fixture(t);
   context.controller.play();
   motion(context, "off");
@@ -266,7 +93,7 @@ test("changing motion preserves the gate and resumes ready ambience without repl
   assertGate(context, "ready");
   assert.equal(context.dialog.dataset.still, "false");
   assert.equal(context.flow.calls.starts.at(-1), false);
-  t.mock.timers.tick(60000);
+  t.mock.timers.tick(1000);
   assertGate(context, "ready");
   assert.equal(context.flow.calls.phases.filter(phase => phase === "hearts").length, 1);
 });
@@ -357,6 +184,9 @@ for (const cleanup of ["native-close", "finish"]) {
   test(cleanup + " safely releases the page and cancels all later phase callbacks", t => {
     const context = fixture(t);
     context.controller.play();
+    t.mock.timers.tick(4000);
+    assert.equal(context.dialog.dataset.copyChanging, "true");
+    const title = context.dialog.nodes.h2.textContent;
     if (cleanup === "native-close") context.dialog.close();
     else context.controller.finish(false);
     assertReleased(context);
@@ -365,6 +195,10 @@ for (const cleanup of ["native-close", "finish"]) {
     assert.deepEqual(context.flow.calls.phases, phases);
     assert.equal(context.flow.calls.stops, 1);
     assert.equal(context.opener.focuses.length, 0);
+    assert.equal(context.dialog.nodes.h2.textContent, title);
+    assert.equal(context.dialog.dataset.copyChanging, undefined);
+    assert.equal(context.timers.pending.size, 0);
+    assert.deepEqual(context.timers.clearedExpired, []);
   });
 }
 
@@ -386,6 +220,8 @@ test("manual entry restores its opener and replay starts without the old leaving
 test("dispose is idempotent, releases the lock, and prevents work after reconnection", t => {
   const context = fixture(t);
   context.controller.play();
+  t.mock.timers.tick(4000);
+  assert.equal(context.dialog.dataset.copyChanging, "true");
   context.controller.dispose();
   context.controller.dispose();
   assertReleased(context);
@@ -394,9 +230,13 @@ test("dispose is idempotent, releases the lock, and prevents work after reconnec
   context.dialog.isConnected = true;
   assert.equal(context.controller.play(), false);
   context.window.dispatchEvent(new Event("pageshow"));
+  motion(context, "on");
   t.mock.timers.tick(60000);
   assertReleased(context);
   assert.equal(context.opener.focuses.length, 0);
+  assert.equal(context.dialog.dataset.copyChanging, undefined);
+  assert.equal(context.timers.pending.size, 0);
+  assert.deepEqual(context.timers.clearedExpired, []);
 });
 
 test("each new home mount opens despite blocked storage and static preference", t => {

@@ -16,12 +16,27 @@ function announceState() {
   window.dispatchEvent(new Event("journal:entrance"));
 }
 
-function setPhase(state, phase) {
+function setCopy(state, phase, immediate) {
+  const words = copy[phase];
+  if (!words || (!immediate && state.copyText === words[0])) return;
+  const apply = () => {
+    state.dialog.querySelector("h2").textContent = words[0];
+    state.dialog.querySelector(".entrance-caption").textContent = words[1];
+    state.copyText = words[0];
+    state.dialog.removeAttribute("data-copy-changing");
+  };
+  if (immediate || state.still || document.hidden) apply();
+  else {
+    state.dialog.dataset.copyChanging = "true";
+    later(state, 650, apply);
+  }
+}
+
+function setPhase(state, phase, immediate = false) {
+  const previous = state.dialog.dataset.phase;
   state.dialog.dataset.phase = phase;
   state.flow?.setPhase(phase);
-  const words = copy[phase] || copy.ready;
-  state.dialog.querySelector("h2").textContent = words[0];
-  state.dialog.querySelector(".entrance-caption").textContent = words[1];
+  setCopy(state, phase, immediate || previous === "dissolve");
 }
 
 function setMotion(state) {
@@ -31,7 +46,18 @@ function setMotion(state) {
 
 function stopTimers(state) {
   state.timers.forEach(timer => clearTimeout(timer));
-  state.timers = [];
+  state.timers.clear();
+  state.dialog.removeAttribute("data-copy-changing");
+}
+
+function syncFlow(state, paused = false) {
+  if (paused) {
+    if (state.flowMode !== null) state.flow?.stop();
+    state.flowMode = null;
+  } else if (state.flowMode !== state.still) {
+    state.flow?.start(state.still);
+    state.flowMode = state.still;
+  }
 }
 
 function finishEntrance(state, restoreFocus = true) {
@@ -40,7 +66,7 @@ function finishEntrance(state, restoreFocus = true) {
   state.leaving = false;
   state.suspended = false;
   stopTimers(state);
-  state.flow?.stop();
+  syncFlow(state, true);
   document.documentElement.removeAttribute("data-intro-active");
   state.dialog.removeAttribute("data-leaving");
   if (state.dialog.open) state.dialog.close();
@@ -53,9 +79,27 @@ function finishEntrance(state, restoreFocus = true) {
 }
 
 function later(state, delay, callback) {
-  state.timers.push(setTimeout(() => {
+  const timer = setTimeout(() => {
+    state.timers.delete(timer);
     if (state.active) callback();
-  }, delay));
+  }, delay);
+  state.timers.add(timer);
+}
+
+function scheduleCycle(state, fromReady = false) {
+  if (!state.active || state.leaving || state.still || state.suspended) return;
+  if (!fromReady) {
+    for (const [delay, phase] of [[4000, "hands"], [8000, "together"], [16000, "ready"]]) {
+      later(state, delay, () => setPhase(state, phase));
+    }
+  }
+  later(state, fromReady ? 8000 : 24000, () => setPhase(state, "dissolve"));
+  later(state, fromReady ? 12000 : 28000, () => {
+    if (state.leaving || state.still || state.suspended) return;
+    stopTimers(state);
+    setPhase(state, "hearts", true);
+    scheduleCycle(state);
+  });
 }
 
 function settleReady(state, focus = false, paused = document.hidden) {
@@ -63,9 +107,9 @@ function settleReady(state, focus = false, paused = document.hidden) {
   stopTimers(state);
   state.suspended = paused;
   setMotion(state);
-  setPhase(state, "ready");
-  if (paused) state.flow?.stop();
-  else state.flow?.start(state.still);
+  setPhase(state, "ready", true);
+  syncFlow(state, paused);
+  scheduleCycle(state, true);
   if (focus && !document.hidden) {
     state.dialog.querySelector(".entrance-enter").focus({ preventScroll: true });
   }
@@ -104,18 +148,14 @@ function playEntrance(state, automatic) {
   state.suspended = false;
   state.dialog.removeAttribute("data-leaving");
   setMotion(state);
-  setPhase(state, state.still ? "ready" : "hearts");
+  setPhase(state, state.still ? "ready" : "hearts", true);
   try { state.dialog.showModal(); } catch { return false; }
   state.active = true;
   document.documentElement.dataset.introActive = "true";
   state.dialog.querySelector(".entrance-enter").focus({ preventScroll: true });
   announceState();
-  state.flow?.start(state.still);
-  if (!state.still) {
-    later(state, 1600, () => setPhase(state, "hands"));
-    later(state, 3400, () => setPhase(state, "together"));
-    later(state, 7600, () => setPhase(state, "ready"));
-  }
+  syncFlow(state);
+  scheduleCycle(state);
   return true;
 }
 
@@ -154,8 +194,9 @@ function listenEntrance(state, events) {
 }
 
 export function createEntranceController(dialog, flow = null) {
-  const state = { dialog, flow, active: false, disposed: false, timers: [], returnFocus: null,
-    leaving: false, suspended: false, still: false };
+  const state = { dialog, flow, active: false, disposed: false, timers: new Set(),
+    returnFocus: null, leaving: false, suspended: false, still: false,
+    copyText: null, flowMode: null };
   const events = new AbortController();
   listenEntrance(state, events);
   return {
@@ -182,15 +223,14 @@ function entranceDialog() {
   dialog.setAttribute("aria-labelledby", "entrance-title");
   dialog.setAttribute("aria-describedby", "entrance-caption entrance-hint");
   dialog.innerHTML = `
-    <button class="entrance-skip" type="button">跳过动画</button>
+    <button class="entrance-skip" type="button">跳过本轮</button>
     <div class="entrance-copy">
       <span class="entrance-eyebrow" translate="no">LONGLONG &amp; JINGJING</span>
       <h2 id="entrance-title">万千心动，都奔向你。</h2>
       <p id="entrance-caption" class="entrance-caption">在所有可能里，我们选择了彼此。</p>
     </div>
     <button class="entrance-enter" type="button">进入我们的故事</button>
-    <p id="entrance-hint" class="entrance-hint">轻点进入，让故事继续。</p>
-    <span class="entrance-progress" aria-hidden="true"><i></i></span>`;
+    <p id="entrance-hint" class="entrance-hint">轻点进入，让故事继续。</p>`;
   dialog.prepend(makeEntranceScene());
   return dialog;
 }
