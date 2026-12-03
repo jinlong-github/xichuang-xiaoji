@@ -1,4 +1,5 @@
 import { parseNote } from "./markdown.js";
+import { previewMode } from "./preview-mode.js";
 import { accessState, apiFetch, canReadPrivate } from "./access.js";
 import { requireCollectionAccess, requireNoteAction } from "./journal-permissions.js";
 
@@ -69,6 +70,7 @@ export async function downloadNoteAssets(note) {
     requireCollectionAccess();
     if (asset.blob) assets.push(asset);
     else {
+      if (previewMode()) throw new Error("测试配图尚未保存到当前浏览器。");
       const response = await fetch(asset.url, { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) throw new Error("配图读取失败，请刷新权限后重试。");
       assets.push({ ...asset, blob: await response.blob() });

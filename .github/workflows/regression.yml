@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       CI: "true"
@@ -33,3 +33,11 @@ jobs:
       - run: npm run install:ci
       - run: npm install --prefix tencent --include=dev --ignore-scripts --no-package-lock
       - run: npm run regression
+      - name: Install isolated browser test dependency
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --no-package-lock playwright@1.56.1
+          "$RUNNER_TEMP/browser/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Browser preview regression
+        run: |
+          export PREVIEW_BROWSER_MODULE="$RUNNER_TEMP/browser/node_modules/playwright/index.mjs"
+          node scripts/preview-browser.mjs

@@ -1,0 +1,26 @@
+.preview-banner {
+  width: min(75rem, 100% - 2 * var(--gutter));
+  margin: .6rem auto 0;
+  padding: .5rem .8rem;
+  border: 1px dashed var(--line);
+  border-radius: .85rem;
+  background: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: .45rem .8rem;
+  font-size: .78rem;
+  color: var(--muted);
+}
+.preview-note { display: flex; flex-wrap: wrap; gap: .2rem .6rem; }
+.preview-note strong { color: var(--accent-deep); }
+.preview-role { display: flex; align-items: center; gap: .4rem; }
+.preview-role select {
+  min-height: 2.1rem;
+  padding: .3rem 1.8rem .3rem .55rem;
+  border: 1px solid var(--line);
+  border-radius: .6rem;
+  background-color: var(--sweet);
+}
+.preview-settings { max-width: 44rem; }

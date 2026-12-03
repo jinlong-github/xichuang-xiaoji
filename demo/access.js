@@ -1,4 +1,6 @@
 import { permissionMask, permissionsFromMask, permissionLabel } from "./permissions.js";
+import { previewMode } from "./preview-mode.js";
+import { previewFetch } from "./preview-api.js";
 
 const listeners = new Set();
 let pending;
@@ -41,6 +43,13 @@ function updateAttributes() {
     }
   }
   const entry = globalThis.document?.querySelector("#account-entry");
+  if (entry && previewMode()) {
+    entry.textContent = "开发体验";
+    entry.dataset.englishText = "Preview";
+    entry.setAttribute("aria-label", "开发体验设置");
+    entry.dataset.englishLabel = "Development preview settings";
+    return;
+  }
   if (entry) entry.textContent = state.canAdmin ? "管理员 · 账户" : state.canReadPrivate ?
     state.user.slot + (state.canWrite ? " · 账户" : " · 只读") :
     state.authenticated ? "游客 · 账户" : "游客 · 登录";
@@ -83,6 +92,7 @@ async function recoverAccess(status, path) {
 export async function apiFetch(path, options = {}) {
   if (!path.startsWith("/api/") || path.includes("\\")) throw new Error("无效的服务地址。");
   if (state.offline) throw new Error("离线版仅供浏览，请使用在线网站。");
+  if (previewMode()) return previewFetch(path, options);
   const headers = new Headers(options.headers || {});
   if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");

@@ -2,6 +2,8 @@ import { accessState, apiFetch, refreshAccess, onAccessChange } from "./access.j
 import { permissionCatalog } from "./permissions.js";
 import { node, action, status } from "./account-elements.js";
 import { mountUserManagement } from "./account-users.js";
+import { previewMode } from "./preview-mode.js";
+import { renderPreviewSettings } from "./preview-ui.js";
 
 const pendingKey = "xichuang-pending-invite";
 let root;
@@ -180,11 +182,18 @@ export function renderAccount(container) {
   root = container;
   stopManagement?.();
   stopManagement = undefined;
+  if (previewMode()) return renderPreviewSettings(container);
   const session = accessState();
   readInvitation();
   const layout = node("div", undefined, "account-overview");
   layout.append(identityCard(session), permissionCard(session));
   root.replaceChildren(layout);
+  if (document.documentElement.dataset.devPreview === "true" && !session.offline) {
+    const link = node("a", "返回免登录开发体验", "text-button");
+    link.dataset.englishText = "Return to development preview";
+    link.href = "?mode=demo#home";
+    root.append(link);
+  }
   if (!session.ready) return;
   if (!session.offline && !session.error && !session.canWrite && !session.user?.slot) {
     root.append(invitationCard(session));
@@ -197,6 +206,7 @@ export function renderAccount(container) {
 }
 
 function updateOverview(session) {
+  if (previewMode()) return;
   const layout = root?.querySelector(".account-overview");
   if (!layout) return;
   layout.replaceChildren(identityCard(session), permissionCard(session));

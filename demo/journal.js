@@ -1,4 +1,5 @@
 import { uiMessage, original } from "./language.js";
+import { previewMode } from "./preview-mode.js";
 import { findNotes } from "./markdown.js";
 import { download, draftAction, readFolder, readLegacyDrafts } from "./note-files.js";
 import { downloadNoteAssets, privateCloudCopy } from "./cloud-notes.js";
@@ -248,9 +249,12 @@ function bind(state, root) {
 function syncPermissions(state, root) {
   if (!canUseDesk(state)) return clearJournal(state, root);
   for (const name of ["write", "legacy"]) {
-    root.querySelector('[data-do="' + name + '"]').hidden = !can("notesCreate");
+    root.querySelector('[data-do="' + name + '"]').hidden = !can("notesCreate") ||
+      (name === "legacy" && previewMode());
   }
-  state.ui.permissions.textContent = accessState().canWrite ?
+  state.ui.permissions.textContent = previewMode() ?
+    "开发体验：记录及照片仅保存在本浏览器，不会上传或公开到正式网站。" :
+    accessState().canWrite ?
     "操作按当前授权显示；权限变化会自动同步，未保存内容仍保留。" :
     "当前为只读成员，可以浏览私密记录和下载备份；修改权限由管理员开启。";
   state.editor.syncPermissions();

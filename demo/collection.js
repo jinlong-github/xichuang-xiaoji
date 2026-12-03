@@ -8,6 +8,7 @@ import { element, action } from "./journal-view.js";
 import { memoryImage, memoryExcerpt, openMemory } from "./memory-ui.js";
 import { memoryDate } from "./album-date.js";
 import { accessState, can, canReadPrivate } from "./access.js";
+import { previewMode } from "./preview-mode.js";
 
 const chapterLines = [
   "故事开始的地方，是刚好遇见你。",
@@ -153,6 +154,7 @@ function render(state) {
   }
   document.querySelector("#source-help").textContent = state.source === "sample" ?
     "以下故事按相遇起点模拟，切换「我们的记录」浏览收藏的时光。" :
+    previewMode() ? "这里只显示当前浏览器的测试记录，不会上传至正式网站。" :
     canReadPrivate() ? "成员可查看公开与私密记录，修改操作按管理员授权开放。" :
       "这里只展示已公开的记录。游客可以浏览，登录后的指定成员才能修改。";
   paintTabs(state);

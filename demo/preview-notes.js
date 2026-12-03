@@ -1,0 +1,58 @@
+import { parseNote, rasterType } from "./markdown.js";
+import { fail, expectPreview, touch, replacePreview } from "./preview-records.js";
+
+function notePayload(form) {
+  try {
+    const value = JSON.parse(form.get("note"));
+    if (typeof value.path !== "string" || typeof value.source !== "string" ||
+      value.source.length > 300000 || !Array.isArray(value.assets)) throw new Error();
+    if (value.assets.length > 12) throw new Error();
+    parseNote(value.path, value.source);
+    return value;
+  } catch { fail(400, "小记格式或容量有误。"); }
+}
+
+function previewAsset(form, value, old) {
+  if (typeof value.path !== "string" || !rasterType(value.path)) fail(400, "照片格式有误。");
+  if (value.id) {
+    const prior = old?.assets.find(asset => asset.id === value.id && asset.path === value.path);
+    if (!prior) fail(400, "未找到这张测试照片。");
+    return prior;
+  }
+  const blob = form.get(value.field);
+  if (!(blob instanceof Blob) || blob.size > 8 * 1024 * 1024 ||
+    blob.type !== rasterType(value.path)) fail(400, "请选择有效照片（每张最多 8 MiB）。");
+  return { id: crypto.randomUUID(), path: value.path, blob };
+}
+
+function saveNote(data, id, form) {
+  const input = notePayload(form);
+  const old = data.notes.find(note => note.id === id);
+  expectPreview(input.revision, old);
+  if (!old && data.notes.length >= 200) fail(409, "开发测试小记已达 200 篇。");
+  const assets = input.assets.map(value => previewAsset(form, value, old));
+  if (assets.reduce((size, asset) => size + asset.blob.size, 0) > 20 * 1024 * 1024) {
+    fail(413, "单篇测试小记的配图超过 20 MiB。");
+  }
+  const value = touch({ id, path: input.path, source: input.source,
+    fields: input.fields ?? null, published: Boolean(input.published), assets });
+  data.notes = replacePreview(data.notes, value);
+  return { note: value };
+}
+
+export function previewNotes(data, path, method, body) {
+  if (path === "/api/notes" && method === "GET") return { notes: data.notes };
+  const match = /^\/api\/notes\/([^/]+)$/.exec(path);
+  if (!match) fail(404, "开发预览不支持此接口。");
+  const id = decodeURIComponent(match[1]);
+  if (!/^draft:[\w-]{1,100}$/.test(id)) fail(400, "小记编号无效。");
+  if (method === "PUT") return saveNote(data, id, body);
+  if (method === "DELETE") {
+    const old = data.notes.find(note => note.id === id);
+    if (!old) fail(409, "测试小记已删除。");
+    expectPreview(body.revision, old);
+    data.notes = data.notes.filter(note => note.id !== id);
+    return { deleted: id };
+  }
+  fail(405, "开发预览不支持此操作。");
+}
