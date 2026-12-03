@@ -84,6 +84,9 @@ async function mutate(state, operation) {
       body: JSON.stringify(operation.body) });
     if (!current(state)) return;
     operation.apply(response);
+    if (operation.path.startsWith(wishPath)) {
+      window.dispatchEvent(new Event("room:wishes-changed"));
+    }
     roomStatus(operation.status, ...operation.success);
     draw(state);
   } catch (error) {

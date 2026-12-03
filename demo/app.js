@@ -11,6 +11,7 @@ import { mountCollection } from "./collection.js";
 import { mountMotion } from "./motion.js";
 import { mountLoveClock } from "./love-clock.js";
 import { mountLoveWorld } from "./love-world.js";
+import { mountDecorStudio } from "./decor-studio.js";
 import { mountTogether } from "./together.js";
 import { mountEntrance } from "./entrance.js";
 import { memoryDate } from "./album-date.js";
@@ -26,6 +27,7 @@ const deskPage = document.querySelector('[data-page="desk"]');
 const game = document.querySelector("#game");
 let refreshDesk;
 let refreshCollection;
+let refreshDecor;
 let contentVersion = 0;
 let pendingWrite = false;
 let pendingStage;
@@ -94,6 +96,7 @@ function showView(moveFocus = false) {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   if (active === deskPage) pendingEditor();
+  refreshDecor?.();
 }
 
 function writeMemory(stage, prompt) {
@@ -196,7 +199,9 @@ async function start() {
   mountEntrance();
   bindNavigation();
   mountLoveClock(document.querySelector(".love-clock"), encounterAt);
-  mountLoveWorld(document.querySelector(".love-world"));
+  const homeWorld = document.querySelector(".love-world");
+  mountLoveWorld(homeWorld);
+  refreshDecor = mountDecorStudio(document.querySelector("#decor-studio"), homeWorld);
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
   renderAlbum(findNotes(notes));
   showView();

@@ -1,3 +1,5 @@
+import { decorLayers } from "./decor-art.js";
+
 export const worldArt = `
 <svg viewBox="0 0 640 500" xmlns="http://www.w3.org/2000/svg" focusable="false">
   <defs>
@@ -178,5 +180,6 @@ export const worldArt = `
       <path d="M351 385q-7-6 0-12t0-12M359 385q7-6 0-12t0-12"/>
     </g>
   </g>
+  ${decorLayers()}
   <rect width="640" height="500" fill="url(#world-paper)" pointer-events="none"/>
 </svg>`;

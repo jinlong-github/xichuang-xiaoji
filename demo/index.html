@@ -38,6 +38,7 @@
   <link rel="stylesheet" href="activities.css">
   <link rel="stylesheet" href="journal.css">
   <link rel="stylesheet" href="room.css">
+  <link rel="stylesheet" href="decor.css">
   <link rel="stylesheet" href="access.css">
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="timeline.css">
@@ -132,6 +133,9 @@
           <figcaption class="world-caption" id="world-caption">
             <div><span class="world-chapter" translate="no">OUR LITTLE HOME</span>
               <strong data-english-text="Home is wherever you are.">有你的地方，就是家。</strong></div>
+            <div class="world-caption-actions">
+              <a class="world-decor-link text-button" href="#room" data-requires-private
+                data-english-text="Decorate">布置小屋</a>
             <button class="world-light" type="button" aria-pressed="false"
               data-english-label="Night lights" aria-label="夜晚灯光">
               <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
@@ -141,6 +145,7 @@
               </svg>
               <span data-english-text="Night lights">夜晚灯光</span>
             </button>
+            </div>
           </figcaption>
         </figure>
       </div>
@@ -336,6 +341,42 @@
     </section>
     <section data-page="room" hidden aria-labelledby="room-title">
       <div class="page-heading"><h1 id="room-title">双人空间</h1></div>
+      <section class="decor-studio" id="decor-studio" aria-labelledby="decor-title"
+        data-requires-private>
+        <div class="decor-heading">
+          <div><p class="section-kicker" translate="no">GROWING TOGETHER</p>
+            <h2 id="decor-title" data-english-text="Our growing home">一起布置小屋</h2></div>
+          <button type="button" class="text-button" data-decor-refresh
+            data-english-text="Sync room">同步小屋</button>
+        </div>
+        <p class="decor-description"
+          data-english-text="Our memories and fulfilled wishes unlock little decorations.">
+          用我们的回忆与完成的愿望，解锁一件件小装饰。</p>
+        <div class="decor-layout">
+          <div class="decor-preview">
+            <figure class="love-world" data-world-mode="day">
+              <div class="world-art" aria-hidden="true"></div>
+              <figcaption class="world-caption">
+                <strong data-english-text="Our shared room">我们的专属小屋</strong>
+                <button class="world-light" type="button" aria-pressed="false"
+                  data-english-text="Night lights">夜晚灯光</button>
+              </figcaption>
+            </figure>
+          </div>
+          <div>
+            <div class="decor-stats">
+              <div class="decor-stat"><strong data-decor-memories translate="no">—</strong>
+                <span data-english-text="Memories">云端回忆</span></div>
+              <div class="decor-stat"><strong data-decor-wishes translate="no">—</strong>
+                <span data-english-text="Wishes fulfilled">完成愿望</span></div>
+              <div class="decor-stat"><strong data-decor-unlocked translate="no">—</strong>
+                <span data-english-text="Collected">已收藏装饰</span></div>
+            </div>
+            <div class="decor-list" data-decor-list></div>
+            <p class="decor-status" data-decor-status role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
       <div id="room-demo"></div>
     </section>
     <section data-page="desk" hidden aria-label="我们的书桌"><section id="journal"></section></section>
