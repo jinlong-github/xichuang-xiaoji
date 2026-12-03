@@ -7,7 +7,7 @@
   padding: .5rem;
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
-  background: var(--sweet);
+  background: linear-gradient(120deg, var(--sweet), var(--sweet-lilac));
   box-shadow: var(--shadow);
 }
 .game-choice {
@@ -27,7 +27,9 @@
   transition: color .16s, background .16s;
 }
 .game-choice[aria-selected="true"] {
-  color: var(--accent); background: var(--surface); border-color: var(--line);
+  color: var(--accent-deep);
+  background: var(--surface);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
   box-shadow: var(--shadow);
 }
 .game-choice-icon {

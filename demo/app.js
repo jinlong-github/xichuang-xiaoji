@@ -1,4 +1,5 @@
 import { mountAppearance } from "./appearance.js";
+import { mountPageArt } from "./page-art.js";
 import { mountPreviewBanner } from "./preview-ui.js";
 import { participants, encounterAt } from "./participants.js";
 import { renderDay, syncDayPermissions } from "./activities.js";
@@ -209,6 +210,7 @@ function bindNavigation() {
 
 async function start() {
   mountAppearance();
+  mountPageArt();
   mountPreviewBanner();
   renderCover();
   mountMotion();

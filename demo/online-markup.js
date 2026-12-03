@@ -7,19 +7,21 @@ function match(kind) {
     <p class="muted" data-online-denied data-english-text="Use a bound partner account to play.">
       请使用已绑定的情侣账号。</p>
     <div data-online-member hidden>
-      <div class="online-match-status"><strong data-online-seat></strong>
-        <span data-online-status role="status"></span></div>
-      <div class="room-actions">
-        <button class="button" type="button" data-online-start
-          data-english-text="Start a game">开始新局</button>
-        <button class="text-button" type="button" data-online-resign
-          data-english-text="Resign">认输</button>
-        <button class="text-button" type="button" data-online-refresh
-          data-english-text="Sync game">同步棋局</button>
+      <div class="online-match-tools">
+        <div class="online-match-status"><strong data-online-seat></strong>
+          <span data-online-status role="status"></span></div>
+        <div class="room-actions">
+          <button class="button" type="button" data-online-start
+            data-english-text="Start a game">开始新局</button>
+          <button class="text-button" type="button" data-online-resign
+            data-english-text="Resign">认输</button>
+          <button class="text-button" type="button" data-online-refresh
+            data-english-text="Sync game">同步棋局</button>
+        </div>
+        <p class="online-feedback" role="status" data-online-feedback></p>
       </div>
       <div class="online-board" data-kind="${kind}" role="group" aria-label="${cn}"
         data-english-label="${en}"></div>
-      <p class="online-feedback" role="status" data-online-feedback></p>
     </div>
   </section>`;
 }

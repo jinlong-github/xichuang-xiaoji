@@ -13,11 +13,40 @@
   color: var(--muted);
 }
 .album-copy { display: flex; flex-direction: column; align-items: flex-start; }
-.album-title { font: 750 clamp(1.18rem, 2vw, 1.5rem)/1.5 var(--sans); }
+.album-title { font: 700 clamp(1.08rem, 1.8vw, 1.45rem)/1.5 var(--serif); }
 .album-copy, .reader-body { min-width: 0; overflow-wrap: anywhere; }
-.album-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.album-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.8rem, 2vw, 1.5rem);
+  margin-top: 1.2rem;
+}
 .album-card {
-  min-width: 0; padding: .65rem; border-radius: var(--card-radius); overflow: hidden;
+  position: relative;
+  min-width: 0;
+  padding: .7rem;
+  border-radius: 1.25rem;
+  overflow: hidden;
+  background: linear-gradient(155deg, var(--surface) 68%, var(--sweet-alt));
+}
+.album-card:nth-child(3n + 2) {
+  background: linear-gradient(155deg, var(--surface) 68%, var(--sweet-lilac));
+}
+.album-card:nth-child(3n) {
+  background: linear-gradient(155deg, var(--surface) 68%, var(--sweet-mint));
+}
+.album-card::before {
+  content: "";
+  position: absolute;
+  top: .42rem;
+  left: 50%;
+  width: 3.2rem;
+  height: .78rem;
+  background: color-mix(in srgb, var(--tint) 78%, transparent);
+  border: 1px solid var(--line);
+  transform: translateX(-50%) rotate(-5deg);
+  z-index: 1;
+  pointer-events: none;
 }
 .album-card img {
   width: 100%;
@@ -26,7 +55,14 @@
   object-fit: cover;
   border-radius: 1rem;
 }
-.album-copy { gap: .65rem; padding: 1rem .6rem .65rem; }
+.album-copy { gap: .5rem; padding: .85rem .45rem .6rem; }
+.album-copy::after {
+  content: "♡";
+  align-self: flex-end;
+  color: var(--accent);
+  font-size: 1.2rem;
+  line-height: 1;
+}
 .album-copy .dateline {
   max-width: 100%;
   padding: .3rem .6rem;
@@ -139,7 +175,10 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
 .plate-date small { display: block; font: .875rem/1.5 var(--sans); }
 .story-heading { margin-bottom: 1.4rem; }
 .story-heading > p { margin-bottom: .5rem; font: .875rem/1.6 var(--sans); color: var(--accent); }
-.story-heading h2 { font-size: clamp(1.65rem, 3vw, 2.5rem); line-height: 1.4; }
+.story-heading h2 {
+  font: 700 clamp(1.65rem, 3vw, 2.5rem)/1.4 var(--serif);
+  color: var(--accent-deep);
+}
 .story-voice {
   margin-top: 1rem;
   padding: 1rem 1.2rem;

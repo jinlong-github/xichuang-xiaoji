@@ -3,6 +3,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { checkVisual } from "./visual-browser.mjs";
 
 const modulePath = process.env.PREVIEW_BROWSER_MODULE;
 if (!modulePath) throw new Error("Set PREVIEW_BROWSER_MODULE to Playwright index.mjs");
@@ -189,6 +190,7 @@ try {
   await checkNotes(page);
   await checkRoom(page, partner);
   await checkGames(page, partner);
+  await checkVisual(page);
   assert.deepEqual(calls, [], "Preview must never send an API request");
   await checkAccount();
   assert.deepEqual(errors, []);

@@ -22,7 +22,9 @@
   min-height: 22rem;
   overflow: hidden;
   text-align: center;
-  background: linear-gradient(135deg, var(--tint), var(--sweet-alt), var(--sweet-lilac));
+  background:
+    radial-gradient(ellipse at 50% 51%, var(--surface) 0, transparent 64%),
+    linear-gradient(145deg, var(--tint), var(--sweet-alt), var(--sweet-lilac));
   border-color: var(--line);
   box-shadow: var(--shadow);
 }
@@ -41,7 +43,15 @@
   overflow-wrap: anywhere;
 }
 
-.activity-calendar h3 { color: var(--accent); font-size: 1.35rem; }
+.activity-calendar h3 { color: var(--accent-deep); font: 700 1.35rem/1.6 var(--serif); }
+.activity-calendar::after {
+  content: "";
+  position: absolute;
+  inset: .65rem;
+  border: 1px dashed color-mix(in srgb, var(--accent) 35%, var(--line));
+  border-radius: 1.1rem;
+  pointer-events: none;
+}
 .activity-calendar > .muted { color: var(--muted); font-size: .9375rem; }
 
 .activity-number {
@@ -49,6 +59,12 @@
   font-family: var(--sans);
   font-variant-numeric: tabular-nums;
   font-size: 1rem;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .3rem;
+  padding-block: 1rem;
 }
 
 .activity-form h3, .activity-game-controls h3, .activity-invitation h3, .activity-picker h3 {

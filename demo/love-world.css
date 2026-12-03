@@ -108,6 +108,10 @@
 }
 .ritual-icon { flex: none; width: 2.9rem; height: 2.6rem; }
 .ritual-card h3 { color: var(--accent-deep); font-family: var(--serif); }
+.ritual-letter .ritual-text, .ritual-date .ritual-text {
+  border-top: 1px dashed var(--line);
+  padding-top: .6rem;
+}
 .ritual-text {
   flex: 1;
   color: var(--ink);

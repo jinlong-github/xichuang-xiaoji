@@ -332,16 +332,18 @@
               <option value="newest">从晚到早</option></select>
           </label>
         </div>
-        <p class="sr-only" role="status" id="matches"></p>
+        <p class="timeline-matches" role="status" id="matches"></p>
         <div class="timeline-views" role="group" aria-label="浏览方式">
           <label class="axis-source">选择记录来源
             <select id="axis-source"><option value="sample">示例时光</option>
               <option value="personal">我们的记录</option></select>
           </label>
           <button type="button" class="text-button" data-layout="axis" aria-pressed="true">
-            时光卡片</button>
+            <span aria-hidden="true">↕</span>
+            <span data-english-text="Connected timeline">中心时光轴</span></button>
           <button type="button" class="text-button" data-layout="cards" aria-pressed="false">
-            照片卡片</button>
+            <span aria-hidden="true">▦</span>
+            <span data-english-text="Photo cards">照片卡片</span></button>
         </div>
         <div id="timeline"></div>
       </section>
@@ -353,35 +355,44 @@
       </section>
     </section>
     <section data-page="album" hidden aria-labelledby="album-title">
-      <div class="page-heading"><p class="section-kicker">喜欢的瞬间，慢慢收藏</p>
-        <h1 id="album-title">心动相册</h1><p>已公开的照片与示例故事，点开就能重温。</p></div>
+      <div class="page-heading" data-page-art="album">
+        <p class="section-kicker">喜欢的瞬间，慢慢收藏</p>
+        <h1 id="album-title">心动相册</h1>
+        <p data-english-text="Little moments we can revisit, one photo at a time.">
+          一张照片，一段回忆。点开就能重温。</p></div>
       <p class="room-actions"><a class="button secondary" href="#planet"
         data-english-text="Explore the memory planet">探索回忆星球</a></p>
       <div id="album"></div>
     </section>
     <section data-page="planet" hidden aria-labelledby="planet-title">
-      <div class="page-heading"><p class="section-kicker" translate="no">OUR LITTLE UNIVERSE</p>
+      <div class="page-heading" data-page-art="planet">
+        <p class="section-kicker" translate="no">OUR LITTLE UNIVERSE</p>
         <h1 id="planet-title" data-english-text="Our memory planet">我们的回忆星球</h1>
         <p data-english-text="A universe built from the moments we can revisit.">
           把可以重温的时光，装进属于我们的宇宙。</p></div>
       <div id="planet"></div>
     </section>
     <section data-page="day" hidden aria-labelledby="day-title">
-      <div class="page-heading"><p class="section-kicker">因为是你，日子有了意义</p>
+      <div class="page-heading" data-page-art="day">
+        <p class="section-kicker">因为是你，日子有了意义</p>
         <h1 id="day-title">特别的日子</h1><p>把每一次期待，留在日历里。</p></div>
       <div id="countdown"></div>
     </section>
     <section data-page="game" hidden aria-labelledby="game-title">
-      <div class="page-heading game-heading">
+      <div class="page-heading" data-page-art="game">
         <p class="section-kicker">属于两个人的中场休息</p>
         <h1 id="game-title">今天，和你玩一会儿。</h1>
-        <p>下一盘棋，猜一张照片。胜负随意，陪伴刚好。</p>
-        <span class="game-heading-note" aria-hidden="true">you + me = ♡</span></div>
+        <p>下一盘棋，猜一张照片。胜负随意，陪伴刚好。</p></div>
       <div id="online-games" data-requires-private></div>
       <div id="game"></div>
     </section>
     <section data-page="room" hidden aria-labelledby="room-title">
-      <div class="page-heading"><h1 id="room-title">双人空间</h1></div>
+      <div class="page-heading" data-page-art="room">
+        <p class="section-kicker" translate="no">A HOME FOR TWO</p>
+        <h1 id="room-title">双人空间</h1>
+        <p data-english-text="A little place we make together.">
+          一起布置小屋、养小兔，把愿望和心意留在这里。</p>
+      </div>
       <section class="decor-studio" id="decor-studio" aria-labelledby="decor-title"
         data-requires-private>
         <div class="decor-heading">
@@ -423,7 +434,8 @@
     </section>
     <section data-page="desk" hidden aria-label="我们的书桌"><section id="journal"></section></section>
     <section data-page="account" hidden aria-labelledby="account-title">
-      <div class="page-heading"><h1 id="account-title">账户与权限</h1>
+      <div class="page-heading" data-page-art="account">
+        <h1 id="account-title">账户与权限</h1>
         <p>游客安心浏览，属于我们的记录由我们来写。</p></div>
       <div id="account-panel" aria-live="polite"></div>
     </section>
