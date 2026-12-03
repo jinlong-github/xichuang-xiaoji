@@ -1,6 +1,6 @@
 .love-clock {
-  margin-top: 1.3rem;
-  padding: .9rem 1rem .85rem;
+  margin-top: .9rem;
+  padding: .7rem .8rem;
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
   background: color-mix(in srgb, var(--surface) 80%, transparent);

@@ -1,26 +1,21 @@
-.preview-banner {
-  width: min(75rem, 100% - 2 * var(--gutter));
-  margin: .6rem auto 0;
-  padding: .5rem .8rem;
-  border: 1px dashed var(--line);
-  border-radius: .85rem;
-  background: var(--surface);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: .45rem .8rem;
-  font-size: .78rem;
-  color: var(--muted);
-}
-.preview-note { display: flex; flex-wrap: wrap; gap: .2rem .6rem; }
-.preview-note strong { color: var(--accent-deep); }
-.preview-role { display: flex; align-items: center; gap: .4rem; }
+.preview-banner { flex: none; min-width: 0; }
+.preview-role { display: flex; align-items: center; }
 .preview-role select {
-  min-height: 2.1rem;
-  padding: .3rem 1.8rem .3rem .55rem;
+  width: 6.4rem;
+  min-height: 2.5rem;
+  padding: .3rem 1.45rem .3rem .55rem;
   border: 1px solid var(--line);
-  border-radius: .6rem;
+  border-radius: 2rem;
   background-color: var(--sweet);
+  background-position: calc(100% - 12px) 52%, calc(100% - 7px) 52%;
+  font-size: .8rem;
 }
 .preview-settings { max-width: 44rem; }
+@media (max-width: 38rem) {
+  .preview-role select { width: 5.8rem; font-size: .75rem; padding-left: .4rem; }
+  html[data-preview-active="true"] .header-actions .account-entry {
+    max-width: 5.5rem;
+    font-size: .75rem;
+    padding-inline: .3rem;
+  }
+}
