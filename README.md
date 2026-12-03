@@ -3,14 +3,16 @@
 longlong 和 jingjing 的照片手账，仓库沿用「西窗小记」名称。
 以相遇、相识、相见、相爱和日常串起照片、双方的回忆与纪念日。
 
-[打开在线网站](https://xichuang-xiaoji.charming09.chatgpt.site)
+[打开免登录开发站](https://jinlong-github.github.io/xichuang-xiaoji/)
+· [原 Sites 入口](https://xichuang-xiaoji.charming09.chatgpt.site)
 
 ## 开发阶段：默认免登录体验
 
 当前在线页面默认启用独立的浏览器测试空间，longlong / jingjing 可直接切换；
 日记、图片、愿望、情书、宠物、装饰、纪念日、每日话题、心动信号和棋局均可测试。
 数据保存在新的 IndexedDB 测试库，同源同一浏览器的多个标签页共享，不跨设备、不上传。
-正式账号 API 不变，从开发设置进入 `?mode=account#account` 可恢复原登录路径。
+正式账号 API 不变；服务端部署可通过 `?mode=account#account` 恢复原登录路径。
+GitHub Pages 静态预览固定本地开发模式，不连接正式接口。
 关闭开发默认入口时移除 `demo/index.html` 的 `data-dev-preview="true"` 即可。
 单文件离线版仍只读。测试库可独立清空，不会迁移到正式服务。
 完整使用和验收见 [使用指南](docs/guide.md) 与 [部署说明](docs/deployment.md)。
@@ -82,4 +84,4 @@ GitHub Actions 的浏览器回归额外检查中心时光轴、移动端与主�
 python3 scripts/build-offline.py ../xichuang-offline/index.html
 ```
 
-单文件内置公开虚构示例、照片和游戏；离线或静态托管时都不提供登录与云端写入。
+单文件内置公开虚构示例、照片和游戏；离线只读，静态开发站仅写入浏览器测试库。

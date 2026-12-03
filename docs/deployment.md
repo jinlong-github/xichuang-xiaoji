@@ -16,6 +16,22 @@
 登录只确认身份，写入与私密读取由三席位授权控制，详见[权限说明](access-control.md)。
 真实数据、环境秘密和备份均放在仓库外。更换部署环境前应停写、备份、核验，再切流。
 
+## GitHub Pages 静态开发预览
+
+[打开当前开发站](https://jinlong-github.github.io/xichuang-xiaoji/)。
+发布源为独立 `gh-pages` 分支根目录；只含 `demo/` 前端和版本标记，不含服务端或真实数据。
+使用最新已回归的 main 构建：
+
+```sh
+node scripts/build-static-preview.mjs ../xichuang-static-preview
+```
+
+输出目录须为空；将生成内容发布到 `gh-pages` 根目录。
+静态入口固定开发体验，禁止网络 API 请求，不能切入正式账户；
+原正式部署、接口和数据库均不改动。验收 HTTPS 入口与 `version.json` 的源码 SHA、
+图片及 JS/CSS 文件，并检查部署工作流成功。同源 IndexedDB 数据在更新后保留。
+不同浏览器与设备仍不共享开发记录。
+
 ## Sites
 
 ### 构建与发布

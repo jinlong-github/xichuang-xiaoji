@@ -76,6 +76,16 @@ function requestedView() {
   return name;
 }
 
+function revealNav() {
+  const link = document.querySelector('.primary-nav [aria-current="page"]');
+  if (!link) return;
+  const nav = link.parentElement;
+  const item = link.getBoundingClientRect();
+  const bounds = nav.getBoundingClientRect();
+  if (item.left < bounds.left) nav.scrollLeft += item.left - bounds.left;
+  if (item.right > bounds.right) nav.scrollLeft += item.right - bounds.right;
+}
+
 function showView(moveFocus = false) {
   const name = requestedView();
   if (name === "main") return;
@@ -91,6 +101,7 @@ function showView(moveFocus = false) {
       link.setAttribute("aria-current", "page");
     } else link.removeAttribute("aria-current");
   });
+  revealNav();
   refreshWorkspaces?.();
   if (active.dataset.page === "game") mountGames(game, gameContext);
   if (active.dataset.page === "day") renderDay(document.querySelector("#countdown"));
@@ -206,6 +217,7 @@ function bindNavigation() {
     button.addEventListener("click", () => writeMemory());
   });
   window.addEventListener("hashchange", () => showView(true));
+  window.addEventListener("journal:language", revealNav);
   window.addEventListener("focus", async () => {
     await refreshAccess();
     if (!deskPage.hidden && canReadPrivate()) refreshDesk?.();

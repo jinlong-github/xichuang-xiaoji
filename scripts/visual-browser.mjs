@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { checkWorkspaceLayout, checkHeaderLayout } from "./layout-browser.mjs";
 
 async function go(page, name) {
   await page.evaluate(value => { location.hash = value; }, name);
@@ -155,10 +156,15 @@ export async function checkVisual(page) {
       for (const language of ["zh-CN", "en"]) {
         await appearance(page, theme, language);
         await geometry(page, width > 768);
+        await checkHeaderLayout(page, width);
       }
     }
     await appearance(page, "rose", "zh-CN");
-    if (width !== 320) await capture(page, ".memory-axis", "timeline-" + width, folder);
+    if (width !== 320) {
+      await capture(page, ".hero", "home-cover-" + width, folder);
+      await capture(page, ".memory-axis", "timeline-" + width, folder);
+    }
+    await checkWorkspaceLayout(page, width, folder && width !== 320 ? folder : null);
     await checkPages(page, width, width === 320 ? null : folder);
     await appearance(page, "lavender", "en");
     await checkPages(page, width, null);
