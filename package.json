@@ -16,7 +16,8 @@
     "start": "node tencent/server.js",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "test:tencent": "node --test tencent/integration.test.js",
-    "test": "node --test tests/*.test.*"
+    "test": "node --test tests/*.test.*",
+    "regression": "node scripts/regression.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

@@ -39,6 +39,8 @@
   <link rel="stylesheet" href="journal.css">
   <link rel="stylesheet" href="room.css">
   <link rel="stylesheet" href="decor.css">
+  <link rel="stylesheet" href="companion.css">
+  <link rel="stylesheet" href="planet.css">
   <link rel="stylesheet" href="access.css">
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="timeline.css">
@@ -69,6 +71,7 @@
         <a data-view="home" href="#home" aria-current="page"
           data-english-text="Our home">我们的小家</a>
         <a data-view="album" href="#album">心动相册</a>
+        <a data-view="planet" href="#planet" data-english-text="Memory planet">回忆星球</a>
         <a data-view="day" href="#day">特别的日子</a>
         <a data-view="game" href="#game">一起玩</a>
         <a data-view="room" href="#room" data-requires-private>双人空间</a>
@@ -212,6 +215,7 @@
         </div>
         <p class="together-footnote" data-english-text="Share a little moment, at your own pace.">
           今天的题目按北京时间更新，不必每天打卡。想记下时，再存进我们的日记。</p>
+        <p class="together-footnote" data-ritual-sync-status role="status"></p>
       </section>
       <div class="feature-heading">
         <div><p class="section-kicker" translate="no">THE PLACES WE SHARE</p>
@@ -227,6 +231,17 @@
             </svg></span>
           <span class="feature-copy"><strong>心动相册</strong>
             <span>把每一次心动，装进照片里。</span></span>
+        </a>
+        <a class="feature-card feature-planet" href="#planet">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="16" cy="16" r="10"/>
+              <ellipse cx="16" cy="16" rx="15" ry="5" transform="rotate(-32 16 16)"/>
+              <path d="m24 4 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
+            </svg></span>
+          <span class="feature-copy"><strong data-english-text="Memory planet">回忆星球</strong>
+            <span data-english-text="Explore the little stars of our story.">
+              每段回忆，都是一颗小星星。</span></span>
         </a>
         <a class="feature-card feature-days" href="#day">
           <span class="feature-icon" aria-hidden="true">
@@ -324,7 +339,16 @@
     <section data-page="album" hidden aria-labelledby="album-title">
       <div class="page-heading"><p class="section-kicker">喜欢的瞬间，慢慢收藏</p>
         <h1 id="album-title">心动相册</h1><p>已公开的照片与示例故事，点开就能重温。</p></div>
+      <p class="room-actions"><a class="button secondary" href="#planet"
+        data-english-text="Explore the memory planet">探索回忆星球</a></p>
       <div id="album"></div>
+    </section>
+    <section data-page="planet" hidden aria-labelledby="planet-title">
+      <div class="page-heading"><p class="section-kicker" translate="no">OUR LITTLE UNIVERSE</p>
+        <h1 id="planet-title" data-english-text="Our memory planet">我们的回忆星球</h1>
+        <p data-english-text="A universe built from the moments we can revisit.">
+          把可以重温的时光，装进属于我们的宇宙。</p></div>
+      <div id="planet"></div>
     </section>
     <section data-page="day" hidden aria-labelledby="day-title">
       <div class="page-heading"><p class="section-kicker">因为是你，日子有了意义</p>
@@ -337,6 +361,7 @@
         <h1 id="game-title">今天，和你玩一会儿。</h1>
         <p>下一盘棋，猜一张照片。胜负随意，陪伴刚好。</p>
         <span class="game-heading-note" aria-hidden="true">you + me = ♡</span></div>
+      <div id="online-games" data-requires-private></div>
       <div id="game"></div>
     </section>
     <section data-page="room" hidden aria-labelledby="room-title">
@@ -377,6 +402,7 @@
           </div>
         </div>
       </section>
+      <div id="companions" data-requires-private></div>
       <div id="room-demo"></div>
     </section>
     <section data-page="desk" hidden aria-label="我们的书桌"><section id="journal"></section></section>

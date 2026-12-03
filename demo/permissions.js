@@ -1,8 +1,8 @@
 export const permissionCatalog = Object.freeze([
   Object.freeze({ key: "notesCreate", bit: 1, label: "新增小记",
-    description: "新建、导入、迁移小记；新增愿望和寄出情书" }),
+    description: "新建、导入、迁移小记；新增愿望、寄信和发送心动信号" }),
   Object.freeze({ key: "notesEdit", bit: 2, label: "编辑小记",
-    description: "修改小记、编辑愿望与完成状态、布置共同小屋" }),
+    description: "编辑小记与愿望、布置小屋、照顾宠物、换题和在线棋局" }),
   Object.freeze({ key: "notesDelete", bit: 4, label: "删除小记",
     description: "删除小记和愿望、撤回本人情书；配图仍需照片权限" }),
   Object.freeze({ key: "photosManage", bit: 8, label: "管理照片",
