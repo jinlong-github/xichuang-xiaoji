@@ -125,6 +125,24 @@ function openEditor(state, note) {
   form.elements[target].focus();
 }
 
+// A daily prompt must never overwrite a draft, even if the editor was hidden.
+function openPrompt(state, title) {
+  if (state.saving || !state.allows("notesCreate")) return;
+  if (state.session?.changes) {
+    state.panel.hidden = false;
+    state.notify("已有未保存的小记，请先完成它。");
+    return;
+  }
+  openEditor(state, undefined);
+  if (state.session?.note || state.panel.hidden) return;
+  const form = state.form;
+  if (["title", "mine", "yours"].some(key => form.elements[key].value.trim())) return;
+  form.elements.title.value = title;
+  form.elements.stage.value = "daily";
+  form.dispatchEvent(new Event("input", { bubbles: true }));
+  form.elements.mine.focus();
+}
+
 async function saveEditor(state, event) {
   event.preventDefault();
   const { session, form } = state;
@@ -193,6 +211,7 @@ export function bindDraftEditor(form, panel, { persist, committed, notify, allow
   };
   return {
     open: note => openEditor(state, note), removed: note => removeFromEditor(state, note),
+    openPrompt: title => openPrompt(state, title),
     needsPhotoBackup: note => state.session?.note?.id === note.id && state.session.changes > 0,
     syncPermissions: () => syncEditorPermissions(state),
     dispose() {

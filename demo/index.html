@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="home.css">
   <link rel="stylesheet" href="home-motion.css">
+  <link rel="stylesheet" href="love-world.css">
   <link rel="stylesheet" href="love-clock.css">
   <link rel="stylesheet" href="entrance.css">
   <link rel="stylesheet" href="journey.css">
@@ -63,7 +64,8 @@
           </svg></span><span>时光集</span>
       </a>
       <nav class="primary-nav" aria-label="时光集栏目">
-        <a data-view="home" href="#home" aria-current="page">我们的故事</a>
+        <a data-view="home" href="#home" aria-current="page"
+          data-english-text="Our home">我们的小家</a>
         <a data-view="album" href="#album">心动相册</a>
         <a data-view="day" href="#day">特别的日子</a>
         <a data-view="game" href="#game">一起玩</a>
@@ -86,13 +88,14 @@
         </div>
         <div class="hero-copy">
           <p class="hero-kicker" translate="no"><span aria-hidden="true">♡</span>
-            OUR LITTLE LOVE DIARY</p>
+            CHAPTER ONE · US</p>
           <p id="cover-owners" class="couple-names"></p>
-          <h1><span class="hero-title-line" data-english-text="Since I met you,">遇见你以后，</span>
-            <span class="hero-title-accent" data-english-text="every day is sweeter.">
-              每天都很甜。</span></h1>
-          <p class="hero-intro" data-english-text="A little space for every moment with you.">
-            把每一份心动、每一张合照、每一个平凡的小日子，都悄悄收藏起来。</p>
+          <h1><span class="hero-title-line" data-english-text="In this little world,">
+              这个小小的世界，</span>
+            <span class="hero-title-accent" data-english-text="there is only us.">
+              刚好有我们。</span></h1>
+          <p class="hero-intro" data-english-text="A little home for the days we spend together.">
+            窗外是万家灯火，窗里是我们的日常。把喜欢，慢慢过成生活。</p>
           <div class="hero-actions">
             <button class="button" type="button" data-explore>翻开我们的故事</button>
             <a class="hero-text-link" href="#memory-timeline">查看时光轴</a>
@@ -123,38 +126,90 @@
             </svg><span>重播心动开场</span>
           </button>
         </div>
-        <div class="hero-gallery">
-          <span class="gallery-note" data-english-text="My favorite place is beside you.">
-            最喜欢的位置，是你身边。</span>
-          <span class="gallery-ribbon" aria-hidden="true" translate="no">love, love, love ♡</span>
-          <div class="snapshot-small" aria-hidden="true">
-            <img src="assets/cups.jpg" width="1400" height="933" alt="" loading="lazy"
-              srcset="assets/cups-480.jpg 480w, assets/cups-900.jpg 900w" sizes="18vw">
-            <span data-english-text="A little date ♡">小小的约会 ♡</span>
-          </div>
-          <button class="memory-cover" type="button" data-action="featured"
+        <figure class="love-world" data-world-mode="day" aria-labelledby="world-caption">
+          <div class="world-art" id="world-art" aria-hidden="true"></div>
+          <figcaption class="world-caption" id="world-caption">
+            <div><span class="world-chapter" translate="no">OUR LITTLE HOME</span>
+              <strong data-english-text="Home is wherever you are.">有你的地方，就是家。</strong></div>
+            <button class="world-light" type="button" aria-pressed="false"
+              data-english-label="Night lights" aria-label="夜晚灯光">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+                stroke-width="1.7" stroke-linecap="round">
+                <path d="M20 15A8.5 8.5 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/>
+                <path d="M17 3v4m-2-2h4"/>
+              </svg>
+              <span data-english-text="Night lights">夜晚灯光</span>
+            </button>
+          </figcaption>
+        </figure>
+      </div>
+      <section class="together-section" id="together-today" aria-labelledby="together-title">
+        <div class="feature-heading">
+          <div><p class="section-kicker" translate="no">A LITTLE LOVE, EVERY DAY</p>
+            <h2 id="together-title" data-english-text="Today, just the two of us">
+              今天，也一起吧。</h2></div>
+          <time class="together-date" translate="no" data-together-date></time>
+        </div>
+        <div class="together-grid">
+          <article class="ritual-card ritual-letter" data-ritual="question">
+            <div class="ritual-header">
+              <span class="ritual-type" translate="no">LOVE LETTER / 01</span>
+              <svg class="ritual-icon" viewBox="0 0 48 42" aria-hidden="true">
+                <rect x="3" y="9" width="42" height="29" rx="5" fill="#f7d8d2"
+                  stroke="#b06575" stroke-width="1.4"/>
+                <path d="m4 11 20 15 20-15M4 37l14-15m26 15L30 22" fill="none"
+                  stroke="#b06575" stroke-width="1.4" stroke-linejoin="round"/>
+                <path d="M24 25C9 17 18 8 24 15c6-7 15 2 0 10" fill="#c65e7c"/>
+              </svg>
+            </div>
+            <h3 data-english-text="A question for two">今日心动题</h3>
+            <p class="ritual-text" data-ritual-text translate="no" aria-live="polite">
+              今天，有什么想告诉彼此的？</p>
+            <div class="ritual-actions">
+              <button type="button" class="text-button" data-ritual-next
+                data-english-text="Another question">换一道题</button>
+              <button type="button" class="button" data-ritual-write data-write
+                data-english-text="Write our answers">写下我们的答案</button>
+            </div>
+          </article>
+          <article class="ritual-card ritual-date" data-ritual="date">
+            <div class="ritual-header">
+              <span class="ritual-type" translate="no">DATE TICKET / 02</span>
+              <svg class="ritual-icon" viewBox="0 0 48 42" aria-hidden="true">
+                <path d="M5 10h38v7a4 4 0 0 0 0 8v7H5v-7a4 4 0 0 0 0-8Z"
+                  fill="#fce5be" stroke="#a7784c" stroke-width="1.4"/>
+                <path d="M15 12v18" stroke="#a7784c" stroke-dasharray="2 3"/>
+                <path d="M29 26c-14-7-5-16 0-9 5-7 14 2 0 9" fill="#ce7180"/>
+              </svg>
+            </div>
+            <h3 data-english-text="A tiny date idea">我们的约会灵感</h3>
+            <p class="ritual-text" data-ritual-text translate="no" aria-live="polite">
+              找一个只属于两个人的小小约会。</p>
+            <div class="ritual-actions">
+              <button type="button" class="text-button" data-ritual-next
+                data-english-text="Draw another idea">再抽一张</button>
+              <button type="button" class="button" data-ritual-write data-write
+                data-english-text="Put it in our diary">记进日记</button>
+            </div>
+          </article>
+          <button class="memory-cover world-memory" type="button" data-action="featured"
             aria-label="打开示例故事 晚霞里，刚好牵住你">
-            <span class="photo-tape" aria-hidden="true"></span>
             <img id="hero-photo" src="assets/seaside.jpg" width="1400" height="933"
-              alt="虚构情侣在海边晚霞中牵手" fetchpriority="high"
+              alt="虚构情侣在海边晚霞中牵手" loading="lazy"
               srcset="assets/seaside-480.jpg 480w, assets/seaside-900.jpg 900w,
                 assets/seaside.jpg 1400w"
-              sizes="(max-width: 48rem) 90vw, 42vw">
+              sizes="(max-width: 48rem) 90vw, 30vw">
             <span class="memory-caption"><span>晚霞里的约定</span><span aria-hidden="true">♥</span></span>
             <span class="photo-date" id="featured-date"></span>
             <span class="photo-read">点开这段回忆</span>
           </button>
-          <span class="gallery-stamp" aria-hidden="true">WITH YOU<br><b>♡</b> ALWAYS</span>
-          <svg class="gallery-spark" viewBox="0 0 80 80" aria-hidden="true"
-            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <path d="m40 8 4 24 22 8-22 7-4 25-7-25-22-7 22-8 7-24Z"/>
-            <path d="m64 9 1 10 9 2-9 3-2 9-1-9-8-3 8-2Z"/>
-          </svg>
         </div>
-      </div>
+        <p class="together-footnote" data-english-text="Share a little moment, at your own pace.">
+          今天的题目按北京时间更新，不必每天打卡。想记下时，再存进我们的日记。</p>
+      </section>
       <div class="feature-heading">
-        <div><p class="section-kicker" translate="no">LITTLE THINGS, BIG LOVE</p>
-          <h2 data-english-text="Our little world">我们的甜蜜小世界</h2></div>
+        <div><p class="section-kicker" translate="no">THE PLACES WE SHARE</p>
+          <h2 data-english-text="Our little world">我们的小小世界</h2></div>
         <span aria-hidden="true" translate="no">♡ made for two</span>
       </div>
       <nav class="feature-cards" aria-label="时光集快捷入口">

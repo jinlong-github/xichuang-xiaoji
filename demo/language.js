@@ -45,6 +45,7 @@ const phrases = new Map(Object.entries({ ...site, ...account, ...desk, ...errors
   "私密记录": "Private entry", "散步": "Walk", "小雨": "Rain", "聊天": "Chat",
   "旅行": "Travel", "慢车": "Slow train", "甜点": "Dessert", "初识": "First hello",
   "见面": "Meeting", "牵手": "Holding hands", "账户": "Account", "只读": "Read-only", "尾声": "Afterword",
+  "已有未保存的小记，请先完成它。": "Please finish your unsaved entry first.",
   "等你记录": "No memories yet", "离线版": "Offline edition"
 }));
 
