@@ -15,6 +15,8 @@ function remember(key, value) {
 function chooseMode(location, data) {
   if (data?.devPreview !== "true" || data.offline === "true" ||
     location?.protocol === "file:") return false;
+  // Static deployment has no account server. Even an account query stays local.
+  if (data.staticPreview === "true") return true;
   const mode = new URLSearchParams(location?.search || "").get("mode");
   if (["account", "demo"].includes(mode)) {
     remember(modeKey, mode);

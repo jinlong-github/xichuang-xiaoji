@@ -70,8 +70,9 @@ export function renderPreviewSettings(root) {
     <div class="room-actions">
       <button type="button" class="button secondary" data-reset-preview
         data-english-text="Clear preview data">清空测试数据</button>
-      <a class="text-button" href="?mode=account#account"
-        data-english-text="Account mode">进入正式账号模式</a>
+      <span class="muted"
+        data-english-text="Static preview. Account APIs remain in the server build.">
+        当前是静态开发预览，正式账号接口保留在服务端版本。</span>
     </div>
     <p role="status" data-preview-status></p>
   </section>`;
