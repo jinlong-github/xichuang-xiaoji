@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#fcfaf8">
+  <meta name="theme-color" content="#fff6f9">
   <meta name="description" content="longlong 和 jingjing 的恋爱时光集，记录相遇到相爱的每一天。">
   <title>我们的时光集 · longlong &amp; jingjing</title>
   <style>
@@ -29,6 +29,8 @@
   <link rel="preload" as="image" href="assets/entrance-cinematic.png" fetchpriority="high">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="home-motion.css">
+  <link rel="stylesheet" href="love-clock.css">
   <link rel="stylesheet" href="entrance.css">
   <link rel="stylesheet" href="journey.css">
   <link rel="stylesheet" href="styles-reader.css">
@@ -83,17 +85,38 @@
           <i></i><i></i><i></i><i></i><i></i><i></i>
         </div>
         <div class="hero-copy">
-          <p class="hero-kicker"><span aria-hidden="true">♡</span> 两个人的日常收藏夹</p>
-          <h1>把日子，<br>过成<span>我们的故事。</span></h1>
-          <p class="hero-intro">一起吃饭、散步、发呆，<br>也一起把平凡的小事，记很久。</p>
+          <p class="hero-kicker" translate="no"><span aria-hidden="true">♡</span>
+            OUR LITTLE LOVE DIARY</p>
           <p id="cover-owners" class="couple-names"></p>
+          <h1><span class="hero-title-line" data-english-text="Since I met you,">遇见你以后，</span>
+            <span class="hero-title-accent" data-english-text="every day is sweeter.">
+              每天都很甜。</span></h1>
+          <p class="hero-intro" data-english-text="A little space for every moment with you.">
+            把每一份心动、每一张合照、每一个平凡的小日子，都悄悄收藏起来。</p>
           <div class="hero-actions">
             <button class="button" type="button" data-explore>翻开我们的故事</button>
             <a class="hero-text-link" href="#memory-timeline">查看时光轴</a>
             <button class="button secondary" type="button" data-write>记录此刻</button>
           </div>
-          <p class="encounter-start"><span>故事开始于</span>
-            <time id="encounter-start"></time><span>北京时间</span></p>
+          <section class="love-clock" aria-labelledby="love-clock-title">
+            <div class="love-clock-heading">
+              <span class="love-clock-heart" aria-hidden="true">♥</span>
+              <h2 id="love-clock-title" data-english-text="Since we met">从相遇到现在</h2>
+              <span class="love-clock-note" translate="no">WITH LOVE</span>
+            </div>
+            <dl class="love-clock-grid" aria-live="off">
+              <div><dt data-english-text="Days">天</dt>
+                <dd data-elapsed="days" translate="no">—</dd></div>
+              <div><dt data-english-text="Hours">小时</dt>
+                <dd data-elapsed="hours" translate="no">—</dd></div>
+              <div><dt data-english-text="Minutes">分钟</dt>
+                <dd data-elapsed="minutes" translate="no">—</dd></div>
+              <div><dt data-english-text="Seconds">秒</dt>
+                <dd data-elapsed="seconds" translate="no">—</dd></div>
+            </dl>
+            <p class="encounter-start"><span>故事开始于</span>
+              <time id="encounter-start"></time><span>北京时间</span></p>
+          </section>
           <button class="entrance-replay" id="entrance-replay" type="button" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor">
               <circle cx="12" cy="12" r="9"/><path d="m10 8 6 4-6 4Z"/>
@@ -101,12 +124,13 @@
           </button>
         </div>
         <div class="hero-gallery">
-          <span class="gallery-note" data-english-text="Ordinary days, our favorite ones.">
-            喜欢和你，虚度时光。</span>
+          <span class="gallery-note" data-english-text="My favorite place is beside you.">
+            最喜欢的位置，是你身边。</span>
+          <span class="gallery-ribbon" aria-hidden="true" translate="no">love, love, love ♡</span>
           <div class="snapshot-small" aria-hidden="true">
             <img src="assets/cups.jpg" width="1400" height="933" alt="" loading="lazy"
               srcset="assets/cups-480.jpg 480w, assets/cups-900.jpg 900w" sizes="18vw">
-            <span>慢慢来，一起走。</span>
+            <span data-english-text="A little date ♡">小小的约会 ♡</span>
           </div>
           <button class="memory-cover" type="button" data-action="featured"
             aria-label="打开示例故事 晚霞里，刚好牵住你">
@@ -116,7 +140,7 @@
               srcset="assets/seaside-480.jpg 480w, assets/seaside-900.jpg 900w,
                 assets/seaside.jpg 1400w"
               sizes="(max-width: 48rem) 90vw, 42vw">
-            <span class="memory-caption"><span>晚霞里的约定</span><span aria-hidden="true">♡</span></span>
+            <span class="memory-caption"><span>晚霞里的约定</span><span aria-hidden="true">♥</span></span>
             <span class="photo-date" id="featured-date"></span>
             <span class="photo-read">点开这段回忆</span>
           </button>
@@ -127,6 +151,11 @@
             <path d="m64 9 1 10 9 2-9 3-2 9-1-9-8-3 8-2Z"/>
           </svg>
         </div>
+      </div>
+      <div class="feature-heading">
+        <div><p class="section-kicker" translate="no">LITTLE THINGS, BIG LOVE</p>
+          <h2 data-english-text="Our little world">我们的甜蜜小世界</h2></div>
+        <span aria-hidden="true" translate="no">♡ made for two</span>
       </div>
       <nav class="feature-cards" aria-label="时光集快捷入口">
         <a class="feature-card feature-album" href="#album">
@@ -252,7 +281,7 @@
     </section>
   </main>
   <footer class="colophon"><a class="colophon-title" href="#home">时光集</a>
-    <span>longlong &amp; jingjing · 还要一起走很远</span>
+    <span translate="no">longlong &amp; jingjing ♡</span>
     <span>游客只读 · 内置示例故事与配图均为虚构</span></footer>
   <dialog id="reader" aria-label="阅读回忆">
     <div class="reader-toolbar"><button class="reader-close" type="button" data-action="close"

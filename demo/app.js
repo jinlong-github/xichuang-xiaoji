@@ -9,6 +9,7 @@ import { mountRoom } from "./room.js";
 import { notes } from "./sample-data.js";
 import { mountCollection } from "./collection.js";
 import { mountMotion } from "./motion.js";
+import { mountLoveClock } from "./love-clock.js";
 import { mountEntrance } from "./entrance.js";
 import { memoryDate } from "./album-date.js";
 import { initAccess, refreshAccess, accessState, can, canReadPrivate } from "./access.js";
@@ -176,6 +177,7 @@ async function start() {
   mountMotion();
   mountEntrance();
   bindNavigation();
+  mountLoveClock(document.querySelector(".love-clock"), encounterAt);
   renderAlbum(findNotes(notes));
   showView();
   await initAccess();
