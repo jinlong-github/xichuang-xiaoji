@@ -98,8 +98,8 @@ export const account = {
   "新建、导入、迁移小记；新增愿望和寄出情书":
     "Create or import memories, add wishes and send letters",
   "编辑小记": "Edit entries",
-  "修改小记正文与信息、编辑愿望和完成状态":
-    "Edit memories, wishes and completion status",
+  "修改小记、编辑愿望与完成状态、布置共同小屋":
+    "Edit memories and wishes, change the shared room",
   "删除小记": "Delete entries",
   "删除小记和愿望、撤回本人情书；配图仍需照片权限":
     "Delete memories and wishes, withdraw own letters. Photos require photo access.",

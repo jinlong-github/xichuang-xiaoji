@@ -27,6 +27,7 @@ const deskPage = document.querySelector('[data-page="desk"]');
 const game = document.querySelector("#game");
 let refreshDesk;
 let refreshCollection;
+let refreshDecor;
 let contentVersion = 0;
 let pendingWrite = false;
 let pendingStage;
@@ -95,6 +96,7 @@ function showView(moveFocus = false) {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   if (active === deskPage) pendingEditor();
+  refreshDecor?.();
 }
 
 function writeMemory(stage, prompt) {
@@ -199,7 +201,7 @@ async function start() {
   mountLoveClock(document.querySelector(".love-clock"), encounterAt);
   const homeWorld = document.querySelector(".love-world");
   mountLoveWorld(homeWorld);
-  mountDecorStudio(document.querySelector("#decor-studio"), homeWorld);
+  refreshDecor = mountDecorStudio(document.querySelector("#decor-studio"), homeWorld);
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
   renderAlbum(findNotes(notes));
   showView();

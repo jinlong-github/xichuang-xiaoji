@@ -22,6 +22,7 @@ function syncIdentity(state) {
     state.data = null;
     state.busy = false;
     state.fresh = false;
+    state.pendingRefresh = false;
     decorText(state.view.status, "", "");
     paint(state);
   }
@@ -76,6 +77,9 @@ async function request(state, equipped) {
     if (current(state, version)) {
       state.busy = false;
       paint(state);
+      const pending = state.pendingRefresh;
+      state.pendingRefresh = false;
+      if (pending && visible(state)) request(state);
     }
   }
 }
@@ -90,27 +94,30 @@ function bindStudio(state) {
   const sync = () => {
     if (syncIdentity(state)) {
       paint(state);
-      if (visible(state)) request(state);
+      if (visible(state)) {
+        if (state.busy) state.pendingRefresh = true;
+        else request(state);
+      }
     }
   };
   state.view.refresh.addEventListener("click", () => request(state));
   window.addEventListener("access:changed", sync);
-  window.addEventListener("hashchange", sync);
   window.addEventListener("focus", sync);
   window.addEventListener("pageshow", sync);
   window.addEventListener("journal:changed", sync);
   window.addEventListener("room:wishes-changed", sync);
   document.addEventListener("visibilitychange", sync);
   sync();
+  return sync;
 }
 
 export function mountDecorStudio(root, home) {
   if (!root || !home || root.dataset.mounted === "true") return;
   root.dataset.mounted = "true";
   const state = { root, home, view: null, identity: null, version: 0, data: null,
-    busy: false, fresh: false };
+    busy: false, fresh: false, pendingRefresh: false };
   state.view = makeDecorView(root, id => toggle(state, id));
   mountLoveWorld(state.view.preview);
   paint(state);
-  bindStudio(state);
+  return bindStudio(state);
 }
