@@ -1,0 +1,170 @@
+import assert from "node:assert/strict";
+import { mkdir } from "node:fs/promises";
+import { join } from "node:path";
+
+async function go(page, name) {
+  await page.evaluate(value => { location.hash = value; }, name);
+  await page.locator('[data-page="' + name + '"]').waitFor();
+}
+
+async function waitAxis(page, minimum = 1) {
+  await page.waitForFunction(count => document.querySelectorAll(".axis-entry").length >= count,
+    minimum);
+}
+
+async function geometry(page, desktop) {
+  const result = await page.evaluate(wide => {
+    const axis = document.querySelector(".memory-axis");
+    const base = axis.getBoundingClientRect();
+    const spine = getComputedStyle(axis, "::before");
+    const center = base.left + parseFloat(spine.left);
+    const errors = [];
+    const rows = [...axis.querySelectorAll(".axis-entry")];
+    const last = new Map();
+    for (const [i, row] of rows.entries()) {
+      const rect = row.getBoundingClientRect();
+      const card = row.querySelector(".axis-memory").getBoundingClientRect();
+      const node = row.querySelector(".axis-node").getBoundingClientRect();
+      const join = getComputedStyle(row, "::before");
+      const x0 = rect.left + parseFloat(join.left);
+      const x1 = x0 + parseFloat(join.width);
+      const left = wide && i % 2 === 0;
+      const side = left ? "left" : "right";
+      if (row.dataset.side !== (i % 2 ? "right" : "left")) errors.push("alternation " + i);
+      if (Math.abs(node.left + node.width / 2 - center) > 1.5) errors.push("spine " + i);
+      if (left ? card.right >= center : card.left <= center) errors.push("card side " + i);
+      if (Math.abs((left ? x0 : x1) - (left ? card.right : card.left)) > 2) {
+        errors.push("connector card end " + i);
+      }
+      if (Math.abs((left ? x1 : x0) - center) > 2) errors.push("connector node " + i);
+      if (last.has(side) && card.top < last.get(side) - 1) errors.push("overlap " + i);
+      last.set(side, card.bottom);
+    }
+    if (parseFloat(spine.height) < 100) errors.push("missing continuous line");
+    if (document.documentElement.scrollWidth > innerWidth + 1) errors.push("page overflow");
+    return { errors, count: rows.length };
+  }, desktop);
+  assert.ok(result.count >= 1);
+  assert.deepEqual(result.errors, []);
+}
+
+async function addTimelineRecords(page) {
+  await page.evaluate(async () => {
+    const { apiFetch } = await import("/access.js");
+    const { createMarkdown } = await import("/markdown.js");
+    for (const [id, date, time] of [
+      ["one", "2026-10-02", "10:00"], ["two", "2026-10-02", "20:00"],
+      ["three", "2026-11-30", "12:00"]
+    ]) {
+      const title = "Timeline QA " + id;
+      const form = new FormData();
+      const source = createMarkdown({ title, date, time, body: "Visual regression note." });
+      form.append("note", JSON.stringify({ path: id + ".md", source, assets: [] }));
+      await apiFetch("/api/notes/" + encodeURIComponent("draft:visual-" + id),
+        { method: "PUT", body: form });
+    }
+  });
+}
+
+async function dates(page) {
+  return page.locator(".axis-meta time").evaluateAll(nodes => nodes.map(node => node.dateTime));
+}
+
+async function checkOrdering(page) {
+  await page.locator("#axis-source").selectOption("personal");
+  await page.waitForFunction(() => document.querySelectorAll(".axis-month").length >= 2);
+  await page.locator("#story-order").selectOption("oldest");
+  const ascending = await dates(page);
+  assert.ok(ascending.length >= 3);
+  assert.deepEqual(ascending, [...ascending].sort());
+  await page.locator("#story-order").selectOption("newest");
+  assert.deepEqual(await dates(page), ascending.toReversed());
+  await page.locator("#search").fill("Timeline QA two");
+  assert.equal(await page.locator(".axis-entry").count(), 1);
+  await page.locator(".axis-memory").click();
+  await page.locator("#reader[open]").waitFor();
+  await page.locator(".reader-close").click();
+  await page.locator("#reader").waitFor({ state: "hidden" });
+  await page.locator("#search").fill("No matching QA record here");
+  await page.locator(".timeline-empty").waitFor();
+  assert.equal(await page.locator(".memory-axis").count(), 0);
+  await page.locator("#search").fill("");
+  await page.locator('[data-layout="cards"]').click();
+  assert.ok(await page.locator(".moment-grid .moment-card").count() >= 3);
+  await page.locator('[data-layout="axis"]').click();
+  await geometry(page, true);
+  await page.locator("#axis-source").selectOption("sample");
+  await page.locator("#story-order").selectOption("oldest");
+  await waitAxis(page, 4);
+  console.log("PASS: connected timeline, multi-month order, search, photo view and reader");
+}
+
+async function appearance(page, theme, language) {
+  await page.evaluate(({ theme, language }) => {
+    for (const [name, value] of [["theme", theme], ["language", language]]) {
+      const picker = document.querySelector('[data-appearance] select[name="' + name + '"]');
+      picker.value = value;
+      picker.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+  }, { theme, language });
+}
+
+async function capture(page, selector, name, folder) {
+  if (!folder) return;
+  const element = page.locator(selector).first();
+  await element.scrollIntoViewIfNeeded();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    for (const image of document.querySelectorAll("main section:not([hidden]) img")) {
+      if (!image.closest("[hidden]")) image.loading = "eager";
+    }
+  });
+  await element.screenshot({ path: join(folder, name + ".png"), animations: "disabled" });
+}
+
+async function checkPages(page, width, folder) {
+  for (const name of ["album", "planet", "day", "room", "game", "desk", "account"]) {
+    await go(page, name);
+    const panel = page.locator('[data-page="' + name + '"]');
+    await panel.locator(".page-art").waitFor();
+    const result = await panel.evaluate(node => {
+      const art = node.querySelector(".page-art").getBoundingClientRect();
+      const heading = node.querySelector("h1").getBoundingClientRect();
+      return { width: art.width, separated: art.left >= heading.right - 1,
+        overflow: document.documentElement.scrollWidth > innerWidth + 1 };
+    });
+    assert.ok(result.width > 0 && result.separated, name + " header illustration");
+    assert.equal(result.overflow, false, name + " overflow at " + width);
+    if (folder) await capture(page, '[data-page="' + name + '"]', name + "-" + width, folder);
+  }
+}
+
+export async function checkVisual(page) {
+  const folder = process.env.VISUAL_SCREENSHOT_DIR;
+  if (folder) await mkdir(folder, { recursive: true });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await addTimelineRecords(page);
+  // Refresh the collection through normal navigation/focus before testing its views.
+  await go(page, "home");
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await checkOrdering(page);
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await go(page, "home");
+    for (const theme of ["rose", "ocean", "sage", "lavender"]) {
+      for (const language of ["zh-CN", "en"]) {
+        await appearance(page, theme, language);
+        await geometry(page, width > 768);
+      }
+    }
+    await appearance(page, "rose", "zh-CN");
+    if (width !== 320) await capture(page, ".memory-axis", "timeline-" + width, folder);
+    await checkPages(page, width, width === 320 ? null : folder);
+    await appearance(page, "lavender", "en");
+    await checkPages(page, width, null);
+    await appearance(page, "rose", "zh-CN");
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  console.log("PASS: center spine geometry at 320/390/1440, four themes and both languages");
+  console.log("PASS: chapter illustration and overflow checks on seven other pages");
+}

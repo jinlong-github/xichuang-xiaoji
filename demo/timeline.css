@@ -131,7 +131,7 @@
   background: var(--event-tint);
 }
 .axis-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.axis-photo .memory-placeholder { min-height: 100%; background: var(--event-tint); }
+.axis-photo .memory-placeholder { min-height: 100%; background-color: var(--event-tint); }
 .axis-number {
   position: absolute;
   top: .5rem;
@@ -233,6 +233,10 @@
     box-shadow: 0 12px 32px color-mix(in srgb, var(--accent) 12%, transparent);
   }
   .axis-memory:hover .axis-title { color: var(--accent); }
+}
+@media (min-width: 48.01rem) {
+  /* Slight stagger without overlapping cards on the same side. */
+  .axis-entry + .axis-entry { margin-top: -3.25rem; }
 }
 @media (max-width: 48rem) {
   .memory-axis { --axis-center: .85rem; --axis-gap: 2.4rem; margin-top: 1.25rem; }

@@ -40,4 +40,12 @@ jobs:
       - name: Browser preview regression
         run: |
           export PREVIEW_BROWSER_MODULE="$RUNNER_TEMP/browser/node_modules/playwright/index.mjs"
+          export VISUAL_SCREENSHOT_DIR="$RUNNER_TEMP/visual-regression"
           node scripts/preview-browser.mjs
+      - name: Archive actual browser renders
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-regression
+          path: ${{ runner.temp }}/visual-regression/
+          if-no-files-found: ignore

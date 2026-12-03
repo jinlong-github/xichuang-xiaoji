@@ -11,12 +11,12 @@ function match(kind) {
         <div class="online-match-status"><strong data-online-seat></strong>
           <span data-online-status role="status"></span></div>
         <div class="room-actions">
-        <button class="button" type="button" data-online-start
-          data-english-text="Start a game">开始新局</button>
-        <button class="text-button" type="button" data-online-resign
-          data-english-text="Resign">认输</button>
-        <button class="text-button" type="button" data-online-refresh
-          data-english-text="Sync game">同步棋局</button>
+          <button class="button" type="button" data-online-start
+            data-english-text="Start a game">开始新局</button>
+          <button class="text-button" type="button" data-online-resign
+            data-english-text="Resign">认输</button>
+          <button class="text-button" type="button" data-online-refresh
+            data-english-text="Sync game">同步棋局</button>
         </div>
         <p class="online-feedback" role="status" data-online-feedback></p>
       </div>

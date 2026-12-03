@@ -143,7 +143,10 @@ function paintDaily(state) {
   empty.append(element("p", query ? "没有找到这段回忆" : "这里还等着第一段回忆"));
   empty.append(element("p", hint));
   timeline.replaceChildren(list.length ? output : empty);
-  document.querySelector("#matches").textContent = "找到 " + list.length + " 段回忆";
+  const matches = document.querySelector("#matches");
+  matches.dataset.englishText = list.length + (list.length === 1 ? " memory" : " memories") +
+    " found";
+  matches.textContent = "找到 " + list.length + " 段回忆";
 }
 
 function render(state) {
