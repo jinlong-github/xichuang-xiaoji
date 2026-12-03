@@ -1,0 +1,50 @@
+name: Verify published preview
+on:
+  push:
+    branches: [verify/static-pages-081bba17]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    env:
+      URL: https://jinlong-github.github.io/xichuang-xiaoji/
+      SOURCE: 081bba17dd89d2b80139e290bc3ce9a5a2d44dc3
+    steps:
+      - name: Verify the published version and assets over HTTPS
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d)"
+          fetch() {
+            curl --fail --silent --show-error --location --retry 3 --retry-delay 2 \
+              --max-time 20 "$URL$1" -o "$dir/$2"
+          }
+          fetch "version.json" version.json
+          fetch "" index.html
+          fetch "timeline.css" timeline.css
+          fetch "preview-mode.js" preview-mode.js
+          fetch "app.js" app.js
+          fetch "assets/entrance-cinematic.png" film.png
+          python3 - "$dir" <<'PY'
+          import json, os, pathlib, sys
+          d = pathlib.Path(sys.argv[1])
+          version = json.loads((d / "version.json").read_text())
+          assert version["source"] == os.environ["SOURCE"], version
+          html = (d / "index.html").read_text()
+          assert 'data-static-preview="true"' in html
+          assert "connect-src 'none'" in html
+          assert 'name="preview-source" content="' + version["source"] + '"' in html
+          css = (d / "timeline.css").read_text()
+          assert ".memory-axis::before" in css
+          assert 'data-side="right"' in css
+          mode = (d / "preview-mode.js").read_text()
+          assert 'if (data.staticPreview === "true") return true;' in mode
+          assert "mountPageArt" in (d / "app.js").read_text()
+          assert (d / "film.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+          print("PASS: public HTTPS URL, exact source version, static guard, CSS, JS and artwork")
+          print("Published:", os.environ["URL"])
+          print("Source:", version["source"])
+          PY
