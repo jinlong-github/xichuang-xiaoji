@@ -1,5 +1,6 @@
 <!doctype html>
-<html lang="zh-CN" data-auth="guest" data-can-create="false" data-entrance-boot="waiting">
+<html lang="zh-CN" data-auth="guest" data-can-create="false" data-entrance-boot="waiting"
+  data-dev-preview="true">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -42,6 +43,7 @@
   <link rel="stylesheet" href="companion.css">
   <link rel="stylesheet" href="planet.css">
   <link rel="stylesheet" href="access.css">
+  <link rel="stylesheet" href="preview.css">
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="timeline.css">
   <link rel="stylesheet" href="games.css">
@@ -84,6 +86,20 @@
       </div>
     </div>
   </header>
+  <aside id="preview-banner" class="preview-banner" hidden aria-label="开发体验"
+    data-english-label="Development preview">
+    <div class="preview-note">
+      <strong data-english-text="Development preview · no login">开发体验 · 无需登录</strong>
+      <span data-english-text="Test data stays in this browser.">测试数据仅保存在当前浏览器。</span>
+    </div>
+    <label class="preview-role">
+      <span data-english-text="Test as">体验角色</span>
+      <select id="preview-role" aria-label="体验角色" data-english-label="Preview role">
+        <option value="longlong">longlong</option>
+        <option value="jingjing">jingjing</option>
+      </select>
+    </label>
+  </aside>
   <main id="main" tabindex="-1">
     <noscript><p>请启用 JavaScript，或打开单文件离线版阅读示例图文。</p></noscript>
     <section data-page="home" aria-label="恋爱时光集">
@@ -414,7 +430,7 @@
   </main>
   <footer class="colophon"><a class="colophon-title" href="#home">时光集</a>
     <span translate="no">longlong &amp; jingjing ♡</span>
-    <span>游客只读 · 内置示例故事与配图均为虚构</span></footer>
+    <span id="site-footer-note">游客只读 · 内置示例故事与配图均为虚构</span></footer>
   <dialog id="reader" aria-label="阅读回忆">
     <div class="reader-toolbar"><button class="reader-close" type="button" data-action="close"
       aria-label="关闭阅读"><span aria-hidden="true">×</span> 关闭</button></div>

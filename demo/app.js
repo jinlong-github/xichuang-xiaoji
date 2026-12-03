@@ -1,4 +1,5 @@
 import { mountAppearance } from "./appearance.js";
+import { mountPreviewBanner } from "./preview-ui.js";
 import { participants, encounterAt } from "./participants.js";
 import { renderDay, syncDayPermissions } from "./activities.js";
 import { mountGames } from "./games.js";
@@ -208,6 +209,7 @@ function bindNavigation() {
 
 async function start() {
   mountAppearance();
+  mountPreviewBanner();
   renderCover();
   mountMotion();
   mountEntrance();

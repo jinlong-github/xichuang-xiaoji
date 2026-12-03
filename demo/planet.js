@@ -31,7 +31,7 @@ const markup = `<div class="planet-layout">
   </section>
 </div>`;
 
-function makeNode(note, open) {
+function makeNode(note, open, urls) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "planet-dot";
@@ -39,12 +39,15 @@ function makeNode(note, open) {
   button.setAttribute("translate", "no");
   button.tabIndex = -1;
   const asset = note.assets?.[0];
-  if (note.photo || /^\/api\/photos\/[\w-]+$/.test(asset?.url || "")) {
+  if (note.photo || asset?.blob || /^\/api\/photos\/[\w-]+$/.test(asset?.url || "")) {
     const image = document.createElement("img");
     image.alt = "";
     image.loading = "lazy";
     if (note.photo) setSamplePhoto(image, note.photo, "72px");
-    else image.src = asset.url;
+    else if (asset.blob) {
+      image.src = URL.createObjectURL(asset.blob);
+      urls.push(image.src);
+    } else image.src = asset.url;
     button.append(image);
   } else button.textContent = "♡";
   button.addEventListener("click", () => open(note));
@@ -87,9 +90,10 @@ function draw(state) {
   const page = planetPage(state.notes, state.page);
   state.page = page.page;
   state.points = spherePoints(page.notes.length);
+  state.urls.splice(0).forEach(url => URL.revokeObjectURL(url));
   state.dots = page.notes.map(note => makeNode(note, value => {
     if (!state.suppressClick) state.open(value);
-  }));
+  }, state.urls));
   state.root.querySelector(".planet-nodes").replaceChildren(...state.dots);
   drawOrbit(state);
   drawList(state, page.notes);
@@ -139,7 +143,8 @@ function bindOrbit(state) {
 export function mountPlanet(root, open) {
   if (!root) return () => {};
   root.innerHTML = markup;
-  const state = { root, open, notes: [], page: 0, yaw: .7, pitch: .15, points: [], dots: [] };
+  const state = { root, open, notes: [], page: 0, yaw: .7, pitch: .15, points: [],
+    dots: [], urls: [] };
   bindOrbit(state);
   for (const button of root.querySelectorAll("[data-rotate]")) {
     button.addEventListener("click", () => rotate(state, Number(button.dataset.rotate) * .6));

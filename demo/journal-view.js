@@ -1,4 +1,5 @@
 import { original } from "./language.js";
+import { previewMode } from "./preview-mode.js";
 import { memoryHeadings, participants } from "./participants.js";
 import { pictureParts, resolveImagePath } from "./markdown.js";
 import { plateDate } from "./album-date.js";
@@ -85,7 +86,8 @@ export function makeForm() {
       <span class="desk-help">保留原文中的照片路径，可以修改标题、日期与正文。</span>
     </label>
     <label class="desk-publish"><input type="checkbox" name="published">
-      公开这篇小记（公开后游客可浏览文字和照片）</label>
+      ${previewMode() ? "模拟公开（仅当前浏览器，不会发布）" :
+        "公开这篇小记（公开后游客可浏览文字和照片）"}</label>
     <p class="desk-permission-notice" data-permission-notice role="status"></p>
     <div class="desk-actions">
       <button type="submit" class="desk-primary">保存小记</button>

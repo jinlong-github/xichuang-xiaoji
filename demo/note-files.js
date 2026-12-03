@@ -1,6 +1,7 @@
 import { parseNote, rasterType } from "./markdown.js";
 import { cloudNoteAction } from "./cloud-notes.js";
 import { requireCollectionAccess } from "./journal-permissions.js";
+import { previewMode } from "./preview-mode.js";
 
 export function safePath(path) {
   return path.split("/").every((part) =>
@@ -107,6 +108,7 @@ export function draftAction(action, value, revision, previous) {
 
 export async function readLegacyDrafts() {
   requireCollectionAccess();
+  if (previewMode()) return [];
   const db = await openDrafts();
   try {
     return await new Promise((resolve, reject) => {
