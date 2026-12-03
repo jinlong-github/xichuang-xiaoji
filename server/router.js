@@ -5,6 +5,7 @@ import { deleteNote, listNotes, putNote } from "./notes.js";
 import { readPhoto } from "./photos.js";
 import { getAnniversary, setAnniversary } from "./settings.js";
 import { updatePermissions } from "./user-permissions.js";
+import { routeRoom } from "./room.js";
 
 async function dispatch(request, env, access, path) {
   const method = request.method;
@@ -23,6 +24,7 @@ async function dispatch(request, env, access, path) {
   const user = /^\/api\/users\/([^/]+)$/.exec(path);
   if (user && method === "PATCH") return updateUser(request, env, access, user[1]);
   if (user && method === "DELETE") return revokeUser(request, env, access, user[1]);
+  if (path.startsWith("/api/room/")) return routeRoom(request, env, access, path);
   if (path === "/api/notes" && method === "GET") return listNotes(env, access);
   const note = /^\/api\/notes\/([^/]+)$/.exec(path);
   if (note && method === "PUT") return putNote(request, env, access, decodeURIComponent(note[1]));
