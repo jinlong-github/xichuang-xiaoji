@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none';">
-  <meta name="preview-source" content="081bba17dd89d2b80139e290bc3ce9a5a2d44dc3">
+  <meta name="preview-source" content="7c4175aeef558a4ecd5cd84c38ab838a74b8c296">
   <meta name="theme-color" content="#fff6f9">
   <meta name="description" content="longlong 和 jingjing 的恋爱时光集，记录相遇到相爱的每一天。">
   <title>我们的时光集 · longlong &amp; jingjing</title>
@@ -47,6 +47,7 @@
   <link rel="stylesheet" href="planet.css">
   <link rel="stylesheet" href="access.css">
   <link rel="stylesheet" href="preview.css">
+  <link rel="stylesheet" href="workspace.css">
   <link rel="stylesheet" href="appearance.css">
   <link rel="stylesheet" href="timeline.css">
   <link rel="stylesheet" href="games.css">
@@ -75,6 +76,8 @@
       <nav class="primary-nav" aria-label="时光集栏目">
         <a data-view="home" href="#home" aria-current="page"
           data-english-text="Our home">我们的小家</a>
+        <a data-view="memory-timeline" href="#memory-timeline"
+          data-english-text="Timeline">时光轴</a>
         <a data-view="album" href="#album">心动相册</a>
         <a data-view="planet" href="#planet" data-english-text="Memory planet">回忆星球</a>
         <a data-view="day" href="#day">特别的日子</a>
@@ -83,26 +86,22 @@
         <a class="desk-link" data-view="desk" href="#desk" data-requires-private>我们的书桌</a>
       </nav>
       <div class="header-actions">
+        <div id="preview-banner" class="preview-banner" hidden aria-label="开发体验"
+          data-english-label="Development preview">
+          <label class="preview-role">
+            <span class="sr-only" data-english-text="Preview role">体验角色</span>
+            <select id="preview-role" aria-label="体验角色" data-english-label="Preview role">
+              <option value="longlong">longlong</option>
+              <option value="jingjing">jingjing</option>
+            </select>
+          </label>
+        </div>
         <div class="display-menu" data-appearance></div>
         <a class="account-entry" id="account-entry" href="#account"
           data-view="account" aria-label="账户与权限">游客 · 登录</a>
       </div>
     </div>
   </header>
-  <aside id="preview-banner" class="preview-banner" hidden aria-label="开发体验"
-    data-english-label="Development preview">
-    <div class="preview-note">
-      <strong data-english-text="Development preview · no login">开发体验 · 无需登录</strong>
-      <span data-english-text="Test data stays in this browser.">测试数据仅保存在当前浏览器。</span>
-    </div>
-    <label class="preview-role">
-      <span data-english-text="Test as">体验角色</span>
-      <select id="preview-role" aria-label="体验角色" data-english-label="Preview role">
-        <option value="longlong">longlong</option>
-        <option value="jingjing">jingjing</option>
-      </select>
-    </label>
-  </aside>
   <main id="main" tabindex="-1">
     <noscript><p>请启用 JavaScript，或打开单文件离线版阅读示例图文。</p></noscript>
     <section data-page="home" aria-label="恋爱时光集">
@@ -156,7 +155,7 @@
             <div><span class="world-chapter" translate="no">OUR LITTLE HOME</span>
               <strong data-english-text="Home is wherever you are.">有你的地方，就是家。</strong></div>
             <div class="world-caption-actions">
-              <a class="world-decor-link text-button" href="#room" data-requires-private
+              <a class="world-decor-link text-button" href="#room?tab=decor" data-requires-private
                 data-english-text="Decorate">布置小屋</a>
             <button class="world-light" type="button" aria-pressed="false"
               data-english-label="Night lights" aria-label="夜晚灯光">
@@ -171,6 +170,70 @@
           </figcaption>
         </figure>
       </div>
+      <div class="feature-heading">
+        <div><p class="section-kicker" translate="no">THE PLACES WE SHARE</p>
+          <h2 data-english-text="Our little world">我们的小小世界</h2></div>
+        <span aria-hidden="true" translate="no">♡ made for two</span>
+      </div>
+      <nav class="feature-cards" aria-label="时光集快捷入口">
+        <a class="feature-card feature-album" href="#album">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="5" y="5" width="22" height="22" rx="5"></rect>
+              <circle cx="12" cy="12" r="2"></circle><path d="m7 24 7-7 4 4 4-5 5 7"></path>
+            </svg></span>
+          <span class="feature-copy"><strong>心动相册</strong>
+            <span>把每一次心动，装进照片里。</span></span>
+        </a>
+        <a class="feature-card feature-planet" href="#planet">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="16" cy="16" r="10"/>
+              <ellipse cx="16" cy="16" rx="15" ry="5" transform="rotate(-32 16 16)"/>
+              <path d="m24 4 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
+            </svg></span>
+          <span class="feature-copy"><strong data-english-text="Memory planet">回忆星球</strong>
+            <span data-english-text="Explore the little stars of our story.">
+              每段回忆，都是一颗小星星。</span></span>
+        </a>
+        <a class="feature-card feature-days" href="#day">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="5" y="7" width="22" height="21" rx="5"></rect>
+              <path d="M10 3v8M22 3v8M5 14h22M12 20l4 4 5-6"></path>
+            </svg></span>
+          <span class="feature-copy"><strong>特别的日子</strong>
+            <span>记得相遇，也期待下一个纪念日。</span></span>
+        </a>
+        <a class="feature-card feature-play" href="#game">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="5" y="5" width="22" height="22" rx="6" transform="rotate(-8 16 16)"/>
+              <circle cx="11" cy="11" r="1.5"/><circle cx="21" cy="21" r="1.5"/>
+              <path d="M16 19s-5-3-5-6a3 3 0 0 1 5-1 3 3 0 0 1 5 1c0 3-5 6-5 6Z"/>
+            </svg></span>
+          <span class="feature-copy"><strong>一起玩</strong>
+            <span>胜负随意，开心要紧。</span></span>
+        </a>
+        <a class="feature-card feature-room" href="#room" data-requires-private>
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M4 15 16 5 28 15v12H4Z"/>
+              <path d="M16 23c-10-6-4-12 0-7 4-5 10 1 0 7Z"/>
+            </svg></span>
+          <span class="feature-copy"><strong data-english-text="Our private room">双人空间</strong>
+            <span data-english-text="Love letters and little wishes.">情书、愿望和悄悄话。</span></span>
+        </a>
+        <button class="feature-card feature-write" type="button" data-write>
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="5" y="6" width="22" height="21" rx="5"></rect>
+              <path d="m7 10 9 7 9-7M11 22h10"></path>
+            </svg></span>
+          <span class="feature-copy"><strong>写下此刻</strong>
+            <span>一张照片、两句话，收藏今天。</span></span>
+        </button>
+      </nav>
       <section class="together-section" id="together-today" aria-labelledby="together-title">
         <div class="feature-heading">
           <div><p class="section-kicker" translate="no">A LITTLE LOVE, EVERY DAY</p>
@@ -236,70 +299,6 @@
           今天的题目按北京时间更新，不必每天打卡。想记下时，再存进我们的日记。</p>
         <p class="together-footnote" data-ritual-sync-status role="status"></p>
       </section>
-      <div class="feature-heading">
-        <div><p class="section-kicker" translate="no">THE PLACES WE SHARE</p>
-          <h2 data-english-text="Our little world">我们的小小世界</h2></div>
-        <span aria-hidden="true" translate="no">♡ made for two</span>
-      </div>
-      <nav class="feature-cards" aria-label="时光集快捷入口">
-        <a class="feature-card feature-album" href="#album">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
-              <rect x="5" y="5" width="22" height="22" rx="5"></rect>
-              <circle cx="12" cy="12" r="2"></circle><path d="m7 24 7-7 4 4 4-5 5 7"></path>
-            </svg></span>
-          <span class="feature-copy"><strong>心动相册</strong>
-            <span>把每一次心动，装进照片里。</span></span>
-        </a>
-        <a class="feature-card feature-planet" href="#planet">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
-              <circle cx="16" cy="16" r="10"/>
-              <ellipse cx="16" cy="16" rx="15" ry="5" transform="rotate(-32 16 16)"/>
-              <path d="m24 4 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
-            </svg></span>
-          <span class="feature-copy"><strong data-english-text="Memory planet">回忆星球</strong>
-            <span data-english-text="Explore the little stars of our story.">
-              每段回忆，都是一颗小星星。</span></span>
-        </a>
-        <a class="feature-card feature-days" href="#day">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
-              <rect x="5" y="7" width="22" height="21" rx="5"></rect>
-              <path d="M10 3v8M22 3v8M5 14h22M12 20l4 4 5-6"></path>
-            </svg></span>
-          <span class="feature-copy"><strong>特别的日子</strong>
-            <span>记得相遇，也期待下一个纪念日。</span></span>
-        </a>
-        <a class="feature-card feature-play" href="#game">
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
-              <rect x="5" y="5" width="22" height="22" rx="6" transform="rotate(-8 16 16)"/>
-              <circle cx="11" cy="11" r="1.5"/><circle cx="21" cy="21" r="1.5"/>
-              <path d="M16 19s-5-3-5-6a3 3 0 0 1 5-1 3 3 0 0 1 5 1c0 3-5 6-5 6Z"/>
-            </svg></span>
-          <span class="feature-copy"><strong>一起玩</strong>
-            <span>胜负随意，开心要紧。</span></span>
-        </a>
-        <a class="feature-card feature-room" href="#room" data-requires-private>
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
-              <path d="M4 15 16 5 28 15v12H4Z"/>
-              <path d="M16 23c-10-6-4-12 0-7 4-5 10 1 0 7Z"/>
-            </svg></span>
-          <span class="feature-copy"><strong data-english-text="Our private room">双人空间</strong>
-            <span data-english-text="Love letters and little wishes.">情书、愿望和悄悄话。</span></span>
-        </a>
-        <button class="feature-card feature-write" type="button" data-write>
-          <span class="feature-icon" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7">
-              <rect x="5" y="6" width="22" height="21" rx="5"></rect>
-              <path d="m7 10 9 7 9-7M11 22h10"></path>
-            </svg></span>
-          <span class="feature-copy"><strong>写下此刻</strong>
-            <span>一张照片、两句话，收藏今天。</span></span>
-        </button>
-      </nav>
       <section class="collection" id="journey" aria-labelledby="journey-title">
         <div class="collection-heading">
           <div><p class="section-kicker">从心动，到日常</p>
@@ -386,8 +385,26 @@
         <p class="section-kicker">属于两个人的中场休息</p>
         <h1 id="game-title">今天，和你玩一会儿。</h1>
         <p>下一盘棋，猜一张照片。胜负随意，陪伴刚好。</p></div>
-      <div id="online-games" data-requires-private></div>
-      <div id="game"></div>
+      <div class="workspace" data-workspace="game">
+        <div class="workspace-tabs" role="tablist" aria-label="游戏方式"
+          data-english-label="Game mode">
+          <button type="button" id="game-local-tab" role="tab" aria-selected="true"
+            aria-controls="game-local-panel" data-workspace-choice="local">
+            <span data-english-text="Same screen">同屏一起玩</span></button>
+          <button type="button" id="game-online-tab" role="tab" aria-selected="false"
+            tabindex="-1" aria-controls="game-online-panel" data-workspace-choice="online"
+            data-requires-private>
+            <span data-english-text="Partner match">双人对局</span></button>
+        </div>
+        <section id="game-local-panel" role="tabpanel" aria-labelledby="game-local-tab"
+          data-workspace-panel="local">
+          <div id="game"></div>
+        </section>
+        <section id="game-online-panel" role="tabpanel" aria-labelledby="game-online-tab"
+          data-workspace-panel="online" hidden data-requires-private>
+          <div id="online-games"></div>
+        </section>
+      </div>
     </section>
     <section data-page="room" hidden aria-labelledby="room-title">
       <div class="page-heading" data-page-art="room">
@@ -396,8 +413,24 @@
         <p data-english-text="A little place we make together.">
           一起布置小屋、养小兔，把愿望和心意留在这里。</p>
       </div>
-      <section class="decor-studio" id="decor-studio" aria-labelledby="decor-title"
-        data-requires-private>
+      <div class="workspace" data-workspace="room" data-requires-private>
+        <div class="workspace-tabs" role="tablist" aria-label="双人空间栏目"
+          data-english-label="Our space sections">
+          <button type="button" id="room-decor-tab" role="tab" aria-selected="true"
+            aria-controls="decor-studio" data-workspace-choice="decor">
+            <span aria-hidden="true">⌂</span>
+            <span data-english-text="Our home">小屋装扮</span></button>
+          <button type="button" id="room-companions-tab" role="tab" aria-selected="false"
+            tabindex="-1" aria-controls="companions" data-workspace-choice="companions">
+            <span aria-hidden="true">♡</span>
+            <span data-english-text="Care & signals">宠物与心意</span></button>
+          <button type="button" id="room-mail-tab" role="tab" aria-selected="false"
+            tabindex="-1" aria-controls="room-demo" data-workspace-choice="mail">
+            <span aria-hidden="true">✉</span>
+            <span data-english-text="Wishes & letters">愿望与信箱</span></button>
+        </div>
+      <section class="decor-studio" id="decor-studio" role="tabpanel"
+        aria-labelledby="room-decor-tab" data-workspace-panel="decor">
         <div class="decor-heading">
           <div><p class="section-kicker" translate="no">GROWING TOGETHER</p>
             <h2 id="decor-title" data-english-text="Our growing home">一起布置小屋</h2></div>
@@ -432,8 +465,11 @@
           </div>
         </div>
       </section>
-      <div id="companions" data-requires-private></div>
-      <div id="room-demo"></div>
+        <section id="companions" role="tabpanel" aria-labelledby="room-companions-tab"
+          data-workspace-panel="companions" hidden></section>
+        <section id="room-demo" role="tabpanel" aria-labelledby="room-mail-tab"
+          data-workspace-panel="mail" hidden></section>
+      </div>
     </section>
     <section data-page="desk" hidden aria-label="我们的书桌"><section id="journal"></section></section>
     <section data-page="account" hidden aria-labelledby="account-title">

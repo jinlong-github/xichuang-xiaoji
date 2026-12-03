@@ -59,6 +59,12 @@ export function renderPreviewSettings(root) {
   const description = heading.nextElementSibling;
   description.dataset.englishText = "No real account is required in this mode.";
   description.textContent = "当前不需要正式账号，所有互动使用独立测试数据。";
+  const accountLink = document.documentElement.dataset.staticPreview === "true" ?
+    `<span class="muted"
+      data-english-text="Static preview. Account APIs remain in the server build.">
+      当前是静态开发预览，正式账号接口保留在服务端版本。</span>` :
+    `<a class="text-button" href="?mode=account#account"
+      data-english-text="Account mode">进入正式账号模式</a>`;
   root.innerHTML = `<section class="panel account-identity preview-settings">
     <h2 data-english-text="A safe space to test">独立测试空间</h2>
     <p data-english-text="Use the role switch above to test both sides of the story.">
@@ -70,9 +76,7 @@ export function renderPreviewSettings(root) {
     <div class="room-actions">
       <button type="button" class="button secondary" data-reset-preview
         data-english-text="Clear preview data">清空测试数据</button>
-      <span class="muted"
-        data-english-text="Static preview. Account APIs remain in the server build.">
-        当前是静态开发预览，正式账号接口保留在服务端版本。</span>
+      ${accountLink}
     </div>
     <p role="status" data-preview-status></p>
   </section>`;

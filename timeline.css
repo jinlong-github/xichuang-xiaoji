@@ -236,7 +236,18 @@
 }
 @media (min-width: 48.01rem) {
   /* Slight stagger without overlapping cards on the same side. */
-  .axis-entry + .axis-entry { margin-top: -3.25rem; }
+  .axis-entry + .axis-entry { margin-top: -2.25rem; }
+}
+@media (min-width: 64rem) {
+  .axis-memory {
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    align-items: stretch;
+  }
+  .axis-photo { aspect-ratio: 4 / 3; align-self: center; }
+  .axis-copy { padding: .25rem .25rem .25rem .7rem; }
+  .axis-title { font-size: 1.1rem; }
+  .axis-excerpt { font-size: .85rem; }
 }
 @media (max-width: 48rem) {
   .memory-axis { --axis-center: .85rem; --axis-gap: 2.4rem; margin-top: 1.25rem; }

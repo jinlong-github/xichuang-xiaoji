@@ -1,6 +1,6 @@
 .decor-studio {
   padding: clamp(1rem, 3vw, 1.8rem);
-  margin-bottom: 1.4rem;
+  margin-bottom: .75rem;
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
   background: linear-gradient(120deg, var(--surface), var(--sweet-alt));
@@ -23,7 +23,7 @@
 .decor-stat:nth-child(3) { background: linear-gradient(var(--surface), var(--sweet-lilac)); }
 .decor-stat strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; color: var(--accent); }
 .decor-stat span { font-size: .75rem; color: var(--muted); overflow-wrap: anywhere; }
-.decor-list { display: grid; gap: .6rem; margin-top: .75rem; }
+.decor-list { display: grid; gap: .5rem; margin-top: .75rem; }
 .decor-piece {
   display: grid; align-items: center;
   grid-template-columns: 3.5rem minmax(0, 1fr) auto;
@@ -60,4 +60,11 @@
   .decor-piece { grid-template-columns: 2.6rem minmax(0, 1fr) auto; gap: .4rem; }
   .decor-icon { width: 2.6rem; height: 2.6rem; }
   .decor-piece button { padding-inline: .35rem; }
+}
+
+@media (min-width: 70rem) {
+  .decor-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .decor-piece { grid-template-columns: 2.8rem minmax(0, 1fr); }
+  .decor-piece .decor-icon { width: 2.8rem; height: 2.8rem; }
+  .decor-piece button { grid-column: 1 / -1; justify-self: stretch; }
 }

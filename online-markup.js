@@ -34,7 +34,8 @@ export const onlineMarkup = `<div class="room-card online-lobby">
       <select><option value="gomoku" data-english-text="Gomoku">五子棋</option>
         <option value="junqi" data-english-text="Junqi">军棋翻棋</option></select></label>
   </div>
-  <p class="room-description" data-english-text="Separate devices, one shared board. Autosync.">
+  <p class="room-description" data-match-description
+    data-english-text="Separate devices, one shared board. Autosync.">
     两台设备共用一局棋。longlong 先手，jingjing 后手，离开后仍可继续。</p>
   ${match("gomoku")}${match("junqi")}
 </div>`;

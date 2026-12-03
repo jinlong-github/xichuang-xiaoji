@@ -3,6 +3,7 @@ import { makeOnlineBoard, drawOnlineBoard, matchCanPlay } from "./online-board.j
 import { gameStatus, chooseJunqi } from "./online-board.js";
 
 import { onlineMarkup } from "./online-markup.js";
+import { previewMode } from "./preview-mode.js";
 
 function seatLabel(match, kind) {
   if (!match) return ["登录后开始", "Sign in to play"];
@@ -69,6 +70,11 @@ export function mountOnlineGames(root) {
   if (!root || root.dataset.mounted) return;
   root.dataset.mounted = "true";
   root.innerHTML = onlineMarkup;
+  if (previewMode()) {
+    const description = root.querySelector("[data-match-description]");
+    description.textContent = "切换页首角色，或使用同一浏览器的两个标签页轮流下棋。";
+    description.dataset.englishText = "Switch roles, or play across two tabs in this browser.";
+  }
   const panels = [...root.querySelectorAll("[data-online-kind]")];
   const channels = panels.map(mountMatch);
   const select = root.querySelector("select");
