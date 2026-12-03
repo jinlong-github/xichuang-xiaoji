@@ -1,13 +1,19 @@
+import { paintWater, ringVisibility, streamVisibility } from "./entrance-water.js";
+
 const tau = Math.PI * 2;
-const openingStyle = { ring: .18, streams: .8, drops: .15, meeting: .3, dust: .25,
-  detail: 1, speed: 1 };
+const openingStyle = { ring: .52, streams: .9, drops: .56, meeting: .4, dust: .35,
+  detail: 1, speed: .85, water: .44 };
 const phases = {
   hearts: openingStyle,
-  hands: { ring: .16, streams: 1, drops: .22, meeting: .75, dust: .4, detail: 1, speed: 1 },
-  together: { ring: .13, streams: .12, drops: .22, meeting: .1, dust: .85, detail: 1, speed: .6 },
-  ready: { ring: .11, streams: .018, drops: .14, meeting: .025, dust: .65, detail: 0, speed: .32 },
+  hands: { ring: .4, streams: 1, drops: .6, meeting: .9, dust: .5,
+    detail: 1, speed: .85, water: .65 },
+  together: { ring: .21, streams: .12, drops: .3, meeting: .15, dust: .85,
+    detail: 1, speed: .55, water: .76 },
+  ready: { ring: .17, streams: .018, drops: .2, meeting: .025, dust: .65,
+    detail: 0, speed: .32, water: .64 },
   dissolve: openingStyle,
-  reveal: { ring: .025, streams: 0, drops: 0, meeting: 0, dust: .12, detail: 0, speed: .45 }
+  reveal: { ring: .025, streams: 0, drops: 0, meeting: 0, dust: .12,
+    detail: 0, speed: .45, water: 0 }
 };
 const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
 const clamp = value => Math.max(0, Math.min(1, finite(value)));
@@ -107,10 +113,11 @@ function createPath(layout, context, kind) {
   });
   const gradient = context.createLinearGradient(0, layout.height * .2,
     layout.width, layout.height * .8);
-  gradient.addColorStop(0, "#b85c93");
-  gradient.addColorStop(.32, "#efa5c1");
-  gradient.addColorStop(.65, "#df85b7");
-  gradient.addColorStop(1, "#bf719d");
+  gradient.addColorStop(0, "#c54e9c");
+  gradient.addColorStop(.26, "#ff8eb9");
+  gradient.addColorStop(.5, "#ffe0d1");
+  gradient.addColorStop(.74, "#f8a4d5");
+  gradient.addColorStop(1, "#a76acd");
   return { points, count, closed, kind, gradient, layout };
 }
 
@@ -138,14 +145,6 @@ function onPath(path, progress, lane, time) {
   };
 }
 
-function edgeLight(layout, point) {
-  const x = point.x / layout.width;
-  const y = point.y / layout.height;
-  const side = ease((Math.abs(x - .5) - .2) / .16);
-  const top = ease((y - .24) / .1);
-  return side * top * (1 - ease((y - .77) / .1) * (1 - side));
-}
-
 function tracePath(context, path, lane, time, from, to) {
   context.beginPath();
   const steps = Math.max(8, Math.ceil(path.count * (to - from)));
@@ -156,15 +155,18 @@ function tracePath(context, path, lane, time, from, to) {
   }
 }
 
-function drawRibbon(state, path, lane, time, opacity, from = 0, to = 1) {
-  if (path.closed) opacity *= edgeLight(state.layout, onPath(path, (from + to) / 2, lane, time));
+function drawRibbon(state, path, lane, time, opacity, from = 0, to = 1, opening = 0) {
+  if (path.closed) {
+    const point = onPath(path, (from + to) / 2, lane, time);
+    opacity *= ringVisibility(state.layout, point, opening);
+  }
   if (opacity < .025) return;
   const context = state.context;
   tracePath(context, path, lane, time, from, to);
   context.strokeStyle = path.gradient;
   const scale = (state.layout.mobile ? .78 : 1)
     * (path.closed ? 1 : 1 + Math.sin(time * .8 + lane) * .16);
-  for (const [width, alpha] of [[30, .008], [17, .019], [6.4, .06], [1.3, .22]]) {
+  for (const [width, alpha] of [[32, .018], [16, .045], [6.6, .12], [1.9, .34], [.65, .5]]) {
     context.lineWidth = width * scale;
     context.globalAlpha = opacity * alpha;
     context.stroke();
@@ -186,10 +188,11 @@ function drawGlow(state, point, size, opacity) {
   }
 }
 
-function drawTrail(state, path, index, time, opacity) {
+function drawTrail(state, path, index, time, opacity, opening = 0) {
+  const head = cycle(index * .61803398875 + time * (path.closed ? .075 : .15));
+  if (!path.closed) opacity *= streamVisibility(head);
   if (opacity < .025) return;
   const context = state.context;
-  const head = cycle(index * .61803398875 + time * (path.closed ? .075 : .15));
   const length = path.closed ? .075 + (index % 4) * .013 : Math.min(head, .16);
   const lane = ((index % 7) - 3) * .53;
   context.strokeStyle = index % 3 ? "#f4b0d1" : "#ef9ebf";
@@ -200,20 +203,21 @@ function drawTrail(state, path, index, time, opacity) {
     context.moveTo(before.x, before.y);
     context.lineTo(after.x, after.y);
     context.lineWidth = .35 + step * .13;
-    const visible = path.closed ? edgeLight(state.layout, after) : 1;
+    const visible = path.closed ? ringVisibility(state.layout, after, opening) : 1;
     context.globalAlpha = opacity * visible * (step / 7) ** 2 * .44;
     context.stroke();
   }
   if (index % 4 === 0) {
     const point = onPath(path, head, lane, time);
-    const visible = path.closed ? edgeLight(state.layout, point) : 1;
+    const visible = path.closed ? ringVisibility(state.layout, point, opening) : 1;
     drawGlow(state, point, state.layout.mobile ? 12 : 18, opacity * visible * .55);
   }
 }
 
-function drawHeartDrop(state, path, progress, size, time, opacity) {
+function drawHeartDrop(state, path, progress, size, time, opacity, opening = 0) {
   const point = onPath(path, progress, .4, time);
-  opacity *= edgeLight(state.layout, point);
+  opacity *= path.closed ? ringVisibility(state.layout, point, opening)
+    : streamVisibility(progress);
   if (opacity < .025) return;
   const next = onPath(path, progress + .003, .4, time);
   const angle = Math.atan2(next.y - point.y, next.x - point.x) - Math.PI / 2;
@@ -230,9 +234,13 @@ function drawHeartDrop(state, path, progress, size, time, opacity) {
     else context.moveTo(x, y);
   }
   context.closePath();
-  context.fillStyle = "#f4abc9";
-  context.globalAlpha = opacity * .75;
+  context.fillStyle = "#f9a3c8";
+  context.globalAlpha = opacity * .62;
   context.fill();
+  context.strokeStyle = "#ffe0e6";
+  context.lineWidth = .65;
+  context.globalAlpha = opacity * .85;
+  context.stroke();
 }
 
 function styleAt(state) {
@@ -251,12 +259,17 @@ function drawRibbons(state, time, style) {
   const lanes = state.layout.mobile ? 2 : 3;
   for (let i = 0; i < lanes; i++) {
     const from = cycle(.08 + i / lanes + time * .035);
-    drawRibbon(state, state.paths.ring, i - 1, time, style.ring * .7, from, from + .12);
+    drawRibbon(state, state.paths.ring, i - 1, time, style.ring, from, from + .2,
+      style.streams);
   }
   for (const kind of ["left", "right"]) {
     for (const lane of [-1.5, -.5, .5, 1.5]) {
-      drawRibbon(state, state.paths[kind], lane, time, style.streams * .78);
+      drawRibbon(state, state.paths[kind], lane, time, style.streams * .68);
     }
+    const offset = kind === "left" ? 0 : .37;
+    const head = cycle(time * .13 + offset);
+    drawRibbon(state, state.paths[kind], 0, time,
+      style.streams * streamVisibility(head) * .8, Math.max(0, head - .15), head);
   }
 }
 
@@ -267,16 +280,25 @@ function drawCurrent(state, time, style) {
     if (!presence) continue;
     const kind = i % 6 === 0 ? "left" : i % 6 === 1 ? "right" : "ring";
     const opacity = kind === "ring" ? style.ring * 1.5 : style.streams;
-    drawTrail(state, state.paths[kind], i, time, opacity * presence);
+    drawTrail(state, state.paths[kind], i, time, opacity * presence, style.streams);
   }
-  const drops = state.layout.mobile ? 3 : 5;
+  const drops = state.layout.mobile ? 5 : 7;
   for (let i = 0; i < drops; i++) {
     const presence = detailOpacity(i, 2, style.detail);
     const progress = cycle(.12 + i / drops + time * .075);
-    drawHeartDrop(state, state.paths.ring, progress, 3.2 + i % 3, time, style.drops * presence);
+    drawHeartDrop(state, state.paths.ring, progress, 3.2 + i % 3, time,
+      style.drops * presence, style.streams);
+  }
+  const incoming = state.layout.mobile ? 6 : 10;
+  for (let i = 0; i < incoming; i++) {
+    const kind = i % 2 ? "left" : "right";
+    const progress = cycle(i * .381966 + time * (.12 + i % 3 * .012));
+    const size = (state.layout.mobile ? 3.5 : 5) + i % 3;
+    drawHeartDrop(state, state.paths[kind], progress, size, time,
+      style.streams * style.drops);
   }
   drawGlow(state, { x: state.layout.cx, y: state.layout.height * .52 },
-    state.layout.mobile ? 60 : 100, style.meeting * .45);
+    state.layout.mobile ? 90 : 150, style.meeting * .55);
 }
 
 function drawStar(state, point, size, opacity) {
@@ -324,6 +346,7 @@ function paint(state) {
   context.lineJoin = "round";
   const time = state.still ? 5.8 : state.motion;
   const style = state.still ? phases.ready : styleAt(state);
+  paintWater(context, layout, time, style.water);
   drawRibbons(state, time, style);
   drawCurrent(state, time, style);
   drawDust(state, state.still ? 5.8 : state.elapsed, style);
