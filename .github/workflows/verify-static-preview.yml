@@ -1,0 +1,55 @@
+name: Verify published layout
+on:
+  push:
+    branches: [verify/static-pages-7c4175ae]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      URL: https://jinlong-github.github.io/xichuang-xiaoji/
+      SOURCE: 7c4175aeef558a4ecd5cd84c38ab838a74b8c296
+    steps:
+      - name: Verify public site version and layout resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$(mktemp -d)"
+          fetch() {
+            curl --fail --silent --show-error --location --retry 3 --retry-delay 2 \
+              --max-time 20 "$URL$1" -o "$dir/$2"
+          }
+          for attempt in $(seq 1 12); do
+            fetch "version.json?source=$SOURCE" version.json
+            if grep -q "$SOURCE" "$dir/version.json"; then break; fi
+            sleep 3
+          done
+          fetch "?source=$SOURCE" index.html
+          fetch "workspace.js?source=$SOURCE" workspace.js
+          fetch "workspace.css?source=$SOURCE" workspace.css
+          fetch "timeline.css?source=$SOURCE" timeline.css
+          fetch "preview-mode.js?source=$SOURCE" preview-mode.js
+          fetch "assets/entrance-cinematic.png" film.png
+          python3 - "$dir" <<'PY'
+          import json, os, pathlib, sys
+          d = pathlib.Path(sys.argv[1])
+          version = json.loads((d / "version.json").read_text())
+          assert version["source"] == os.environ["SOURCE"], version
+          html = (d / "index.html").read_text()
+          assert 'data-static-preview="true"' in html
+          assert "connect-src 'none'" in html
+          assert 'name="preview-source" content="' + version["source"] + '"' in html
+          assert 'id="room-mail-tab"' in html and 'id="game-online-tab"' in html
+          assert 'data-view="memory-timeline"' in html
+          assert "mountWorkspaces" in (d / "workspace.js").read_text()
+          assert ".workspace-tabs" in (d / "workspace.css").read_text()
+          assert ".memory-axis::before" in (d / "timeline.css").read_text()
+          assert 'if (data.staticPreview === "true") return true;' in (
+              d / "preview-mode.js").read_text()
+          assert (d / "film.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+          print("PASS: public HTTPS, exact version, compact workspaces, center axis, artwork")
+          print("Published:", os.environ["URL"])
+          print("Source:", version["source"])
+          PY
