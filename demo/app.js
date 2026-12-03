@@ -11,6 +11,7 @@ import { mountCollection } from "./collection.js";
 import { mountMotion } from "./motion.js";
 import { mountLoveClock } from "./love-clock.js";
 import { mountLoveWorld } from "./love-world.js";
+import { mountDecorStudio } from "./decor-studio.js";
 import { mountTogether } from "./together.js";
 import { mountEntrance } from "./entrance.js";
 import { memoryDate } from "./album-date.js";
@@ -196,7 +197,9 @@ async function start() {
   mountEntrance();
   bindNavigation();
   mountLoveClock(document.querySelector(".love-clock"), encounterAt);
-  mountLoveWorld(document.querySelector(".love-world"));
+  const homeWorld = document.querySelector(".love-world");
+  mountLoveWorld(homeWorld);
+  mountDecorStudio(document.querySelector("#decor-studio"), homeWorld);
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
   renderAlbum(findNotes(notes));
   showView();
