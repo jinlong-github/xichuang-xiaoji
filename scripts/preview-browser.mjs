@@ -136,9 +136,11 @@ async function checkRoom(page, partner) {
   await ready(partner);
   await partner.locator("#preview-role").selectOption("jingjing");
   await ready(partner, "jingjing");
+  await partner.locator("#room-mail-tab").click();
   const other = await call(partner, "/api/room/wishes");
   assert.equal(other.wishes[0].id, wish.wish.id);
   await partner.locator("[data-letter-inbox]").getByText("Preview letter").waitFor();
+  await partner.locator("#room-companions-tab").click();
   await partner.waitForFunction(() =>
     document.querySelector("[data-signal-received]").textContent.includes("给你抱抱"));
   assert.equal(await partner.locator("[data-pet-count]").textContent(), "1");
@@ -154,6 +156,7 @@ async function checkGames(page, partner) {
   await call(partner, path, "PUT",
     { action: "place", index: 113, revision: placed.match.revision });
   await route(page, "game");
+  await page.locator("#game-online-tab").click();
   await page.waitForFunction(() => {
     const cells = document.querySelectorAll('[data-kind="gomoku"] .online-cell');
     return cells[112]?.dataset.stone === "1" && cells[113]?.dataset.stone === "2";

@@ -20,7 +20,8 @@
   --lilac: var(--sweet-lilac);
   --sans: "PingFang SC", "Microsoft YaHei", "Nunito", system-ui, sans-serif;
   --serif: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
-  --gutter: clamp(.85rem, 4vw, 4rem);
+  --gutter: clamp(.75rem, 2.8vw, 3rem);
+  --site-width: 82rem;
   font-family: var(--sans);
   color: var(--ink);
   background: var(--paper);
@@ -91,14 +92,14 @@ select {
 }
 .masthead { padding-top: .7rem; }
 .masthead-inner, main, .colophon {
-  width: min(75rem, 100% - 2 * var(--gutter));
+  width: min(var(--site-width), 100% - 2 * var(--gutter));
   margin-inline: auto;
 }
 .masthead-inner {
-  min-height: 5rem;
+  min-height: 3.75rem;
   border: 1px solid var(--line);
-  border-radius: 1.6rem;
-  padding: .65rem 1rem;
+  border-radius: 1.2rem;
+  padding: .35rem .75rem;
   background: var(--surface);
   box-shadow: var(--shadow);
 }
@@ -131,7 +132,7 @@ select {
   justify-content: center;
   min-height: 2.75rem;
   min-width: 2.75rem;
-  padding: .5rem .85rem;
+  padding: .4rem .65rem;
   text-decoration: none;
   border-radius: 2rem;
   color: var(--muted);
@@ -141,11 +142,11 @@ select {
 }
 .primary-nav a[aria-current="page"] { color: var(--accent); background: var(--tint); }
 .primary-nav .desk-link { border: 1px solid var(--line); }
-main { flex: 1; padding-block: 1.2rem 4rem; }
+main { flex: 1; padding-block: .85rem 3rem; }
 .page-heading {
   position: relative;
-  padding: clamp(1.3rem, 3.5vw, 2.5rem);
-  margin-bottom: 1.25rem;
+  padding: clamp(1rem, 2.3vw, 1.65rem);
+  margin-bottom: 1rem;
   border: 1px solid var(--line);
   border-radius: var(--card-radius);
   background: linear-gradient(120deg, var(--surface) 12%, var(--sweet), var(--tint));
@@ -159,7 +160,7 @@ main { flex: 1; padding-block: 1.2rem 4rem; }
 }
 .page-heading[data-page-art] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(5rem, 17vw, 13rem);
+  grid-template-columns: minmax(0, 1fr) clamp(5rem, 13vw, 10rem);
   column-gap: clamp(.6rem, 3vw, 2rem);
   align-content: center;
   align-items: center;
@@ -216,7 +217,7 @@ main { flex: 1; padding-block: 1.2rem 4rem; }
   .text-button:hover, .motion-toggle:hover { border-color: var(--accent); }
 }
 @media (max-width: 48rem) {
-  .page-heading { padding: 1.3rem 1rem; }
+  .page-heading { padding: .85rem .8rem; }
 }
 @media (max-width: 38rem) {
   .page-heading[data-page-art] {

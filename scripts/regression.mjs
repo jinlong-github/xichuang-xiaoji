@@ -21,6 +21,7 @@ try {
   run(process.execPath, [npm, "test"]);
   run(process.execPath, [npm, "run", "test:tencent"]);
   run(python, ["scripts/build-offline.py", join(folder, "index.html")]);
+  run(process.execPath, ["scripts/build-static-preview.mjs", join(folder, "static")]);
   run(process.execPath, [npm, "run", "build:sites"]);
 } finally {
   rmSync(folder, { recursive: true, force: true });

@@ -52,6 +52,11 @@ test("development preview is opt-in by page; mode cannot change within a documen
   assert.equal(previewMode(), false);
   globalThis.document = { documentElement: { dataset: { devPreview: "true" } } };
   assert.equal(previewMode(), true);
+  globalThis.location.search = "?mode=account";
+  globalThis.document = { documentElement: {
+    dataset: { devPreview: "true", staticPreview: "true" }
+  } };
+  assert.equal(previewMode(), true);
 });
 
 function noteForm(revision, prior) {

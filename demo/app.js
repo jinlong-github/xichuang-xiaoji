@@ -1,6 +1,7 @@
 import { mountAppearance } from "./appearance.js";
 import { mountPageArt } from "./page-art.js";
 import { mountPreviewBanner } from "./preview-ui.js";
+import { mountWorkspaces } from "./workspace.js";
 import { participants, encounterAt } from "./participants.js";
 import { renderDay, syncDayPermissions } from "./activities.js";
 import { mountGames } from "./games.js";
@@ -33,6 +34,7 @@ const game = document.querySelector("#game");
 let refreshDesk;
 let refreshCollection;
 let refreshDecor;
+let refreshWorkspaces;
 let renderPlanet;
 let contentVersion = 0;
 let pendingWrite = false;
@@ -74,6 +76,16 @@ function requestedView() {
   return name;
 }
 
+function revealNav() {
+  const link = document.querySelector('.primary-nav [aria-current="page"]');
+  if (!link) return;
+  const nav = link.parentElement;
+  const item = link.getBoundingClientRect();
+  const bounds = nav.getBoundingClientRect();
+  if (item.left < bounds.left) nav.scrollLeft += item.left - bounds.left;
+  if (item.right > bounds.right) nav.scrollLeft += item.right - bounds.right;
+}
+
 function showView(moveFocus = false) {
   const name = requestedView();
   if (name === "main") return;
@@ -85,13 +97,15 @@ function showView(moveFocus = false) {
   }
   pages.forEach(page => { page.hidden = page !== active; });
   links.forEach(link => {
-    if (link.dataset.view === active.dataset.page) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
+    if (link.dataset.view === (timeline ? "memory-timeline" : active.dataset.page)) {
+      link.setAttribute("aria-current", "page");
+    } else link.removeAttribute("aria-current");
   });
+  revealNav();
+  refreshWorkspaces?.();
   if (active.dataset.page === "game") mountGames(game, gameContext);
   if (active.dataset.page === "day") renderDay(document.querySelector("#countdown"));
   if (active.dataset.page === "account") renderAccount(document.querySelector("#account-panel"));
-  if (active.dataset.page === "room") mountRoom(document.querySelector("#room-demo"));
   if (timeline) {
     const section = document.querySelector("#memory-timeline");
     section.tabIndex = -1;
@@ -102,9 +116,16 @@ function showView(moveFocus = false) {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   if (active === deskPage) pendingEditor();
+  workspaceChanged();
+  if (moveFocus && active.dataset.page === "planet") refreshContent();
+}
+
+function workspaceChanged() {
   refreshDecor?.();
   window.dispatchEvent(new Event("journal:view"));
-  if (moveFocus && active.dataset.page === "planet") refreshContent();
+  if (requestedView() === "room" && !document.querySelector("#room-demo").hidden) {
+    mountRoom(document.querySelector("#room-demo"));
+  }
 }
 
 function writeMemory(stage, prompt) {
@@ -183,6 +204,7 @@ function updateAccess() {
     return;
   }
   refreshDesk?.syncPermissions();
+  refreshWorkspaces?.();
   syncDayPermissions(document.querySelector("#countdown"));
   if (requestedView() === "room") mountRoom(document.querySelector("#room-demo"));
 }
@@ -195,6 +217,7 @@ function bindNavigation() {
     button.addEventListener("click", () => writeMemory());
   });
   window.addEventListener("hashchange", () => showView(true));
+  window.addEventListener("journal:language", revealNav);
   window.addEventListener("focus", async () => {
     await refreshAccess();
     if (!deskPage.hidden && canReadPrivate()) refreshDesk?.();
@@ -212,6 +235,7 @@ async function start() {
   mountAppearance();
   mountPageArt();
   mountPreviewBanner();
+  refreshWorkspaces = mountWorkspaces(workspaceChanged);
   renderCover();
   mountMotion();
   mountEntrance();
