@@ -102,19 +102,6 @@
   color: var(--ink);
 }
 .display-saved { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
-:is(.desk-detail,.desk-list,.desk-form,.account-user,.account-invitation) {
-  background-color: var(--surface);
-  border-color: var(--line);
-}
-:is(.account-badge,.account-identity h2,.permission-list dt) { color: var(--accent); }
-.account-badge { background: var(--tint); border-color: var(--line); }
-:is(.permission-row,.account-form input,.account-invite-output textarea) {
-  border-color: var(--line);
-}
-:is(.account-status,.account-email,.account-own-permissions li,.permission-switch) {
-  color: var(--muted);
-}
-.permission-switch[aria-checked=true] .switch-track { background: var(--accent); }
 html[lang=en] .stage-label { overflow-wrap: anywhere; }
 @media (max-width: 62rem) {
   .masthead-inner { grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
