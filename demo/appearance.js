@@ -1,8 +1,8 @@
 import { watchLanguage } from "./localize.js";
 
 const languages = [["zh-CN", "中文"], ["en", "English"]];
-const themes = [["rose", "蜜桃粉", "#fcfaf8"], ["ocean", "海盐蓝", "#f8fafb"],
-  ["sage", "鼠尾草绿", "#fafbf8"], ["lavender", "薰衣草紫", "#faf9fc"]];
+const themes = [["rose", "蜜桃粉", "#fff6f9"], ["ocean", "海盐蓝", "#f5f9ff"],
+  ["sage", "鼠尾草绿", "#f6faf4"], ["lavender", "薰衣草紫", "#faf6ff"]];
 
 function settingsMenu(host) {
   const details = document.createElement("details");

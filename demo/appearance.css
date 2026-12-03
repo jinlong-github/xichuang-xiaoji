@@ -1,14 +1,20 @@
 :root[data-theme=ocean] {
-  --paper: #f8fafb; --surface: #ffffff; --tint: #e6eef5; --line: #dce4e9;
-  --ink: #303c48; --muted: #65717e; --accent: #386688; --rouge: #386688;
+  --paper: #f5f9ff; --surface: #ffffff; --tint: #e0edf9; --line: #d6e4f0;
+  --ink: #303c48; --muted: #536779; --accent: #386688; --rouge: #386688;
+  --accent-deep: #2b536f; --sweet: #eff6fd; --sweet-alt: #f8f2e8;
+  --sweet-lilac: #edf0fa; --sweet-mint: #e7f4f2; --shadow: 0 12px 34px #38668812;
 }
 :root[data-theme=sage] {
-  --paper: #fafbf8; --surface: #ffffff; --tint: #e7eee4; --line: #dfe5da;
-  --ink: #333e35; --muted: #687367; --accent: #4f7155; --rouge: #4f7155;
+  --paper: #f6faf4; --surface: #ffffff; --tint: #e0eddf; --line: #d9e5d7;
+  --ink: #333e35; --muted: #526752; --accent: #4f7155; --rouge: #4f7155;
+  --accent-deep: #34573a; --sweet: #f0f7ed; --sweet-alt: #fbf3e3;
+  --sweet-lilac: #eeedf5; --sweet-mint: #e5f3e6; --shadow: 0 12px 34px #4f715512;
 }
 :root[data-theme=lavender] {
-  --paper: #faf9fc; --surface: #ffffff; --tint: #ece7f5; --line: #e4deec;
-  --ink: #3c3547; --muted: #716979; --accent: #745b94; --rouge: #745b94;
+  --paper: #faf6ff; --surface: #ffffff; --tint: #ece2f9; --line: #e6daef;
+  --ink: #3c3547; --muted: #685875; --accent: #745b94; --rouge: #745b94;
+  --accent-deep: #593a79; --sweet: #f7effc; --sweet-alt: #fceef1;
+  --sweet-lilac: #efe7fa; --sweet-mint: #e8f4ec; --shadow: 0 12px 34px #745b9412;
 }
 .masthead-inner {
   display: grid;
@@ -78,8 +84,8 @@
   color: var(--ink);
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 1rem;
-  box-shadow: 0 1rem 3rem #44332b18;
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow);
 }
 .display-heading strong { font-size: 1rem; }
 .display-heading p, .display-saved { color: var(--muted); font-size: .875rem; line-height: 1.6; }
@@ -96,19 +102,6 @@
   color: var(--ink);
 }
 .display-saved { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
-:is(.desk-detail,.desk-list,.desk-form,.account-user,.account-invitation) {
-  background-color: var(--surface);
-  border-color: var(--line);
-}
-:is(.account-badge,.account-identity h2,.permission-list dt) { color: var(--accent); }
-.account-badge { background: var(--tint); border-color: var(--line); }
-:is(.permission-row,.account-form input,.account-invite-output textarea) {
-  border-color: var(--line);
-}
-:is(.account-status,.account-email,.account-own-permissions li,.permission-switch) {
-  color: var(--muted);
-}
-.permission-switch[aria-checked=true] .switch-track { background: var(--accent); }
 html[lang=en] .stage-label { overflow-wrap: anywhere; }
 @media (max-width: 62rem) {
   .masthead-inner { grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
@@ -116,17 +109,24 @@ html[lang=en] .stage-label { overflow-wrap: anywhere; }
   .masthead-inner .primary-nav {
     grid-column: 1 / -1;
     grid-row: 2;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    overflow-x: auto;
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(5rem, 100%), 1fr));
+    gap: .3rem;
+    padding-top: .4rem;
+    border-top: 1px solid var(--line);
   }
-  .primary-nav::-webkit-scrollbar { display: none; }
-  .masthead-inner .primary-nav a { flex-shrink: 0; }
+  .masthead-inner .primary-nav a {
+    white-space: normal;
+    text-align: center;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+    padding-inline: .25rem;
+    min-width: 0;
+  }
 }
 @media (max-width: 38rem) {
   .masthead { padding-top: .35rem; }
-  .masthead-inner { padding-block: .4rem .7rem; }
+  .masthead-inner { padding: .4rem .55rem .6rem; border-radius: 1.15rem; }
   .masthead-inner .brand { font-size: 1.125rem; letter-spacing: 0; gap: .4rem; }
   .brand-heart { width: 2rem; height: 2rem; }
   .brand-heart svg { width: 1.55rem; height: 1.55rem; }
@@ -145,7 +145,7 @@ html[lang=en] .stage-label { overflow-wrap: anywhere; }
     line-height: 1.75rem;
   }
   .masthead-inner .primary-nav { gap: .1rem; }
-  .masthead-inner .primary-nav a { padding-inline: .7rem; font-size: .875rem; }
+  .masthead-inner .primary-nav a { padding-inline: .25rem; font-size: .8125rem; }
 }
 .signin-page > .display-bar {
   display: flex;

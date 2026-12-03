@@ -22,20 +22,16 @@
   min-height: 22rem;
   overflow: hidden;
   text-align: center;
-  background: var(--tint);
+  background: linear-gradient(135deg, var(--tint), var(--sweet-alt), var(--sweet-lilac));
   border-color: var(--line);
+  box-shadow: var(--shadow);
 }
 
 .activity-calendar::before {
-  content: "";
-  position: absolute;
-  width: 14rem;
-  height: 14rem;
-  top: -8rem;
-  right: -5rem;
-  border: 2rem solid #ffffff70;
-  border-radius: 50%;
-  pointer-events: none;
+  content: "♡";
+  position: absolute; right: -.7rem; top: -3rem;
+  color: color-mix(in srgb, var(--accent) 13%, transparent);
+  font: 16rem/1 var(--serif); transform: rotate(-14deg); pointer-events: none;
 }
 
 .activity-calendar > * {
