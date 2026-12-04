@@ -179,3 +179,10 @@ node tencent/provision.js link owner@example.test verified-old-subject
 
 发布成功不等于所有账号和真实网络均已验收；用实际账号、设备和使用网络完成上述检查。
 腾讯云入口配置可参考[Web 函数说明](https://cloud.tencent.com/document/product/583/56124)。
+
+### 双人生活扩展验收
+
+计划与每日心情沿用 `access_settings`，无新迁移脚本。升级保留已保存的记录，
+旧浏览器预览库缺少的新字段在读取时使用空值，无需清库。
+正式上线需用两个专用测试成员验证计划权限、同日心情共享、换绑隔离与并发版本冲突。
+静态预览只在同源浏览器 IndexedDB 中保存，不会连接真实账号服务。

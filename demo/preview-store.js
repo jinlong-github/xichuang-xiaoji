@@ -4,6 +4,7 @@ const databaseName = "xichuang-development-preview-v1";
 export function emptyPreview() {
   return { notes: [], wishes: [], letters: [], anniversary: { value: null, revision: null },
     decor: { earned: [], equipped: [], revision: null }, pet: null, ritual: null,
+    plans: { value: { items: [] }, revision: null }, moods: [null, null],
     signals: [null, null], games: { gomoku: null, junqi: null } };
 }
 
