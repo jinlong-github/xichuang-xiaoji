@@ -30,6 +30,7 @@ function feedback(error) {
 function paint(state) {
   const { config } = state;
   config.render(state.data, { busy: state.busy, fresh: state.fresh, member: !!state.identity,
+    identity: state.identity,
     editable: !!state.identity && state.fresh && can(config.permission || "notesEdit"),
     message: state.message });
 }
@@ -54,15 +55,18 @@ function current(state, version) {
 }
 
 async function request(state, change) {
-  if (!updateIdentity(state) || state.busy) return;
+  if (!updateIdentity(state) || state.busy) return false;
   const { config } = state;
-  if (change && (!state.fresh || !state.data || !can(config.permission || "notesEdit"))) return;
+  if (change) {
+    const permission = config.permissionFor?.(change) || config.permission || "notesEdit";
+    if (!state.fresh || !state.data || !can(permission)) return false;
+  }
   state.busy = true;
   const version = ++state.version;
   paint(state);
   try {
     const options = change ? { method: "PUT",
-      body: JSON.stringify({ ...change, revision: state.data.revision }) } : {};
+      body: JSON.stringify({ revision: state.data.revision, ...change }) } : {};
     const result = await apiFetch(config.path, options);
     if (!current(state, version)) return;
     const data = result?.[config.field];
@@ -73,11 +77,13 @@ async function request(state, change) {
     if (Number.isFinite(result.now)) state.data = { ...data, now: result.now };
     state.fresh = true;
     state.message = change ? ["已同步。", "Saved together."] : null;
+    return true;
   } catch (error) {
     if (!current(state, version)) return;
     state.fresh = false;
     if (error.status === 401 || error.status === 403) state.data = null;
     state.message = feedback(error);
+    return false;
   } finally {
     if (current(state, version)) {
       state.busy = false;

@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none';">
-  <meta name="preview-source" content="bb0ea020ac44bdca1c7f999fd1a6f055e26195cf">
+  <meta name="preview-source" content="75df679fc53766778d46c1421ceb42d1564cd043">
   <meta name="theme-color" content="#fff6f9">
   <meta name="description" content="longlong 和 jingjing 的恋爱时光集，记录相遇到相爱的每一天。">
   <title>我们的时光集 · longlong &amp; jingjing</title>
@@ -54,6 +54,7 @@
   <link rel="stylesheet" href="gomoku.css">
   <link rel="stylesheet" href="junqi.css">
   <link rel="stylesheet" href="photo-dashboard.css">
+  <link rel="stylesheet" href="life.css">
 </head>
 <body>
   <details id="entrance-loading" open>
@@ -90,6 +91,8 @@
           data-english-text="Wishes & letters">愿望与信箱</a>
         <a data-view="room-companions" href="#room?tab=companions" data-requires-private
           data-english-text="Pet & affection">宠物与心意</a>
+        <a data-view="room-life" href="#room?tab=life" data-requires-private
+          data-english-text="Our daily life">共同日常</a>
         <a data-view="together-today" href="#together-today"
           data-english-text="Daily question">每日话题</a>
         <a class="desk-link" data-view="desk" href="#desk" data-requires-private>我们的书桌</a>
@@ -228,6 +231,7 @@
         </button>
       </nav>
       <section id="home-dashboard" class="photo-dashboard"></section>
+      <section id="life-home" class="life-home" data-requires-private></section>
       <section class="together-section" id="together-today" aria-labelledby="together-title">
         <div class="feature-heading">
           <div><p class="section-kicker" translate="no">A LITTLE LOVE, EVERY DAY</p>
@@ -404,8 +408,8 @@
       <div class="page-heading" data-page-art="room">
         <p class="section-kicker" translate="no">A HOME FOR TWO</p>
         <h1 id="room-title">双人空间</h1>
-        <p data-english-text="A little place we make together.">
-          一起布置小屋、养小兔，把愿望和心意留在这里。</p>
+        <p data-english-text="Decorate, care for Tangtang, and plan life together.">
+          一起布置小屋、养糖糖、安排计划，把愿望和心意留在这里。</p>
       </div>
       <div class="workspace" data-workspace="room" data-requires-private>
         <div class="workspace-tabs" role="tablist" aria-label="双人空间栏目"
@@ -422,6 +426,10 @@
             tabindex="-1" aria-controls="room-demo" data-workspace-choice="mail">
             <span aria-hidden="true">✉</span>
             <span data-english-text="Wishes & letters">愿望与信箱</span></button>
+          <button type="button" id="room-life-tab" role="tab" aria-selected="false"
+            tabindex="-1" aria-controls="life-space" data-workspace-choice="life">
+            <span aria-hidden="true">☀</span>
+            <span data-english-text="Daily life">共同日常</span></button>
         </div>
       <section class="decor-studio" id="decor-studio" role="tabpanel"
         aria-labelledby="room-decor-tab" data-workspace-panel="decor">
@@ -463,6 +471,8 @@
           data-workspace-panel="companions" hidden></section>
         <section id="room-demo" role="tabpanel" aria-labelledby="room-mail-tab"
           data-workspace-panel="mail" hidden></section>
+        <section id="life-space" role="tabpanel" aria-labelledby="room-life-tab"
+          data-workspace-panel="life" hidden></section>
       </div>
     </section>
     <section data-page="desk" hidden aria-label="我们的书桌"><section id="journal"></section></section>
