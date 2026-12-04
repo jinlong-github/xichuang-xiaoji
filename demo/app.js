@@ -19,6 +19,7 @@ import { mountLoveWorld } from "./love-world.js";
 import { mountDecorStudio } from "./decor-studio.js";
 import { mountTogether } from "./together.js";
 import { mountCompanion } from "./companion.js";
+import { mountLife } from "./life.js";
 import { mountOnlineGames } from "./online-games.js";
 import { mountPlanet } from "./planet.js";
 import { mountEntrance } from "./entrance.js";
@@ -118,9 +119,12 @@ function showView(moveFocus = false) {
 }
 
 function syncNavigation(name) {
-  const tab = document.querySelector('#room-demo:not([hidden])');
-  const companion = document.querySelector('#companions:not([hidden])');
-  const key = name === "room" ? tab ? "room-mail" : companion ? "room-companions" : "room" : name;
+  const panel = document.querySelector(
+    '[data-workspace="room"] [data-workspace-panel]:not([hidden])');
+  const tab = panel?.dataset.workspacePanel;
+  const roomLinks = { decor: "room", mail: "room-mail", companions: "room-companions",
+    life: "room-life" };
+  const key = name === "room" ? roomLinks[tab] || "room" : name;
   links.forEach(link => {
     if (link.dataset.view === key) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
@@ -258,6 +262,7 @@ async function start() {
   refreshDecor = mountDecorStudio(document.querySelector("#decor-studio"), homeWorld);
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
   mountCompanion(document.querySelector("#companions"));
+  mountLife(document.querySelector("#life-space"), document.querySelector("#life-home"));
   mountOnlineGames(document.querySelector("#online-games"));
   renderPlanet = mountPlanet(document.querySelector("#planet"), openNote);
   renderMemories(notes);

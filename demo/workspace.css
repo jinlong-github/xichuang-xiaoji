@@ -41,6 +41,7 @@
 }
 @media (max-width: 34rem) {
   .workspace-tabs { gap: .2rem; margin-bottom: .75rem; }
+  [data-workspace="room"] .workspace-tabs > button { flex-basis: 45%; }
   .workspace-tabs > button { padding-inline: .25rem; font-size: .8rem; }
   .workspace-tabs > button > [aria-hidden] { display: none; }
 }
