@@ -2,6 +2,8 @@ import { mountAppearance } from "./appearance.js";
 import { mountPageArt } from "./page-art.js";
 import { mountPreviewBanner } from "./preview-ui.js";
 import { mountWorkspaces } from "./workspace.js";
+import { mountSidebar } from "./sidebar.js";
+import { mountDashboard, renderDashboardMemories } from "./dashboard.js";
 import { participants, encounterAt } from "./participants.js";
 import { renderDay, syncDayPermissions } from "./activities.js";
 import { mountGames } from "./games.js";
@@ -89,25 +91,20 @@ function revealNav() {
 function showView(moveFocus = false) {
   const name = requestedView();
   if (name === "main") return;
-  const timeline = name === "memory-timeline";
+  const anchor = ["memory-timeline", "together-today"].includes(name) ? name : null;
   const active = pages.find(page => page.dataset.page === name) || pages[0];
   if (active === deskPage && (deskPage.hidden || !refreshDesk)) {
     if (refreshDesk) refreshDesk();
     else refreshDesk = mountJournal(deskPage.querySelector("#journal"));
   }
   pages.forEach(page => { page.hidden = page !== active; });
-  links.forEach(link => {
-    if (link.dataset.view === (timeline ? "memory-timeline" : active.dataset.page)) {
-      link.setAttribute("aria-current", "page");
-    } else link.removeAttribute("aria-current");
-  });
-  revealNav();
   refreshWorkspaces?.();
+  syncNavigation(anchor || active.dataset.page);
   if (active.dataset.page === "game") mountGames(game, gameContext);
   if (active.dataset.page === "day") renderDay(document.querySelector("#countdown"));
   if (active.dataset.page === "account") renderAccount(document.querySelector("#account-panel"));
-  if (timeline) {
-    const section = document.querySelector("#memory-timeline");
+  if (anchor) {
+    const section = document.getElementById(anchor);
     section.tabIndex = -1;
     section.focus({ preventScroll: true });
     section.scrollIntoView();
@@ -120,7 +117,19 @@ function showView(moveFocus = false) {
   if (moveFocus && active.dataset.page === "planet") refreshContent();
 }
 
+function syncNavigation(name) {
+  const tab = document.querySelector('#room-demo:not([hidden])');
+  const companion = document.querySelector('#companions:not([hidden])');
+  const key = name === "room" ? tab ? "room-mail" : companion ? "room-companions" : "room" : name;
+  links.forEach(link => {
+    if (link.dataset.view === key) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  revealNav();
+}
+
 function workspaceChanged() {
+  if (requestedView() === "room") syncNavigation("room");
   refreshDecor?.();
   window.dispatchEvent(new Event("journal:view"));
   if (requestedView() === "room" && !document.querySelector("#room-demo").hidden) {
@@ -168,6 +177,7 @@ function renderMemories(entries) {
   const ordered = findNotes(entries);
   renderAlbum(ordered);
   renderPlanet?.(ordered);
+  renderDashboardMemories(ordered);
 }
 
 async function refreshContent() {
@@ -232,7 +242,9 @@ function bindNavigation() {
 }
 
 async function start() {
+  mountSidebar();
   mountAppearance();
+  mountDashboard();
   mountPageArt();
   mountPreviewBanner();
   refreshWorkspaces = mountWorkspaces(workspaceChanged);
@@ -241,7 +253,7 @@ async function start() {
   mountEntrance();
   bindNavigation();
   mountLoveClock(document.querySelector(".love-clock"), encounterAt);
-  const homeWorld = document.querySelector(".love-world");
+  const homeWorld = document.querySelector("#home-dashboard .love-world");
   mountLoveWorld(homeWorld);
   refreshDecor = mountDecorStudio(document.querySelector("#decor-studio"), homeWorld);
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));

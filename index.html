@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none';">
-  <meta name="preview-source" content="7c4175aeef558a4ecd5cd84c38ab838a74b8c296">
+  <meta name="preview-source" content="18f2e7124cf311165731c5be69436b06b946dd42">
   <meta name="theme-color" content="#fff6f9">
   <meta name="description" content="longlong 和 jingjing 的恋爱时光集，记录相遇到相爱的每一天。">
   <title>我们的时光集 · longlong &amp; jingjing</title>
@@ -53,6 +53,7 @@
   <link rel="stylesheet" href="games.css">
   <link rel="stylesheet" href="gomoku.css">
   <link rel="stylesheet" href="junqi.css">
+  <link rel="stylesheet" href="photo-dashboard.css">
 </head>
 <body>
   <details id="entrance-loading" open>
@@ -66,13 +67,15 @@
   <a class="skip-link" href="#main">跳到正文</a>
   <header class="masthead">
     <div class="masthead-inner">
+      <div class="site-sidebar">
       <a class="brand" href="#home" aria-label="我们的时光集首页">
         <span class="brand-heart" aria-hidden="true">
           <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8">
             <path d="M16 25S5 19 5 12a6 6 0 0 1 11-3 6 6 0 0 1 11 3c0 7-11 13-11 13Z"/>
             <path d="m12 14 3 3 6-6"/>
-          </svg></span><span>时光集</span>
+          </svg></span><span data-english-text="Our diary">我们的时光集</span>
       </a>
+      <p class="sidebar-couple" translate="no">longlong ♡ jingjing</p>
       <nav class="primary-nav" aria-label="时光集栏目">
         <a data-view="home" href="#home" aria-current="page"
           data-english-text="Our home">我们的小家</a>
@@ -82,9 +85,18 @@
         <a data-view="planet" href="#planet" data-english-text="Memory planet">回忆星球</a>
         <a data-view="day" href="#day">特别的日子</a>
         <a data-view="game" href="#game">一起玩</a>
-        <a data-view="room" href="#room" data-requires-private>双人空间</a>
+        <a data-view="room" href="#room?tab=decor" data-requires-private>双人空间</a>
+        <a data-view="room-mail" href="#room?tab=mail" data-requires-private
+          data-english-text="Wishes & letters">愿望与信箱</a>
+        <a data-view="room-companions" href="#room?tab=companions" data-requires-private
+          data-english-text="Pet & affection">宠物与心意</a>
+        <a data-view="together-today" href="#together-today"
+          data-english-text="Daily question">每日话题</a>
         <a class="desk-link" data-view="desk" href="#desk" data-requires-private>我们的书桌</a>
       </nav>
+      <a class="sidebar-keepsake" href="#album">
+        <span data-english-text="More sunsets together">一起看更多的晚霞 ♡</span></a>
+      </div>
       <div class="header-actions">
         <div id="preview-banner" class="preview-banner" hidden aria-label="开发体验"
           data-english-label="Development preview">
@@ -149,31 +161,12 @@
             </svg><span>重播心动开场</span>
           </button>
         </div>
-        <figure class="love-world" data-world-mode="day" aria-labelledby="world-caption">
-          <div class="world-art" id="world-art" aria-hidden="true"></div>
-          <figcaption class="world-caption" id="world-caption">
-            <div><span class="world-chapter" translate="no">OUR LITTLE HOME</span>
-              <strong data-english-text="Home is wherever you are.">有你的地方，就是家。</strong></div>
-            <div class="world-caption-actions">
-              <a class="world-decor-link text-button" href="#room?tab=decor" data-requires-private
-                data-english-text="Decorate">布置小屋</a>
-            <button class="world-light" type="button" aria-pressed="false"
-              data-english-label="Night lights" aria-label="夜晚灯光">
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
-                stroke-width="1.7" stroke-linecap="round">
-                <path d="M20 15A8.5 8.5 0 0 1 9 4a8.5 8.5 0 1 0 11 11Z"/>
-                <path d="M17 3v4m-2-2h4"/>
-              </svg>
-              <span data-english-text="Night lights">夜晚灯光</span>
-            </button>
-            </div>
-          </figcaption>
+        <figure class="hero-portrait">
+          <img src="assets/couple-portrait.webp" width="480" height="254"
+            alt="樱花下相依的虚构成年情侣" data-english-alt="Fictional couple under cherry blossoms">
+          <figcaption data-english-text="An imagined moment for our story">
+            原创虚构人物 · 恋爱场景</figcaption>
         </figure>
-      </div>
-      <div class="feature-heading">
-        <div><p class="section-kicker" translate="no">THE PLACES WE SHARE</p>
-          <h2 data-english-text="Our little world">我们的小小世界</h2></div>
-        <span aria-hidden="true" translate="no">♡ made for two</span>
       </div>
       <nav class="feature-cards" aria-label="时光集快捷入口">
         <a class="feature-card feature-album" href="#album">
@@ -234,6 +227,7 @@
             <span>一张照片、两句话，收藏今天。</span></span>
         </button>
       </nav>
+      <section id="home-dashboard" class="photo-dashboard"></section>
       <section class="together-section" id="together-today" aria-labelledby="together-title">
         <div class="feature-heading">
           <div><p class="section-kicker" translate="no">A LITTLE LOVE, EVERY DAY</p>
