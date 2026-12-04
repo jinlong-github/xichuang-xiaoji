@@ -95,14 +95,14 @@ export const account = {
   "已生效，已打开的成员页面会自动同步。": "Saved. Open member pages will update automatically.",
   "启用成员": "Enable member",
   "新增小记": "Create entries",
-  "新建、导入、迁移小记；新增愿望、寄信和发送心动信号":
-    "Create or import memories, add wishes, send letters and signals",
+  "新建、导入、迁移小记；新增愿望与计划、寄信和发送心动信号":
+    "Create or import memories, add wishes and plans, send letters and signals",
   "编辑小记": "Edit entries",
-  "编辑小记与愿望、布置小屋、照顾宠物、换题和在线棋局":
-    "Edit memories and wishes, decorate, care, change prompts and play online",
+  "编辑小记、愿望与计划、布置小屋、照顾宠物、换题、心情及在线棋局":
+    "Edit memories, wishes, plans, mood; decorate, care, change prompts and play",
   "删除小记": "Delete entries",
-  "删除小记和愿望、撤回本人情书；配图仍需照片权限":
-    "Delete memories and wishes, withdraw own letters. Photos require photo access.",
+  "删除小记、愿望和计划、撤回本人情书；配图仍需照片权限":
+    "Delete memories, wishes and plans; withdraw own letters. Photos need photo access.",
   "管理照片": "Manage photos",
   "上传、替换或移除小记配图": "Upload, replace or remove photos",
   "修改纪念日": "Manage anniversaries",

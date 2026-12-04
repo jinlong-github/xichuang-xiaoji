@@ -25,7 +25,7 @@ export async function checkHeaderLayout(page, width) {
   });
   assert.ok(result.roleVisible && result.contained, "Header actions fit at " + width);
   assert.ok(result.height < 160, "Header should be compact at " + width);
-  assert.equal(result.navCount, 11);
+  assert.equal(result.navCount, 12);
   assert.equal(result.sidebar, width >= 1120);
   if (result.sidebar) assert.equal(result.separated, true);
   assert.equal(result.shortcutsFirst, true);
@@ -62,6 +62,10 @@ async function room(page, width, folder) {
   assert.equal(await title.inputValue(), "Unsaved layout QA");
   await title.fill("");
   await capture(page, "room-demo", width, folder);
+  await page.locator("#room-life-tab").click();
+  await selected(page, "room-life-tab", "life-space");
+  assert.equal(await page.locator('[data-view="room-life"]').getAttribute("aria-current"), "page");
+  await capture(page, "life-space", width, folder);
 }
 
 async function games(page, width, folder) {

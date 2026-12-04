@@ -11,6 +11,8 @@ const icons = {
   room: '<path d="m3 10 9-7 9 7v10H3Z"/><path d="M12 17c-9-5-3-10 0-6 3-4 9 1 0 6Z"/>',
   "room-mail": '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
   "room-companions": '<path d="M12 20C-6 9 7 1 12 8c5-7 18 1 0 12Z"/>',
+  "room-life": '<rect x="3" y="6" width="18" height="15" rx="3"/>' +
+    '<path d="M7 3v6m10-6v6M3 11h18M12 14v4m-2-2h4"/>',
   "together-today": '<path d="M4 4h16v12h-9l-5 4v-4H4Z"/><path d="M8 9h8m-8 3h5"/>',
   desk: '<path d="M3 4q5-2 9 2 4-4 9-2v15q-5-2-9 2-4-4-9-2ZM12 6v15"/>'
 };
