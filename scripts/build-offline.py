@@ -123,18 +123,25 @@ def offline_gallery():
             + others + '</section></main>')
 
 
-def embed_entrance_art(source):
-    asset = "assets/entrance-cinematic.png"
-    if asset not in source:
-        return source
-    data = base64.b64encode((DEMO / asset).read_bytes()).decode("ascii")
-    return source.replace(asset, "data:image/png;base64," + data)
+def embed_scene_art(source):
+    art = {
+        "assets/entrance-cinematic.png": "image/png",
+        "assets/couple-portrait.webp": "image/webp",
+        "assets/room-photo.webp": "image/webp",
+        "assets/pet-photo.webp": "image/webp",
+    }
+    art.update({f"assets/{name}-480.jpg": "image/jpeg" for name in PHOTOS})
+    for asset, mime in art.items():
+        if asset in source:
+            data = base64.b64encode((DEMO / asset).read_bytes()).decode("ascii")
+            source = source.replace(asset, f"data:{mime};base64," + data)
+    return source
 
 
 def embed_script(match):
     source = (build_javascript(match[2]) if match[1]
               else (DEMO / match[2]).read_text(encoding="utf-8"))
-    source = embed_entrance_art(source)
+    source = embed_scene_art(source)
     source = re.sub(r"</script", r"<\\/script", source, flags=re.IGNORECASE)
     return "<script>\n" + source + "\n</script>"
 
@@ -144,6 +151,8 @@ def detached_photo(match):
     source = re.search(r'\ssrc="([^"]+)"', tag)
     if not source:
         return tag
+    if source[1] == "assets/couple-portrait.webp":
+        return embed_scene_art(tag)
     if source[1] not in {f"assets/{name}.jpg" for name in PHOTOS}:
         raise ValueError(f"Static image is missing from the offline album: {source[1]}")
     tag = re.sub(r'\s+srcset="[^"]*"', "", tag)
@@ -159,8 +168,9 @@ def build():
     if page.count('id="hero-photo"') != 1:
         raise ValueError("The page must contain one featured photo")
     page = IMAGE.sub(detached_photo, page)
-    page = STYLESHEET.sub(lambda m: "<style>\n" + (DEMO / m[1]).read_text(encoding="utf-8")
-                          + "\n</style>", page)
+    page = STYLESHEET.sub(
+        lambda m: "<style>\n" + embed_scene_art((DEMO / m[1]).read_text(encoding="utf-8"))
+        + "\n</style>", page)
     style = """<style>
 .offline-preview > :not(#offline-album):not(#entrance-loading) { display: none; }
 #offline-album { width: min(69rem, 100%); margin: 0 auto 2rem; }

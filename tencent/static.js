@@ -2,7 +2,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { extname } from "node:path";
 
 const types = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript",
-  ".jpg": "image/jpeg", ".png": "image/png" };
+  ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };
 
 async function collect(root, prefix, files) {
   for (const entry of await readdir(root, { withFileTypes: true })) {

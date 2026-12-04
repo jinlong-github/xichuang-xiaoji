@@ -11,7 +11,7 @@ const { chromium } = await import(pathToFileURL(modulePath).href);
 const root = fileURLToPath(new URL("../demo/", import.meta.url));
 const calls = [];
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
-  ".jpg": "image/jpeg", ".png": "image/png" };
+  ".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp" };
 const guest = { authenticated: false, user: null, canWrite: false, canAdmin: false,
   canReadPrivate: false, permissions: {} };
 
