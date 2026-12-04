@@ -39,13 +39,17 @@ function entry(event, urls) {
   chapter.setAttribute("translate", "no");
   const button = element("button", undefined, "axis-memory");
   button.type = "button";
-  const picture = element("span", undefined, "axis-photo");
-  const image = memoryImage(note, urls);
-  if (note.photo) image.sizes = "(max-width: 48rem) 76vw, (max-width: 70rem) 40vw, 32rem";
-  picture.append(image);
-  picture.append(chapter);
+  const hasPhoto = Boolean(note.photo || note.assets?.length);
+  button.dataset.media = hasPhoto ? "photo" : "text";
   button.dataset.noteId = note.id;
-  button.append(picture, cardCopy(note));
+  if (hasPhoto) {
+    const picture = element("span", undefined, "axis-photo");
+    const image = memoryImage(note, urls);
+    if (note.photo) image.sizes = "(max-width: 23rem) 75vw, 18rem";
+    picture.append(image, chapter);
+    button.append(picture);
+  } else button.append(chapter);
+  button.append(cardCopy(note));
   button.addEventListener("click", () => openMemory(note));
   item.append(node, button);
   return item;

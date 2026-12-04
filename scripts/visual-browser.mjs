@@ -50,6 +50,31 @@ async function geometry(page, desktop) {
   assert.deepEqual(result.errors, []);
 }
 
+async function checkTimelineCards(page, expectPhoto = true) {
+  const cards = await page.locator(".axis-memory").evaluateAll(items => items.map(card => {
+    const rect = card.getBoundingClientRect();
+    const copy = card.querySelector(".axis-copy").getBoundingClientRect();
+    const image = card.querySelector(".axis-photo")?.getBoundingClientRect();
+    return { media: card.dataset.media, width: rect.width,
+      photoFirst: !image || image.bottom <= copy.top + 1,
+      ratio: image ? image.width / image.height : null,
+      noPhoto: !image, noPlaceholder: !card.querySelector(".memory-placeholder") };
+  }));
+  assert.ok(cards.length);
+  for (const card of cards) {
+    assert.ok(card.width <= 19 * 16 + 1, "Memory card must not stretch across the track");
+    if (card.media === "photo") {
+      assert.ok(card.photoFirst && !card.noPhoto);
+      assert.ok(Math.abs(card.ratio - 4 / 3) < .04, "Photo keeps its 4:3 frame");
+    } else {
+      assert.equal(card.media, "text");
+      assert.ok(card.noPhoto && card.noPlaceholder, "Text notes have no artificial photo");
+      assert.ok(card.width <= 16 * 16 + 1);
+    }
+  }
+  assert.ok(cards.some(card => card.media === (expectPhoto ? "photo" : "text")));
+}
+
 async function addTimelineRecords(page) {
   await page.evaluate(async () => {
     const { apiFetch } = await import("/access.js");
@@ -95,6 +120,7 @@ async function checkOrdering(page) {
   assert.ok(await page.locator(".moment-grid .moment-card").count() >= 3);
   await page.locator('[data-layout="axis"]').click();
   await geometry(page, true);
+  await checkTimelineCards(page, false);
   await page.locator("#axis-source").selectOption("sample");
   await page.locator("#story-order").selectOption("oldest");
   await waitAxis(page, 4);
@@ -158,6 +184,7 @@ export async function checkVisual(page) {
       for (const language of ["zh-CN", "en"]) {
         await appearance(page, theme, language);
         await geometry(page, width > 768);
+        await checkTimelineCards(page);
         await checkHeaderLayout(page, width);
       }
     }

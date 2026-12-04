@@ -58,6 +58,20 @@ export async function checkPhotoLayout(page, width, folder) {
   assert.equal(result.columns, width > 1328 ? 3 : width > 768 ? 2 : 1);
   assert.equal(result.inMain, true);
   assert.equal(result.overflow, false);
+  const events = await page.locator(".dashboard-event-card").evaluateAll(cards =>
+    cards.map(card => {
+      const rect = card.getBoundingClientRect();
+      const photo = card.querySelector("img")?.getBoundingClientRect();
+      const copy = card.querySelector(".dashboard-event-copy").getBoundingClientRect();
+      return { width: rect.width, photoFirst: !photo || photo.bottom <= copy.top + 1,
+        textOnly: card.dataset.media === "text", hasPhoto: !!photo,
+        placeholder: !!card.querySelector(".memory-placeholder") };
+    }));
+  assert.ok(events.length);
+  for (const event of events) {
+    assert.ok(event.width <= 12 * 16 + 1 && event.photoFirst);
+    if (event.textOnly) assert.ok(!event.hasPhoto && !event.placeholder);
+  }
   if (folder) {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({ path: join(folder, "photo-home-" + width + ".png"),
