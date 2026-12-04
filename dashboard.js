@@ -1,8 +1,8 @@
 import { dashboardMarkup } from "./dashboard-markup.js";
 import { memoryImage, openMemory, memoryExcerpt } from "./memory-ui.js";
-import { original } from "./language.js";
+import { original, english } from "./language.js";
 import { stageOf } from "./journey-data.js";
-import { mountSharedChannel, sharedText } from "./shared-channel.js";
+import { mountSharedChannel } from "./shared-channel.js";
 
 const dashboardUrls = [];
 
@@ -20,6 +20,11 @@ function photoTile(note) {
   button.append(memoryImage(note, dashboardUrls));
   const caption = node("span", note.place || note.title);
   button.append(note.voices ? caption : original(caption));
+  if (note.voices) {
+    const source = node("small", "示例", "dashboard-photo-source");
+    source.dataset.englishText = "Sample";
+    button.append(source);
+  }
   button.addEventListener("click", () => openMemory(note));
   return button;
 }
@@ -32,14 +37,24 @@ function eventTile(note, index) {
   const button = node("button", "", "dashboard-event-card");
   button.type = "button";
   const copy = node("div", "", "dashboard-event-copy");
-  const date = node("span", note.date.slice(5).replace("-", ".") + " · " + stageOf(note).label,
-    "dashboard-event-date");
-  date.dataset.englishText = note.date.slice(5).replace("-", ".") + " · Memory";
+  const day = note.date.slice(5).replace("-", ".");
+  const stage = stageOf(note).label;
+  const date = node("time", day + " · " + stage, "dashboard-event-date");
+  date.dateTime = note.time ? note.date + "T" + note.time + ":00+08:00" : note.date;
+  date.dataset.englishText = day + " · " + english(stage);
   const title = node("strong", note.title);
   const excerpt = node("span", memoryExcerpt(note), "dashboard-event-excerpt");
   copy.append(date, note.voices ? title : original(title),
     note.voices ? excerpt : original(excerpt));
-  button.append(memoryImage(note, dashboardUrls), copy);
+  if (note.voices) {
+    const source = node("span", "示例故事", "dashboard-event-source");
+    source.dataset.englishText = "Sample story";
+    copy.append(source);
+  }
+  const hasPhoto = Boolean(note.photo || note.assets?.length);
+  button.dataset.media = hasPhoto ? "photo" : "text";
+  if (hasPhoto) button.append(memoryImage(note, dashboardUrls));
+  button.append(copy);
   button.addEventListener("click", () => openMemory(note));
   row.append(marker, button);
   return row;
@@ -52,9 +67,10 @@ export function renderDashboardMemories(entries) {
   const photos = entries.filter(note => note.photo || note.assets?.length).slice(0, 4);
   root.querySelector("[data-dashboard-photos]").replaceChildren(...photos.map(photoTile));
   const hint = root.querySelector("[data-dashboard-hint]");
-  const sample = photos.length && photos.every(note => note.voices);
-  sharedText(hint, sample ? "示例故事与配图均为虚构" : "最近收藏的照片",
-    sample ? "Fictional sample memories" : "Recently collected photos");
+  const sample = photos.some(note => note.voices);
+  hint.dataset.englishText = sample ? "Items marked Sample are fictional." :
+    "Recently collected photos";
+  hint.textContent = sample ? "标记为示例的故事与配图均为虚构" : "最近收藏的照片";
   const events = entries.slice(0, 3).reverse();
   root.querySelector("[data-dashboard-events]").replaceChildren(...events.map(eventTile));
 }
