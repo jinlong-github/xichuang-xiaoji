@@ -2,30 +2,29 @@
 .pet-card { background: linear-gradient(140deg, var(--surface), var(--sweet-mint)); }
 .signal-card { background: linear-gradient(140deg, var(--surface), var(--sweet-lilac)); }
 .pet-art {
-  background:
-    radial-gradient(ellipse at 50% 76%, #fae9db, transparent 70%),
-    radial-gradient(circle at 28% 18%, var(--surface), transparent 32%),
-    var(--sweet);
+  position: relative; display: grid; place-items: center;
+  background: linear-gradient(145deg, var(--sweet-alt), var(--tint));
   border: 1px solid var(--line);
   border-radius: 1.25rem;
   overflow: hidden;
   margin-block: .75rem;
-  padding-block: .35rem;
+  padding: .75rem;
 }
-.pet-art svg { width: 100%; max-height: 14rem; display: block; }
-.pet-ribbon, .pet-stars { opacity: 0; transition: opacity .35s ease; }
-.pet-art[data-level="2"] .pet-ribbon, .pet-art[data-level="3"] .pet-ribbon,
-.pet-art[data-level="4"] .pet-ribbon, .pet-art[data-level="3"] .pet-stars,
-.pet-art[data-level="4"] .pet-stars { opacity: 1; }
-.pet-bunny { transform-box: fill-box; transform-origin: center bottom; }
+.pet-photo { width: min(100%, 22rem); aspect-ratio: 155 / 102; object-fit: cover;
+  border-radius: .9rem; }
+.pet-art::after {
+  position: absolute; right: 1rem; bottom: 1rem;
+  color: #fff7ed; font-size: 1.6rem; text-shadow: 0 2px 7px #573142b0;
+}
+.pet-art[data-level="2"]::after { content: "♡"; }
+.pet-art[data-level="3"]::after { content: "✦ ♡"; }
+.pet-art[data-level="4"]::after { content: "✦ ♡ ✦"; }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-motion="on"] .pet-bunny { animation: bunny-breathe 3.8s ease-in-out infinite; }
-  html[data-motion="on"] .pet-art[data-level="4"] .pet-stars {
-    animation: bunny-stars 4s ease-in-out infinite;
+  html[data-motion="on"] .pet-art[data-level="4"]::after {
+    animation: pet-photo-glimmer 3.8s ease-in-out infinite;
   }
 }
-@keyframes bunny-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.015,.985); } }
-@keyframes bunny-stars { 0%,100% { opacity: .7; } 50% { opacity: 1; } }
+@keyframes pet-photo-glimmer { 0%,100% { opacity: .6; } 50% { opacity: 1; } }
 .pet-metrics { display: flex; flex-wrap: wrap; gap: .8rem; font-size: .85rem; color: var(--muted); }
 .pet-metrics strong { color: var(--accent); font-size: 1.2rem; }
 .pet-card progress { width: 100%; height: .6rem; accent-color: var(--accent); }

@@ -50,9 +50,11 @@ export const decorArt = Object.freeze({
     <circle cx="609" cy="190" r="4" fill="#f4ca8f"/>` }
 });
 
-export function decorLayers() {
-  return Object.entries(decorArt).map(([id, item]) =>
-    '<g data-world-decor="' + id + '" hidden="">' + item.art + "</g>").join("");
+export function decorLayers(placements = {}) {
+  return Object.entries(decorArt).map(([id, item]) => {
+    const transform = placements[id] ? ' transform="' + placements[id] + '"' : "";
+    return '<g data-world-decor="' + id + '" hidden=""' + transform + '>' + item.art + "</g>";
+  }).join("");
 }
 
 export function decorThumbnail(id) {

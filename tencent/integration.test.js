@@ -61,6 +61,11 @@ test("static site serves cinematic PNG bytes and preserves GET/HEAD behavior", a
   assert.equal(head.status, 200);
   assert.equal(head.headers.get("Content-Type"), "image/png");
   assert.equal((await head.arrayBuffer()).byteLength, 0);
+  const portrait = await serve("/assets/couple-portrait.webp", "GET");
+  assert.equal(portrait.status, 200);
+  assert.equal(portrait.headers.get("Content-Type"), "image/webp");
+  const photoBytes = new Uint8Array(await portrait.arrayBuffer());
+  assert.equal(new TextDecoder().decode(photoBytes.subarray(8, 12)), "WEBP");
   const jpeg = await serve("/assets/seaside.jpg", "HEAD");
   assert.equal(jpeg.headers.get("Content-Type"), "image/jpeg");
   const css = await serve("/styles.css", "HEAD");

@@ -16,13 +16,18 @@ export async function checkHeaderLayout(page, width) {
     return { height: rect.height, roleVisible: role.width > 0,
       contained: role.left >= rect.left && settings.right <= rect.right + 1,
       navCount: nav.querySelectorAll("a").length,
+      sidebar: getComputedStyle(document.querySelector(".site-sidebar")).position === "fixed",
+      separated: document.querySelector("main").getBoundingClientRect().left >=
+        document.querySelector(".site-sidebar").getBoundingClientRect().right - 1,
       shortcutsFirst: Boolean(document.querySelector(".feature-cards")
         .compareDocumentPosition(document.querySelector("#together-today")) & 4),
       overflow: document.documentElement.scrollWidth > innerWidth + 1 };
   });
   assert.ok(result.roleVisible && result.contained, "Header actions fit at " + width);
   assert.ok(result.height < 160, "Header should be compact at " + width);
-  assert.equal(result.navCount, 8);
+  assert.equal(result.navCount, 11);
+  assert.equal(result.sidebar, width >= 1120);
+  if (result.sidebar) assert.equal(result.separated, true);
   assert.equal(result.shortcutsFirst, true);
   assert.equal(result.overflow, false);
 }

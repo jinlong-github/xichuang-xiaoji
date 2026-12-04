@@ -2,8 +2,8 @@ export const companionMarkup = `<div class="room-grid companion-grid">
   <section class="room-card pet-card" aria-labelledby="pet-heading">
     <header class="room-card-header">
       <span class="room-sticker" aria-hidden="true">♡</span>
-      <div><p class="room-kicker" translate="no">LITTLE BUNNY</p>
-        <h2 id="pet-heading" data-english-text="Our little bunny">共同宠物 · 糖糖</h2></div>
+      <div><p class="room-kicker" translate="no">LITTLE TANGTANG</p>
+        <h2 id="pet-heading" data-english-text="Our little cat">共同宠物 · 糖糖</h2></div>
     </header>
     <p class="room-description" data-english-text="Care at your own pace. No missed-day penalty.">
       不用每天打卡，也不会因为忙碌而掉级。一起慢慢陪它长大。</p>

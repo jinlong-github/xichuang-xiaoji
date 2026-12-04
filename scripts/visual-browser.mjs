@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { checkWorkspaceLayout, checkHeaderLayout } from "./layout-browser.mjs";
+import { checkPhotoDashboard, checkPhotoLayout } from "./photo-browser.mjs";
 
 async function go(page, name) {
   await page.evaluate(value => { location.hash = value; }, name);
@@ -149,6 +150,7 @@ export async function checkVisual(page) {
   await go(page, "home");
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await checkOrdering(page);
+  await checkPhotoDashboard(page);
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await go(page, "home");
@@ -160,6 +162,7 @@ export async function checkVisual(page) {
       }
     }
     await appearance(page, "rose", "zh-CN");
+    await checkPhotoLayout(page, width, folder);
     if (width !== 320) {
       await capture(page, ".hero", "home-cover-" + width, folder);
       await capture(page, ".memory-axis", "timeline-" + width, folder);
