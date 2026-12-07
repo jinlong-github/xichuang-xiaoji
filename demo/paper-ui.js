@@ -193,8 +193,8 @@ function drawAlbum() {
 }
 
 export function renderAlbum(notes) {
-  albumFilter ||= mountAlbumFilter(document.querySelector("#album"), reset => {
-    if (reset) albumPage = 0;
+  albumFilter ||= mountAlbumFilter(document.querySelector("#album"), () => {
+    albumPage = 0;
     drawAlbum();
   });
   albumFilter.set(notes);

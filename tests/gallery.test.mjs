@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { composePhotos } from "../demo/photo-editor.js";
-import { albumYears, filterAlbum, orderedAssets, photoCount } from "../demo/gallery-model.js";
+import { createAlbumIndex, orderedAssets, photoCount } from "../demo/gallery-model.js";
 import { memoriesForDate } from "../demo/date-memories.js";
 import { noteRequirements } from "../demo/journal-permissions.js";
 import { archiveNotes } from "../demo/note-archive.js";
@@ -35,11 +35,35 @@ test("album groups by memory, orders photos and filters the full visible collect
   const text = { date: "2026-01-01", title: "Text" };
   assert.deepEqual(orderedAssets(note), [a, b]);
   assert.equal(photoCount(note), 2);
-  assert.deepEqual(albumYears([note, sample, text]), ["2026", "2025"]);
-  assert.deepEqual(filterAlbum([note, sample, text], { query: "qingdao" }), [note]);
-  assert.deepEqual(filterAlbum([note, sample, text], { query: "旅行", year: "2026" }), [note]);
-  assert.deepEqual(filterAlbum([note, sample, text], { source: "personal" }), [note]);
-  assert.deepEqual(filterAlbum([note, sample, text], { source: "sample" }), [sample]);
+  const index = createAlbumIndex([note, sample, text]);
+  assert.deepEqual(index.years, ["2026", "2025"]);
+  assert.deepEqual(index.search({ query: "qingdao" }), { matches: [note], photos: 2 });
+  assert.deepEqual(index.search({ query: "旅行", year: "2026" }).matches, [note]);
+  assert.deepEqual(index.search({ source: "personal" }).matches, [note]);
+  assert.deepEqual(index.search({ source: "sample" }).matches, [sample]);
+});
+
+test("album indexes sample translations lazily and does not translate personal notes", () => {
+  const note = { title: "日落海岸", date: "2025-01-01", assets: [{ path: "a.jpg" }] };
+  const sample = { ...note, date: "2026-01-01", voices: ["试着一起走。"], photo: "sample.jpg" };
+  const seen = [];
+  const translate = value => {
+    seen.push(value);
+    return { "日落海岸": "Sunset Beach", "试着一起走。": "Keep walking together." }[value];
+  };
+  const index = createAlbumIndex([sample, note], translate);
+  assert.equal(index.search().photos, 2);
+  assert.equal(seen.length, 0);
+  const filter = { query: "ＳＵＮＳＥＴ beach" };
+  const result = index.search(filter);
+  assert.deepEqual(result, { matches: [sample], photos: 1 });
+  assert.equal(index.search({ query: "Sunset Beach" }), result);
+  assert.deepEqual(index.search({ query: "walking together" }).matches, [sample]);
+  assert.deepEqual(index.search({ ...filter, source: "personal" }).matches, []);
+  assert.deepEqual(index.search({ query: "日落海岸", year: "2025" }).matches, [note]);
+  assert.deepEqual(seen, ["日落海岸", "试着一起走。"]);
+  const refreshed = createAlbumIndex([sample], translate);
+  assert.deepEqual(refreshed.search({ source: "personal" }).matches, []);
 });
 
 test("annual memories follow leap-day rules and exclude samples and future dates", () => {
