@@ -35,6 +35,8 @@ CREATE TABLE access_notes (
 	CONSTRAINT "published_boolean" CHECK("access_notes"."published" IN (0, 1))
 );
 
+CREATE INDEX access_notes_created_idx ON access_notes (created_at,id);
+
 CREATE TABLE access_photos (
 	id text PRIMARY KEY NOT NULL,
 	note_id text NOT NULL,
@@ -42,6 +44,7 @@ CREATE TABLE access_photos (
 	path text NOT NULL,
 	mime text NOT NULL,
 	size integer NOT NULL,
+	thumb_size integer,
 	FOREIGN KEY (note_id) REFERENCES access_notes(id) ON UPDATE no action ON DELETE cascade
 );
 

@@ -1,4 +1,6 @@
 import { parseNote, rasterType } from "./markdown.js";
+import { thumbnailLimit } from "./photo-variant.js";
+import { notePageSize, noteCursor, parseNoteCursor, compareNoteKeys } from "./note-page.js";
 import { fail, expectPreview, touch, replacePreview } from "./preview-records.js";
 
 function notePayload(form) {
@@ -16,13 +18,22 @@ function previewAsset(form, value, old) {
   if (typeof value.path !== "string" || !rasterType(value.path)) fail(400, "照片格式有误。");
   if (value.id) {
     const prior = old?.assets.find(asset => asset.id === value.id && asset.path === value.path);
-    if (!prior) fail(400, "未找到这张测试照片。");
+    if (!prior || value.field || value.thumbField) fail(400, "未找到这张测试照片。");
     return prior;
   }
   const blob = form.get(value.field);
   if (!(blob instanceof Blob) || blob.size > 8 * 1024 * 1024 ||
     blob.type !== rasterType(value.path)) fail(400, "请选择有效照片（每张最多 8 MiB）。");
-  return { id: crypto.randomUUID(), path: value.path, blob };
+  const asset = { id: crypto.randomUUID(), path: value.path, blob };
+  if (value.thumbField) {
+    const thumbnail = form.get(value.thumbField);
+    if (!(thumbnail instanceof Blob) || thumbnail.type !== "image/webp" ||
+      !thumbnail.size || thumbnail.size >= blob.size || thumbnail.size > thumbnailLimit) {
+      fail(400, "缩略图格式或容量无效。");
+    }
+    asset.thumbnailBlob = thumbnail;
+  }
+  return asset;
 }
 
 function saveNote(data, id, form) {
@@ -31,17 +42,31 @@ function saveNote(data, id, form) {
   expectPreview(input.revision, old);
   if (!old && data.notes.length >= 200) fail(409, "开发测试小记已达 200 篇。");
   const assets = input.assets.map(value => previewAsset(form, value, old));
-  if (assets.reduce((size, asset) => size + asset.blob.size, 0) > 20 * 1024 * 1024) {
+  if (assets.reduce((size, asset) => size + asset.blob.size +
+    (asset.thumbnailBlob?.size || 0), 0) > 20 * 1024 * 1024) {
     fail(413, "单篇测试小记的配图超过 20 MiB。");
   }
   const value = touch({ id, path: input.path, source: input.source,
+    createdAt: old?.createdAt ?? old?.updatedAt ?? Date.now(),
     fields: input.fields ?? null, published: Boolean(input.published), assets });
   data.notes = replacePreview(data.notes, value);
   return { note: value };
 }
 
+function previewPage(data, query) {
+  const cursor = parseNoteCursor(query.get("cursor"));
+  const rows = data.notes.map(note => ({ ...note,
+    created_at: note.createdAt ?? note.updatedAt ?? 0 })).sort(compareNoteKeys);
+  const remaining = cursor ? rows.filter(row => compareNoteKeys(row, cursor) > 0) : rows;
+  const notes = remaining.slice(0, notePageSize);
+  return { notes, nextCursor: remaining.length > notePageSize ? noteCursor(notes.at(-1)) : null };
+}
+
 export function previewNotes(data, path, method, body) {
-  if (path === "/api/notes" && method === "GET") return { notes: data.notes };
+  const url = new URL(path, "https://preview.invalid");
+  if (url.pathname === "/api/notes" && method === "GET") {
+    return previewPage(data, url.searchParams);
+  }
   const match = /^\/api\/notes\/([^/]+)$/.exec(path);
   if (!match) fail(404, "开发预览不支持此接口。");
   const id = decodeURIComponent(match[1]);

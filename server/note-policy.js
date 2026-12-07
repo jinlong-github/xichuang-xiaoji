@@ -16,7 +16,7 @@ export async function removalPolicy(env, id) {
   const note = await statement(env.DB,
     "SELECT published FROM access_notes WHERE id=?", id).first();
   const photos = await statement(env.DB,
-    "SELECT object_key FROM access_photos WHERE note_id=?", id).all();
+    "SELECT object_key,thumb_size FROM access_photos WHERE note_id=?", id).all();
   const keys = ["notesDelete"];
   if (photos.results.length) keys.push("photosManage");
   if (note?.published) keys.push("notesPublish");

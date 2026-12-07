@@ -29,6 +29,13 @@
       "when": 1796621000000,
       "tag": "0003_photo_lookup_index",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796621100000,
+      "tag": "0004_photo_thumbnails",
+      "breakpoints": true
     }
   ]
 }

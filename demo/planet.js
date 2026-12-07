@@ -1,5 +1,6 @@
 import { spherePoints, projectPoint, planetPage } from "./planet-model.js";
 import { setSamplePhoto } from "./sample-photo.js";
+import { previewPhotoURL } from "./photo-variant.js";
 
 const markup = `<div class="planet-layout">
   <div class="planet-stage" tabindex="0" aria-label="旋转回忆星球"
@@ -44,10 +45,7 @@ function makeNode(note, open, urls) {
     image.alt = "";
     image.loading = "lazy";
     if (note.photo) setSamplePhoto(image, note.photo, "72px");
-    else if (asset.blob) {
-      image.src = URL.createObjectURL(asset.blob);
-      urls.push(image.src);
-    } else image.src = asset.url;
+    else image.src = previewPhotoURL(asset, urls);
     button.append(image);
   } else button.textContent = "♡";
   button.addEventListener("click", () => open(note));
@@ -109,6 +107,18 @@ function rotate(state, yaw, pitch = 0) {
   drawOrbit(state);
 }
 
+function queueRotation(state, yaw, pitch) {
+  state.dragYaw = (state.dragYaw || 0) + yaw;
+  state.dragPitch = (state.dragPitch || 0) + pitch;
+  if (state.frame != null) return;
+  state.frame = requestAnimationFrame(() => {
+    state.frame = null;
+    const dx = state.dragYaw, dy = state.dragPitch;
+    state.dragYaw = state.dragPitch = 0;
+    if (!state.root.closest("[hidden]") && !document.hidden) rotate(state, dx, dy);
+  });
+}
+
 function bindOrbit(state) {
   const stage = state.root.querySelector(".planet-stage");
   let drag;
@@ -124,7 +134,7 @@ function bindOrbit(state) {
     if (drag.distance > 6) {
       stage.setPointerCapture(event.pointerId);
       state.suppressClick = true;
-      rotate(state, dx * .012, dy * .012);
+      queueRotation(state, dx * .012, dy * .012);
     }
     drag.x = event.clientX;
     drag.y = event.clientY;

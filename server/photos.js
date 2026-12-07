@@ -1,4 +1,5 @@
 import { json, reject, statement } from "./http.js";
+import { thumbnailLimit, validThumbnail } from "../demo/photo-variant.js";
 
 const limit = 8 * 1024 * 1024;
 const extension = { "image/jpeg": /\.jpe?g$/i, "image/png": /\.png$/i,
@@ -35,9 +36,28 @@ export async function uploadedPhoto(file, path, noteId) {
     path, mime, size: bytes.byteLength, bytes };
 }
 
+function thumbKey(row) { return row.object_key + ".thumb.webp"; }
+
+export async function attachThumbnail(row, file) {
+  if (!file || typeof file.arrayBuffer !== "function" || file.type !== "image/webp" ||
+    !file.size || file.size >= row.size || file.size > thumbnailLimit) {
+    reject(400, "缩略图格式或容量无效。");
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!validThumbnail(bytes)) reject(415, "缩略图须为不超过 640px 的静态 WebP。");
+  row.thumb_size = bytes.length;
+  row.thumbBytes = bytes;
+}
+
+export function photoKeys(row) {
+  return row.thumb_size ? [row.object_key, thumbKey(row)] : [row.object_key];
+}
+
 export function publicPhoto(row) {
-  return { id: row.id, path: row.path, url: "/api/photos/" + row.id,
-    mime: row.mime, size: row.size };
+  const url = "/api/photos/" + row.id;
+  return { id: row.id, path: row.path, url, mime: row.mime, size: row.size,
+    ...(row.thumb_size ? { thumbnail: url + "?variant=thumb", thumbnailSize: row.thumb_size } : {})
+  };
 }
 
 export async function savePhotos(env, rows) {
@@ -46,6 +66,11 @@ export async function savePhotos(env, rows) {
     for (const row of rows.filter(item => item.bytes)) {
       await env.BUCKET.put(row.object_key, row.bytes, { httpMetadata: { contentType: row.mime } });
       saved.push(row.object_key);
+      if (row.thumbBytes) {
+        const key = thumbKey(row);
+        await env.BUCKET.put(key, row.thumbBytes, { httpMetadata: { contentType: "image/webp" } });
+        saved.push(key);
+      }
     }
   } catch (error) {
     await Promise.allSettled(saved.map(key => env.BUCKET.delete(key)));
@@ -60,10 +85,15 @@ export async function readPhoto(request, env, access, id) {
     "(SELECT 1 FROM access_users WHERE subject=? AND enabled=1))";
   const row = await statement(env.DB, sql, id, access.user?.id || "").first();
   if (!row) return json({ error: "照片不存在或不可浏览。" }, 404);
-  const object = await env.BUCKET.get(row.object_key);
+  const variant = new URL(request.url).searchParams.get("variant");
+  if (variant !== null && variant !== "thumb") reject(400, "照片类型无效。");
+  const thumb = variant === "thumb";
+  if (thumb && !row.thumb_size) return json({ error: "没有缩略图。" }, 404);
+  const object = await env.BUCKET.get(thumb ? thumbKey(row) : row.object_key);
   if (!object) return json({ error: "照片暂不可用。" }, 404);
   return new Response(request.method === "HEAD" ? null : object.body, { headers: {
-    "Content-Type": row.mime, "Content-Length": String(row.size),
+    "Content-Type": thumb ? "image/webp" : row.mime,
+    "Content-Length": String(thumb ? row.thumb_size : row.size),
     "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
     "Cross-Origin-Resource-Policy": "same-origin", "Vary": "Cookie"
   } });

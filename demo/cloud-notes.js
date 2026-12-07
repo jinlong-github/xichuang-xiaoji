@@ -1,4 +1,5 @@
 import { parseNote } from "./markdown.js";
+import { makeThumbnail } from "./thumbnail.js";
 import { previewMode, previewSlot } from "./preview-mode.js";
 import { accessState, apiFetch } from "./access.js";
 import { requireCollectionAccess, requireNoteAction } from "./journal-permissions.js";
@@ -24,12 +25,28 @@ function invalidateList() {
   pendingList = undefined;
 }
 
+async function readPages(scope) {
+  const notes = new Map(), visited = new Set();
+  let cursor;
+  do {
+    const path = "/api/notes" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : "");
+    const result = await apiFetch(path);
+    if (!sameScope(scope, readScope())) throw new Error("账户权限已改变，请重新读取小记。");
+    for (const note of result.notes) notes.set(note.id, cloudRecord(note));
+    cursor = result.nextCursor;
+    if (cursor && (typeof cursor !== "string" || visited.has(cursor))) {
+      throw new Error("小记分页响应无效。");
+    }
+    visited.add(cursor);
+  } while (cursor);
+  return [...notes.values()];
+}
+
 function startList(scope) {
   const entry = { scope };
-  entry.promise = apiFetch("/api/notes").then(result => {
-    if (!sameScope(scope, readScope())) throw new Error("账户权限已改变，请重新读取小记。");
-    return result.notes.map(cloudRecord);
-  }).finally(() => { if (pendingList === entry) pendingList = undefined; });
+  entry.promise = readPages(scope).finally(() => {
+    if (pendingList === entry) pendingList = undefined;
+  });
   pendingList = entry;
   return entry;
 }
@@ -45,15 +62,28 @@ export async function loadCloudNotes() {
   return structuredClone(values);
 }
 
-function uploadForm(note, revision) {
+async function uploadForm(note, revision) {
   const form = new FormData();
-  const assets = note.assets.map((asset, index) => {
-    if (asset.id && revision !== undefined) return { path: asset.path, id: asset.id };
+  const assets = [];
+  let budget = 18 * 1024 * 1024 - note.assets.reduce((sum, asset) =>
+    sum + (asset.blob?.size || 0), 0);
+  for (const [index, asset] of note.assets.entries()) {
+    if (asset.id && revision !== undefined) {
+      assets.push({ path: asset.path, id: asset.id });
+      continue;
+    }
     if (!asset.blob) throw new Error("配图尚未加载，请重新选择照片。");
     const field = "file" + index;
     form.append(field, asset.blob, asset.path.split("/").pop());
-    return { path: asset.path, field };
-  });
+    const descriptor = { path: asset.path, field };
+    const thumbnail = budget > 0 ? await makeThumbnail(asset.blob) : null;
+    if (thumbnail && thumbnail.size <= budget) {
+      descriptor.thumbField = "thumb" + index;
+      form.append(descriptor.thumbField, thumbnail, "preview.webp");
+      budget -= thumbnail.size;
+    }
+    assets.push(descriptor);
+  }
   const payload = {
     path: note.path, source: note.source, fields: note.fields,
     published: Boolean(note.published), revision, assets
@@ -75,7 +105,11 @@ async function mutateCloudNote(action, value, revision, previous) {
   const storedAssets = value.assets.filter(asset => asset.id);
   const before = previous || (revision ? { id, assets: storedAssets } : null);
   requireNoteAction("put", before, value);
-  const result = await apiFetch(path, { method: "PUT", body: uploadForm(value, revision) });
+  const scope = readScope();
+  const body = await uploadForm(value, revision);
+  if (!sameScope(scope, readScope())) throw new Error("账户权限已改变，请重新提交小记。");
+  requireNoteAction("put", before, value);
+  const result = await apiFetch(path, { method: "PUT", body });
   requireCollectionAccess();
   if (identity !== accessState().user.id) throw new Error("登录账号已改变，请重新读取小记。");
   const saved = cloudRecord(result.note);

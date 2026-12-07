@@ -24,7 +24,7 @@ async function dispatch(request, env, access, path) {
   if (user && method === "PATCH") return updateUser(request, env, access, user[1]);
   if (user && method === "DELETE") return revokeUser(request, env, access, user[1]);
   if (path.startsWith("/api/room/")) return routeRoom(request, env, access, path);
-  if (path === "/api/notes" && method === "GET") return listNotes(env, access);
+  if (path === "/api/notes" && method === "GET") return listNotes(request, env, access);
   const note = /^\/api\/notes\/([^/]+)$/.exec(path);
   if (note && method === "PUT") return putNote(request, env, access, decodeURIComponent(note[1]));
   if (note && method === "DELETE") {

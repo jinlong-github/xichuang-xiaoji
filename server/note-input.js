@@ -1,6 +1,6 @@
 import { parseNote } from "../demo/markdown.js";
 import { boundedBody, reject, revision, statement } from "./http.js";
-import { uploadedPhoto } from "./photos.js";
+import { uploadedPhoto, attachThumbnail } from "./photos.js";
 
 export function noteIdentifier(value) {
   if (!/^(?:draft:)?[\w-]{1,100}$/.test(value)) reject(400, "小记编号无效。");
@@ -66,10 +66,17 @@ async function validateAssets(env, form, input, note, id) {
       || rows.some(row => row.path === item.path)) reject(400, "照片路径无效或重复。");
     if (typeof item.field === "string" && !item.id) {
       if (!/^[\w-]{1,50}$/.test(item.field)) reject(400, "照片字段无效。");
-      rows.push(await uploadedPhoto(form.get(item.field), item.path, id));
+      const row = await uploadedPhoto(form.get(item.field), item.path, id);
+      if (item.thumbField !== undefined) {
+        if (typeof item.thumbField !== "string" || !/^[\w-]{1,50}$/.test(item.thumbField)) {
+          reject(400, "缩略图字段无效。");
+        }
+        await attachThumbnail(row, form.get(item.thumbField));
+      }
+      rows.push(row);
     } else {
       const existing = old.results.find(row => row.id === item.id && row.path === item.path);
-      if (!existing || item.field) reject(403, "不能使用其他小记的照片。");
+      if (!existing || item.field || item.thumbField) reject(403, "不能使用其他小记的照片。");
       rows.push(existing);
     }
   }

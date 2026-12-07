@@ -48,7 +48,10 @@ export const notes = sqliteTable("access_notes", {
   updatedBy: text("updated_by").notNull(),
   createdAt: integer("created_at").notNull(),
   updatedAt: integer("updated_at").notNull()
-}, table => [check("published_boolean", sql`${table.published} IN (0, 1)`)]);
+}, table => [
+  check("published_boolean", sql`${table.published} IN (0, 1)`),
+  index("access_notes_created_idx").on(table.createdAt, table.id)
+]);
 
 export const photos = sqliteTable("access_photos", {
   id: text("id").primaryKey(),
@@ -56,7 +59,8 @@ export const photos = sqliteTable("access_photos", {
   objectKey: text("object_key").notNull().unique(),
   path: text("path").notNull(),
   mime: text("mime").notNull(),
-  size: integer("size").notNull()
+  size: integer("size").notNull(),
+  thumbSize: integer("thumb_size")
 }, table => [index("access_photos_note_id_idx").on(table.noteId)]);
 
 export const settings = sqliteTable("access_settings", {

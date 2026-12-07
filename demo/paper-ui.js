@@ -1,5 +1,6 @@
 import { original } from "./language.js";
 import { memoryPage, replacePage } from "./pagination.js";
+import { previewPhotoURL } from "./photo-variant.js";
 import { originalPhotoURL, setSamplePhoto } from "./sample-photo.js";
 import { voiceHeadings } from "./sample-data.js";
 import { plateDate, memoryDate } from "./album-date.js";
@@ -34,8 +35,11 @@ function photo(note, size = readerSize, lazy = false, urls = readerUrls) {
   if (note.photo) setSamplePhoto(el, note.photo, size);
   else {
     const asset = note.assets[0];
-    el.src = asset.blob ? URL.createObjectURL(asset.blob) : asset.url;
-    if (asset.blob) urls.push(el.src);
+    if (lazy) el.src = previewPhotoURL(asset, urls);
+    else {
+      el.src = asset.blob ? URL.createObjectURL(asset.blob) : asset.url;
+      if (asset.blob) urls.push(el.src);
+    }
   }
   return el;
 }

@@ -1,6 +1,7 @@
 import { element, drawNote } from "./journal-view.js";
 import { openNote, closeReader } from "./paper-ui.js";
 import { setSamplePhoto } from "./sample-photo.js";
+import { previewPhotoURL } from "./photo-variant.js";
 import { accessState, canReadPrivate } from "./access.js";
 
 const localUrls = [];
@@ -43,9 +44,7 @@ export function memoryImage(note, urls, lazy = true) {
     setSamplePhoto(picture, note.photo, "(max-width: 42rem) 88vw, 34vw");
   } else if (note.assets?.length) {
     const asset = note.assets[0];
-    const url = asset.blob ? URL.createObjectURL(asset.blob) : asset.url;
-    if (asset.blob) urls.push(url);
-    picture.src = url;
+    picture.src = previewPhotoURL(asset, urls);
   } else {
     const blank = element("div", "♡", "memory-placeholder");
     blank.setAttribute("aria-label", "文字回忆");
