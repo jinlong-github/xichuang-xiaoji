@@ -56,7 +56,8 @@ export function answerHistory(days, ownFor, otherFor) {
   return days.flatMap(day => {
     const own = ownFor(day);
     const other = otherFor(day);
-    const offsets = [...new Set([...own, ...other].map(entry => entry.offset))].sort((a, b) => a - b);
+    const offsets = [...new Set([...own, ...other].map(entry => entry.offset))]
+      .sort((a, b) => a - b);
     return offsets.map(offset => ({ day, offset, prompt: questionAt(day, offset),
       ...visibleAnswers(own, other, offset) }));
   });

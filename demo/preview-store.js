@@ -14,7 +14,7 @@ export function emptyPreview() {
 // v3 separates photo-bearing memories from the small shared-room state.
 // A date migration is still required when opening a v1 sandbox directly.
 function splitState(data) {
-  const { notes, ...state } = data;
+  const { notes, answers, ...state } = data;
   return { notes, state };
 }
 
@@ -62,15 +62,17 @@ function savePartition(store, scope, data) {
     store.put(data.notes, "notes");
     store.put(data.notes.length, "note-count");
   }
-  if (scope !== "notes") {
-    const { notes, memoryCount, ...state } = data;
+  if (scope === "answers" || scope === "reset") store.put(data.answers || {}, "answers");
+  if (scope !== "notes" && scope !== "answers") {
+    const { notes, memoryCount, answers, ...state } = data;
     store.put(state, "state");
   }
 }
 
 function readPartition(store, scope, complete) {
   const keys = scope === "notes" ? ["notes"] :
-    scope === "decor" ? ["state", "note-count"] : ["state"];
+    scope === "decor" ? ["state", "note-count"] :
+      scope === "answers" ? ["state", "answers"] : ["state"];
   const values = {};
   let pending = keys.length;
   for (const key of keys) {
@@ -82,6 +84,7 @@ function readPartition(store, scope, complete) {
       else {
         const data = values.state || splitState(emptyPreview()).state;
         if (scope === "decor") data.memoryCount = values["note-count"] || 0;
+        if (scope === "answers") data.answers = values.answers || {};
         complete(data);
       }
     };

@@ -46,7 +46,8 @@ function sameTopic(a, b) {
 
 function resetDraft(state) {
   const value = state.data;
-  state.input.value = value?.own || "";
+  const text = value?.own || "";
+  if (state.input.value !== text) state.input.value = text;
   state.base = value ? { day: value.day, offset: value.offset, revision: value.revision } : null;
   state.dirty = false;
 }
@@ -103,7 +104,8 @@ function controls(state) {
   find(state, "clear").disabled = !allowed || !data?.own || stale;
   find(state, "reload").hidden = !stale;
   state.input.disabled = !meta?.member || !data?.ready;
-  state.input.readOnly = Boolean(state.saving || !can("notesEdit"));
+  state.input.readOnly = Boolean(state.saving || !can("notesEdit") ||
+    !sameTopic(data, state.topic));
   find(state, "memory").hidden = !synced || !data?.own || !can("notesCreate");
   find(state, "history").disabled = !synced;
   const message = stale ? ["题目或回答已更新，草稿仍保留。请重新读取后再提交。",
@@ -215,7 +217,10 @@ export function mountDailyAnswers(card, write) {
   const state = { host, write, form: host.querySelector("[data-answer-form]"),
     dirty: false, historyVersion: 0 };
   state.input = state.form.elements.answer;
-  state.form.addEventListener("input", () => { state.dirty = true; });
+  state.form.addEventListener("input", () => {
+    state.dirty = true;
+    controls(state);
+  });
   state.form.addEventListener("submit", event => { event.preventDefault(); save(state, "set"); });
   find(state, "clear").onclick = () => save(state, "clear");
   find(state, "reload").onclick = () => { resetDraft(state); controls(state); };

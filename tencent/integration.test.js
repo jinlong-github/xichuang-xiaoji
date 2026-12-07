@@ -251,3 +251,32 @@ test("PostgreSQL supports photo derivative migration, guarded reads and cleanup"
   assert.equal(removed.status, 200);
   assert.equal(env.objects.size, 0);
 });
+
+test("PostgreSQL daily answers keep the pair private and reveal only mutual replies", async t => {
+  const env = await environment(t);
+  const original = fixture();
+  env.resolveIdentity = original.resolveIdentity;
+  t.after(() => original.DB.database.close());
+  await claim(env);
+  const { member } = await import("../tests/access-fixtures.mjs");
+  await member(env, "longlong");
+  await member(env, "jingjing");
+  const path = "/api/room/answers";
+  const read = async user => (await call(env, path, { user })).body.answer;
+  const writeAnswer = (user, base, text) => call(env, path, {
+    user, method: "PUT", body: { action: "set", day: base.day, offset: base.offset,
+      revision: base.revision, pairVersion: base.pairVersion, text }
+  });
+  const first = await read("longlong");
+  assert.equal((await writeAnswer("longlong", first, "First reply")).status, 200);
+  const second = await read("jingjing");
+  assert.equal(second.other, null);
+  assert.equal(second.partnerAnswered, true);
+  const saved = await writeAnswer("jingjing", second, "Second reply");
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.answer.other, "First reply");
+  const history = await call(env, path + "/history", { user: "longlong" });
+  assert.equal(history.status, 200);
+  assert.equal(history.body.history[0].other, "Second reply");
+  assert.equal((await call(env, path, { user: "admin" })).status, 403);
+});

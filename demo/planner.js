@@ -16,10 +16,14 @@ function formMode(state) {
     editing ? "编辑共同计划" : "安排下一次期待", editing ? "Edit a plan" : "Make a plan");
   sharedText(root.querySelector("[data-plan-save]"),
     editing ? "保存修改" : "加入日历", editing ? "Save changes" : "Add to calendar");
-  root.querySelector("[data-plan-save]").disabled = !allowed || conflict;
-  root.querySelector("[data-plan-cancel]").hidden = !editing;
+  root.querySelector("[data-plan-save]").disabled = !allowed || conflict || Boolean(state.saving);
+  const cancel = root.querySelector("[data-plan-cancel]");
+  cancel.hidden = !editing && !state.dirty;
+  cancel.disabled = Boolean(state.saving);
+  sharedText(cancel, editing ? "取消编辑" : "清空草稿",
+    editing ? "Cancel editing" : "Clear draft");
   for (const control of form.querySelectorAll("input,select,textarea")) {
-    control.disabled = !meta?.member;
+    control.disabled = !meta?.member || Boolean(state.saving);
   }
   sharedText(root.querySelector("[data-plan-edit-hint]"),
     conflict ? "计划已更新。保留草稿，请取消编辑后重新读取最新内容。" :
@@ -43,7 +47,8 @@ function prefillHint(state, cn, en) {
 }
 
 function applyPrompt(state) {
-  if (!state.pending || !state.data || !lifeAllowed(state.meta, "notesCreate")) return;
+  if (!state.pending || !state.data || state.saving ||
+    !lifeAllowed(state.meta, "notesCreate")) return;
   const prompt = state.pending;
   state.pending = null;
   if (state.dirty || state.editing) {
@@ -87,7 +92,7 @@ function beginEdit(state, item) {
 function chooseDay(state, day) {
   state.day = day;
   state.scope = "day";
-  if (!state.editing) state.form.elements.date.value = day;
+  if (!state.editing && !state.dirty) state.form.elements.date.value = day;
   redraw(state);
   state.root.querySelector('[data-day="' + day + '"]')?.focus({ preventScroll: true });
 }
@@ -136,18 +141,24 @@ function paint(state, data, meta) {
 async function submit(state, event) {
   event.preventDefault();
   const action = state.editing ? "edit" : "add";
-  if (!lifeAllowed(state.meta, planPermission(action))) return;
+  if (state.saving || !lifeAllowed(state.meta, planPermission(action))) return;
   if (state.editing && state.data.revision !== state.editing.revision) return;
   const body = Object.fromEntries(new FormData(state.form));
   const input = { ...body, action, id: state.editing?.id };
   if (state.editing) input.revision = state.editing.revision;
-  if (await state.channel.put(input)) {
-    state.month = body.date.slice(0, 7);
-    state.day = body.date;
-    state.scope = "day";
-    state.filter = "all";
-    state.root.querySelector("[data-plan-filter]").value = "all";
-    resetForm(state);
+  state.saving = true;
+  formMode(state);
+  try {
+    if (await state.channel.put(input)) {
+      state.month = body.date.slice(0, 7);
+      state.day = body.date;
+      state.scope = "day";
+      state.filter = "all";
+      state.root.querySelector("[data-plan-filter]").value = "all";
+      resetForm(state);
+    }
+  } finally {
+    state.saving = false;
     redraw(state);
   }
 }
@@ -197,7 +208,10 @@ export function mountPlanner(root, writeMemory) {
     }
   };
   state.form.addEventListener("submit", event => submit(state, event));
-  state.form.addEventListener("input", () => { state.dirty = true; });
+  state.form.addEventListener("input", () => {
+    state.dirty = true;
+    formMode(state);
+  });
   root.querySelector("[data-plan-cancel]").addEventListener("click", () => resetForm(state));
   root.querySelector("[data-plan-sync]").addEventListener("click", () => state.channel.sync());
   bindCalendar(state);
