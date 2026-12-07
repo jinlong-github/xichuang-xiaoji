@@ -1,3 +1,10 @@
+FROM node:24-bookworm-slim AS assets
+WORKDIR /app
+RUN npm install --no-save --no-package-lock esbuild@0.28.0
+COPY demo/ demo/
+COPY scripts/build-web.mjs scripts/
+RUN node scripts/build-web.mjs dist/site
+
 FROM node:24-bookworm-slim
 WORKDIR /app
 COPY tencent/package.json tencent/
@@ -7,6 +14,7 @@ COPY demo/ demo/
 COPY server/ server/
 COPY tencent/*.js tencent/
 COPY tencent/public/ tencent/public/
+COPY --from=assets /app/dist/site/ dist/site/
 USER node
 EXPOSE 9000
 CMD ["node", "tencent/server.js"]

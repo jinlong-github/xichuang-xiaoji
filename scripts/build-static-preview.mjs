@@ -1,7 +1,9 @@
-import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+
+import { buildWeb } from "./build-web.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
@@ -27,7 +29,7 @@ export async function buildStaticPreview(destination, source) {
   }
   await mkdir(output, { recursive: true });
   if ((await readdir(output)).length) throw new Error("Output directory must be empty.");
-  await cp(resolve(root, "demo"), output, { recursive: true });
+  await buildWeb(output);
   const index = resolve(output, "index.html");
   await writeFile(index, staticEntry(await readFile(index, "utf8"), source));
   await writeFile(resolve(output, ".nojekyll"), "");

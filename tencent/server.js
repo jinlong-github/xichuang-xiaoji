@@ -11,7 +11,8 @@ if (origin.protocol !== "https:" || origin.origin !== process.env.PUBLIC_ORIGIN)
   throw new Error("PUBLIC_ORIGIN 必须是规范的 HTTPS 来源");
 }
 const DB = database(createPool());
-const site = await staticSite();
+const assets = process.argv.includes("--source") ? "../demo/" : "../dist/site/";
+const site = await staticSite(new URL(assets, import.meta.url));
 const base = { DB, resolveIdentity, login, logout,
   ACCESS_ADMIN_EMAIL: process.env.ACCESS_ADMIN_EMAIL };
 

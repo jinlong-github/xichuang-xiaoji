@@ -42,6 +42,12 @@ jobs:
           export PREVIEW_BROWSER_MODULE="$RUNNER_TEMP/browser/node_modules/playwright/index.mjs"
           export VISUAL_SCREENSHOT_DIR="$RUNNER_TEMP/visual-regression"
           node scripts/preview-browser.mjs
+      - name: Build and verify packed release
+        run: |
+          node scripts/build-static-preview.mjs "$RUNNER_TEMP/release"
+          export PREVIEW_BROWSER_MODULE="$RUNNER_TEMP/browser/node_modules/playwright/index.mjs"
+          node scripts/packed-browser.mjs "$RUNNER_TEMP/release"
+          node scripts/release-handoff.mjs "$RUNNER_TEMP/release"
       - name: Archive actual browser renders
         if: always()
         uses: actions/upload-artifact@v4

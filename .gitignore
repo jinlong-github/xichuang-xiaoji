@@ -50,3 +50,5 @@ yarn-error.log*
 /public/
 
 !.env.example
+
+/.generated/

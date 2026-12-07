@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 async function openLife(page) {
   await page.evaluate(() => { location.hash = "room?tab=life"; });
   await page.locator("#life-space").waitFor();
-  await page.waitForFunction(() => !document.querySelector("[data-plan-save]").disabled);
+  await page.waitForFunction(() => document.querySelector("[data-plan-save]")?.disabled === false);
 }
 
 async function createPlan(page) {
@@ -58,7 +58,7 @@ async function shareMood(page, code, note) {
 }
 
 async function checkMoods(page, partner) {
-  await page.waitForFunction(() => !document.querySelector("[data-mood-fields]").disabled);
+  await page.waitForFunction(() => document.querySelector("[data-mood-fields]")?.disabled === false);
   await shareMood(page, "happy", "QA happy today");
   await partner.bringToFront();
   await partner.locator('[data-mood-day]').first().locator('[data-feeling="other"]')

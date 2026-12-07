@@ -146,7 +146,7 @@ async function checkRoom(page, partner) {
   await partner.locator("[data-letter-inbox]").getByText("Preview letter").waitFor();
   await partner.locator("#room-companions-tab").click();
   await partner.waitForFunction(() =>
-    document.querySelector("[data-signal-received]").textContent.includes("给你抱抱"));
+    document.querySelector("[data-signal-received]")?.textContent.includes("给你抱抱"));
   assert.equal(await partner.locator("[data-pet-count]").textContent(), "1");
   await noOverflow(partner);
   console.log("PASS: two roles share IndexedDB wishes, letters, pet and signals");

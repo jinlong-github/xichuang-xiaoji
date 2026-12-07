@@ -41,14 +41,19 @@ function openPreview() {
       reject(new Error("浏览器无法保存开发数据，请启用 IndexedDB。"));
       return;
     }
+    let blocked = false;
     const request = indexedDB.open(databaseName, 3);
     request.onupgradeneeded = event => upgrade(request, event.oldVersion);
     request.onsuccess = () => {
       request.result.onversionchange = () => request.result.close();
-      resolve(request.result);
+      if (blocked) request.result.close();
+      else resolve(request.result);
     };
     request.onerror = () => reject(request.error);
-    request.onblocked = () => reject(new Error("请关闭仍在使用旧版本的其他标签页后重试。"));
+    request.onblocked = () => {
+      blocked = true;
+      reject(new Error("请关闭仍在使用旧版本的其他标签页后重试。"));
+    };
   });
 }
 

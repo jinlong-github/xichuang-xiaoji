@@ -1,4 +1,4 @@
-import page from "../demo/index.html?raw";
+import page from "../.generated/site.html?raw";
 
 export const dynamic = "force-dynamic";
 

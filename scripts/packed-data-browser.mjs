@@ -1,0 +1,119 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+async function seed(page, url) {
+  await page.goto(url + "assets/pet-photo.webp");
+  await page.evaluate(async () => {
+    const blob = await (await fetch(location.href)).blob();
+    const notes = Array.from({ length: 65 }, (_, i) => {
+      const label = String(i).padStart(2, "0");
+      const source = "---\ntitle: QA memory " + label + "\ndate: 2026-12-01\n---\n" +
+        "\nMemory " + label + "\n![photo](photo.webp)\n";
+      return { id: "draft:qa-" + label, path: "memory-" + label + ".md", source,
+        createdAt: i + 1, updatedAt: i + 1, revision: "rev-" + label, published: false,
+        assets: [{ id: "photo-" + label, path: "photo.webp", blob }] };
+    });
+    const state = { notes, wishes: [], letters: [], pet: null, ritual: null,
+      decor: { earned: [], equipped: [], revision: null },
+      plans: { value: { items: [] }, revision: null }, moods: [null, null],
+      signals: [null, null], games: { gomoku: null, junqi: null },
+      dates: { value: { items: [{ id: "qa-anniversary", name: "Preserved anniversary",
+        kind: "anniversary", month: 11, day: 22, repeat: "annual" }] }, revision: "date" } };
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.open("xichuang-development-preview-v1", 2);
+      request.onupgradeneeded = () => request.result.createObjectStore("sandbox");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result;
+        const tx = db.transaction("sandbox", "readwrite");
+        tx.objectStore("sandbox").put(state, "state");
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error); };
+      };
+    });
+  });
+}
+
+async function verifyStore(page) {
+  return page.evaluate(async () => {
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open("xichuang-development-preview-v1", 3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const tx = db.transaction("sandbox", "readonly");
+    const store = tx.objectStore("sandbox");
+    const read = key => new Promise((resolve, reject) => {
+      const request = store.get(key);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    try {
+      const [state, notes, count] = await Promise.all([
+        read("state"), read("notes"), read("note-count")
+      ]);
+      const photo = notes.find(note => note.source.includes("QA uploaded photo"))?.assets[0];
+      return { separated: !Object.hasOwn(state, "notes"), count,
+        anniversary: state.dates.value.items.some(item => item.id === "qa-anniversary"),
+        original: photo?.blob.size, thumbnail: photo?.thumbnailBlob?.size };
+    } finally { db.close(); }
+  });
+}
+
+async function verifyPagination(page) {
+  await page.locator('[data-el="list"]').getByText("QA memory 00", { exact: true }).waitFor();
+  const first = page.locator('[data-el="pages"] [data-page-step="1"]');
+  await first.click();
+  await page.locator('[data-el="list"]').getByText("QA memory 24", { exact: true }).waitFor();
+  await page.locator('[data-el="search"]').fill("QA memory 64");
+  await page.locator('[data-el="list"]').getByText("QA memory 64", { exact: true }).waitFor();
+  await page.locator('[data-el="search"]').fill("");
+  await page.locator('[data-view="album"]').click();
+  await page.waitForFunction(() => document.querySelectorAll(".album-card").length === 24);
+  await page.locator('#album [data-page-step="1"]').click();
+  assert.equal(await page.locator(".album-card").count(), 24);
+  await page.locator('#album [data-page-step="1"]').click();
+  await page.waitForFunction(() => {
+    const count = document.querySelectorAll(".album-card").length;
+    return count > 0 && count <= 24;
+  });
+}
+
+async function upload(page) {
+  await page.locator('[data-view="desk"]').click();
+  await page.locator('[data-do="write"]').click();
+  const form = page.locator(".desk-form");
+  await form.locator('[name="title"]').fill("QA uploaded photo");
+  await form.locator('[name="mine"]').fill("Large original and independent thumbnail.");
+  const buffer = await readFile(new URL("../artwork/entrance-cinematic.png", import.meta.url));
+  await form.locator('[name="photo"]').setInputFiles({ name: "original.png",
+    mimeType: "image/png", buffer });
+  await form.locator('[type="submit"]').click();
+  await page.locator('[data-el="list"]').getByText("QA uploaded photo", { exact: true }).waitFor();
+  const state = await verifyStore(page);
+  assert.equal(state.count, 66);
+  assert.equal(state.original, buffer.length);
+  assert.ok(state.thumbnail > 0 && state.thumbnail <= 200000);
+  assert.ok(state.separated && state.anniversary);
+  console.log("THUMBNAIL_UPLOAD", JSON.stringify(state));
+}
+
+export async function checkPackedData(browser, url) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  try {
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await seed(page, url);
+    await page.goto(url + "#desk");
+    await verifyPagination(page);
+    const state = await verifyStore(page);
+    assert.equal(state.count, 65);
+    assert.ok(state.separated && state.anniversary);
+    await upload(page);
+    await page.locator('[data-view="day"]').click();
+    await page.getByRole("heading", { name: "Preserved anniversary" }).waitFor();
+    assert.deepEqual(errors, []);
+    console.log("PASS: 65 migrated records, pagination, thumbnail upload, preserved anniversary");
+  } finally { await context.close(); }
+}

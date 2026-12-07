@@ -65,6 +65,9 @@ export function createAssetCache(limit = 8 * 1024 * 1024) {
 async function serveFile(file, method, requestHeaders, readAsset) {
   const asset = await readAsset(file);
   const headers = staticHeaders(types[extname(file.pathname)], asset);
+  if (/(?:site|boot|style|game|chunk)-[\w-]{8,}\.(?:js|css)$/.test(file.pathname)) {
+    headers["Cache-Control"] = "public, max-age=31536000, immutable";
+  }
   if (notModified(requestHeaders?.get("If-None-Match"), headers.ETag)) {
     delete headers["Content-Length"];
     return new Response(null, { status: 304, headers });
@@ -72,9 +75,9 @@ async function serveFile(file, method, requestHeaders, readAsset) {
   return new Response(method === "HEAD" ? null : asset.bytes, { headers });
 }
 
-export async function staticSite() {
+export async function staticSite(root = new URL("../demo/", import.meta.url)) {
   const files = new Map();
-  await collect(new URL("../demo/", import.meta.url), "/", files);
+  await collect(root, "/", files);
   await collect(new URL("./public/", import.meta.url), "/", files);
   files.set("/", files.get("/index.html"));
   const readAsset = createAssetCache();

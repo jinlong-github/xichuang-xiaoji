@@ -75,7 +75,7 @@ npm run regression
 GitHub Actions 的浏览器回归额外检查中心时光轴、移动端与主题/语言，
 并将实际页面截图保存为该次运行的 `visual-regression` 产物。
 
-`npm run build:tencent` 仅安装生产依赖，不含测试所需的 PGlite；容器发布见部署说明。
+`npm run build:tencent` 生成发布资源并安装生产依赖，不含测试所需的 PGlite；容器发布见部署说明。
 开发使用 `npm run dev:sites` 或 `npm run dev:tencent`。
 通用 `dev` / `build` 在 Sites 受管环境选择 Sites，其他环境默认腾讯云；
 也可设置 `DEPLOYMENT_TARGET=sites` 或 `tencent`。运行所需的认证和存储见部署说明。

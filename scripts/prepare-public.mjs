@@ -1,15 +1,15 @@
-import { cp, mkdir, readdir, rm } from "node:fs/promises";
+import { mkdir, readdir, rename, rm } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { dirname, resolve } from "node:path";
+import { resolve } from "node:path";
+import { buildWeb } from "./build-web.mjs";
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = fileURLToPath(new URL("../", import.meta.url));
 const publicPath = resolve(root, "public");
 await mkdir(publicPath, { recursive: true });
 for (const file of await readdir(publicPath)) {
   await rm(resolve(publicPath, file), { recursive: true, force: true });
 }
-for (const file of await readdir(resolve(root, "demo"))) {
-  if (file === "index.html") continue;
-  await cp(resolve(root, "demo", file), resolve(publicPath, file), { recursive: true });
-}
-console.log("Prepared website assets; server and account data stay outside public assets");
+await buildWeb(publicPath);
+await mkdir(resolve(root, ".generated"), { recursive: true });
+await rename(resolve(publicPath, "index.html"), resolve(root, ".generated/site.html"));
+console.log("Prepared bundled public website; account data stays outside public assets");
