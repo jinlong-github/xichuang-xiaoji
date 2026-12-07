@@ -69,9 +69,11 @@ function paint(state, data, meta) {
   const key = JSON.stringify([data, state.today, document.documentElement.lang]);
   if (state.renderKey !== key) {
     state.renderKey = key;
-    renderDateCards(state.root, state, state.actions);
+    state.items = allDates(data, state.today);
+    renderDateCards(state.root, state.items, state.actions);
   }
-  state.review.update(allDates(data, state.today), state.today, meta.member && meta.fresh);
+  state.review.update(state.items, state.today,
+    meta.member && meta.fresh && !changed, meta.member && meta.fresh && state.canWrite());
   syncDateActions(state.root, meta);
   syncForm(state);
   lifeNotice(state.root.querySelector("[data-date-status]"), meta,
@@ -113,8 +115,8 @@ function bindEditor(state) {
   form.addEventListener("input", () => form.elements.day.setCustomValidity(""));
   form.addEventListener("submit", event => submit(state, event));
   state.actions = {
-    review: item => {
-      if (state.meta.member && state.meta.fresh) state.review.select(item, state.today);
+    review: (item, mode) => {
+      if (state.meta.member && state.meta.fresh) state.review.select(item, state.today, mode);
     },
     plan: prompt => {
       if (lifeAllowed(state.meta, "notesCreate")) state.plan(prompt);
@@ -148,16 +150,16 @@ function watchLocalDay(state) {
   start();
 }
 
-export function mountDateBoard(root, home, plan, open) {
+export function mountDateBoard(root, home, callbacks) {
   root.innerHTML = dateBoardMarkup;
-  const review = mountDateMemories(root.querySelector("[data-date-review]"), open);
+  const review = mountDateMemories(root.querySelector("[data-date-review]"), callbacks);
   const state = { root, home, form: root.querySelector("[data-date-form]"), today: beijingDay(),
-    plan, review };
+    review, ...callbacks };
   bindEditor(state);
   state.channel = mountSharedChannel({ root, additionalRoots: [home],
     path, field: "dates", permission,
     get pollMs() { return root.closest("[hidden]") ? 12000 : 4000; },
     render: (data, meta) => paint(state, data, meta) });
   watchLocalDay(state);
-  return notes => review.entries(notes);
+  return review;
 }

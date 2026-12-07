@@ -11,6 +11,7 @@ import { checkDates, seedLegacyDate } from "./date-browser.mjs";
 import { checkCoupleWorkflows } from "./couple-workflow-browser.mjs";
 import { checkMailbox } from "./mail-browser.mjs";
 import { checkGallery } from "./gallery-browser.mjs";
+import { checkAnniversaryCard } from "./anniversary-browser.mjs";
 import { checkHeartPreference } from "./rose-browser.mjs";
 
 const modulePath = process.env.PREVIEW_BROWSER_MODULE;
@@ -212,6 +213,7 @@ try {
   await checkCoupleWorkflows(browser, url);
   await checkMailbox(browser, url);
   await checkGallery(browser, url);
+  await checkAnniversaryCard(browser, url);
   assert.deepEqual(calls, [], "Preview must never send an API request");
   await checkAccount();
   assert.deepEqual(errors, []);

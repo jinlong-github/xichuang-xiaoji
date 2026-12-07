@@ -82,6 +82,10 @@ export function dateCountdown(item, today) {
   return { ...item, target, days: daysBetween(today, target) };
 }
 
+export function canCelebrateDate(item) {
+  return item?.kind === "anniversary" && item.days === 0;
+}
+
 export function orderedDates(items, today) {
   return items.map(item => dateCountdown(item, today)).sort((a, b) =>
     Number(a.days < 0) - Number(b.days < 0) ||

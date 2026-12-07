@@ -51,9 +51,9 @@ let pendingPersonal = false;
 let refreshDecor;
 let refreshWorkspaces;
 let renderPlanet;
-let renderDateMemories;
+let dateMemories;
 const memoryViews = createMemoryViews({
-  home: renderDashboardMemories, album: renderAlbum, day: entries => renderDateMemories?.(entries),
+  home: renderDashboardMemories, album: renderAlbum, day: entries => dateMemories?.entries(entries),
   planet: entries => {
     renderPlanet ||= mountPlanet(document.querySelector("#planet"), openNote);
     renderPlanet(entries);
@@ -247,18 +247,27 @@ function renderMemories(entries) {
   memoryViews.show(pages.find(page => !page.hidden)?.dataset.page);
 }
 
+function clearUnavailableMemories() {
+  dateMemories?.status("unavailable");
+  memoryViews.clear(findNotes(notes));
+}
+
 async function refreshContent() {
   const version = ++contentVersion;
-  if (accessState().error) {
-    memoryViews.clear(findNotes(notes));
-    return;
-  }
+  if (accessState().error) return clearUnavailableMemories();
   try {
     const cloud = await loadCloudNotes();
-    if (version === contentVersion) renderMemories([...notes, ...cloud]);
+    if (version !== contentVersion) return;
+    renderMemories([...notes, ...cloud]);
+    dateMemories?.status("ready");
   } catch {
-    if (version === contentVersion) memoryViews.clear(findNotes(notes));
+    if (version === contentVersion) clearUnavailableMemories();
   }
+}
+
+function retryDateMemories() {
+  dateMemories?.status("loading");
+  return refreshContent();
 }
 
 function updateAccess() {
@@ -283,6 +292,7 @@ function updateAccess() {
     refreshDesk = undefined;
     deskPage.querySelector("#journal").replaceChildren();
     disposeRoom(document.querySelector("#room-demo"));
+    dateMemories?.status("loading");
     memoryViews.clear(findNotes(notes));
     refreshContent();
     showView();
@@ -331,8 +341,10 @@ async function start() {
   refreshDecor = mountDecorStudio(document.querySelector("#decor-studio"), homeWorld);
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
   mountLifeHome(document.querySelector("#life-home"));
-  renderDateMemories = mountDateBoard(document.querySelector("#countdown"),
-    document.querySelector("[data-date-home-link]"), openPlan, openNote);
+  dateMemories = mountDateBoard(document.querySelector("#countdown"),
+    document.querySelector("[data-date-home-link]"), { plan: openPlan, open: openNote,
+      canWrite: () => can("notesCreate"), retry: retryDateMemories,
+      write: date => writeMemory("daily", { date }) });
   memoryViews.set(findNotes(notes));
   showView();
   await initAccess();
