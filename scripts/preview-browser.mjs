@@ -10,6 +10,7 @@ import { checkLife } from "./life-browser.mjs";
 import { checkDates, seedLegacyDate } from "./date-browser.mjs";
 import { checkCoupleWorkflows } from "./couple-workflow-browser.mjs";
 import { checkMailbox } from "./mail-browser.mjs";
+import { checkGallery } from "./gallery-browser.mjs";
 
 const modulePath = process.env.PREVIEW_BROWSER_MODULE;
 if (!modulePath) throw new Error("Set PREVIEW_BROWSER_MODULE to Playwright index.mjs");
@@ -208,6 +209,7 @@ try {
   await checkVisual(page);
   await checkCoupleWorkflows(browser, url);
   await checkMailbox(browser, url);
+  await checkGallery(browser, url);
   assert.deepEqual(calls, [], "Preview must never send an API request");
   await checkAccount();
   assert.deepEqual(errors, []);
