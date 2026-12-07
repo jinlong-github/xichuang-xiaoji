@@ -51,18 +51,33 @@ export function previewLetters(data, id, method, body, slot, now) {
   if (!id && method === "GET") return { letters: data.letters.map(item => letterView(item, slot)) };
   if (!id && method === "POST") {
     if (data.letters.length >= 500) fail(409, "情书数量已达上限。");
+    const reply = body.replyTo === undefined ? null :
+      data.letters.find(item => item.id === body.replyTo && item.to === slot);
+    if (body.replyTo !== undefined && !reply) fail(409, "原信已撤回，请重新确认收件人。");
     const letter = touch({ id: crypto.randomUUID(), title: previewText(body.title, 120),
       message: previewText(body.message, 2000), from: slot, to: otherSlot(slot),
-      createdAt: now }, now);
+      createdAt: now, readAt: null, ...(reply ? { replyTo: reply.id } : {}) }, now);
     data.letters.unshift(letter);
     return { letter: letterView(letter, slot) };
   }
+  if (method === "PATCH") return previewRead(data, id, body, slot, now);
   const old = data.letters.find(item => item.id === id && item.from === slot);
   if (!old) fail(404, "未找到可撤回的情书。");
   expectPreview(body.revision, old);
   if (method !== "DELETE") fail(405, "开发预览不支持此操作。");
   data.letters = data.letters.filter(item => item.id !== id);
   return { deleted: id };
+}
+
+function previewRead(data, id, body, slot, now) {
+  const old = data.letters.find(item => item.id === id && item.to === slot);
+  if (!old) fail(404, "未找到可确认已读的情书。");
+  if (body.action !== "read") fail(400, "请选择有效的信箱操作。");
+  if (old.readAt) return { letter: letterView(old, slot) };
+  expectPreview(body.revision, old);
+  const letter = { ...touch({ ...old, readAt: now }, now), updatedAt: old.updatedAt };
+  data.letters = data.letters.map(item => item.id === id ? letter : item);
+  return { letter: letterView(letter, slot) };
 }
 
 export function previewDecor(data, method, body, now) {

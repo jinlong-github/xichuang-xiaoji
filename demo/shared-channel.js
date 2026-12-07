@@ -3,6 +3,11 @@ import { createSharedPoller } from "./shared-poll.js";
 
 let poller;
 
+export function registerSharedPanel(channel) {
+  poller ||= createSharedPoller(window, document);
+  return poller.register(channel);
+}
+
 function identity(partnerOnly) {
   const user = accessState().user;
   if (!canReadPrivate() || !user) return null;
@@ -109,7 +114,6 @@ export function mountSharedChannel(config) {
     request(state);
   };
   paint(state);
-  poller ||= createSharedPoller(window, document);
-  poller.register({ sync, render: () => paint(state) });
+  registerSharedPanel({ sync, render: () => paint(state) });
   return { sync: () => sync(true), put: change => request(state, change) };
 }

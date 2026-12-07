@@ -48,15 +48,18 @@ export async function updateRecord(env, entry, access, guard) {
   const actor = access.user.id;
   const next = crypto.randomUUID();
   const now = Date.now();
-  const sql = "UPDATE access_settings SET value_json=?,revision=?,updated_by=?,updated_at=? " +
-    "WHERE key=? AND revision=? AND " + guard.sql;
+  const metadata = entry.preserveOwner ? "" : ",updated_by=?,updated_at=?";
+  const values = entry.preserveOwner ? [] : [actor, now];
+  const sql = "UPDATE access_settings SET value_json=?,revision=?" + metadata +
+    " WHERE key=? AND revision=? AND " + guard.sql;
   const result = await env.DB.batch([
-    statement(env.DB, sql, JSON.stringify(value), next, actor, now, key, expected,
+    statement(env.DB, sql, JSON.stringify(value), next, ...values, key, expected,
       ...guard.values),
     recordAudit(env.DB, key, next, actor, action)
   ]);
   if (!result[0].meta.changes) return null;
-  return recordValue({ key, value_json: JSON.stringify(value), revision: next, updated_at: now });
+  return recordValue({ key, value_json: JSON.stringify(value), revision: next,
+    updated_at: entry.preserveOwner ? entry.updatedAt : now });
 }
 
 export async function removeRecord(env, entry, access, guard) {

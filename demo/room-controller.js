@@ -2,6 +2,8 @@ import { accessState, apiFetch, can, canReadPrivate } from "./access.js";
 import { makeRoomView, roomNotice, drawWishes, drawLetters } from "./room-ui.js";
 import { roomStatus, setWishMode } from "./room-ui.js";
 import { wishPlan } from "./calendar-events.js";
+import { roomSignature, replyTitle } from "./room-list-model.js";
+import { registerSharedPanel } from "./shared-channel.js";
 
 const controllers = new WeakMap();
 const wishPath = "/api/room/wishes";
@@ -34,26 +36,49 @@ function syncControls(state) {
 }
 
 function draw(state) {
+  if (!current(state)) return;
   const { view } = state;
-  drawWishes(view, state.wishes, {
+  const lang = document.documentElement.lang;
+  const wishKey = JSON.stringify([roomSignature(state.wishes), view.wishSearch.value,
+    view.wishFilter.value, state.wishPage, lang]);
+  const letterKey = JSON.stringify([roomSignature(state.letters), view.letterSearch.value,
+    view.letterFilter.value, state.inboxPage, state.outboxPage, lang]);
+  if (state.wishKey !== wishKey) {
+    state.wishKey = wishKey;
+    drawWishes(view, state.wishes, state.actions, state);
+  }
+  if (view.partner && state.letterKey !== letterKey) {
+    state.letterKey = letterKey;
+    drawLetters(view, state.letters, state.actions, state);
+  }
+  syncControls(state);
+}
+
+function actionsFor(state) {
+  return {
     toggle: wish => changeWish(state, wish, { done: !wish.done }),
     edit: wish => beginEdit(state, wish), remove: wish => deleteWish(state, wish),
-    plan: wish => { if (current(state) && can("notesCreate")) state.plan(wishPlan(wish)); }
-  });
-  if (view.partner) drawLetters(view, state.letters, letter => withdraw(state, letter));
-  syncControls(state);
+    plan: wish => { if (current(state) && can("notesCreate")) state.plan(wishPlan(wish)); },
+    withdraw: letter => withdraw(state, letter), read: letter => markRead(state, letter),
+    reply: letter => beginReply(state, letter),
+    page: (key, next) => { state[key] = next; draw(state); }
+  };
 }
 
 async function refresh(state) {
   if (!current(state) || state.busy || state.loading) return;
   state.loading = true;
-  roomStatus(state.view.wishStatus, "正在读取…", "Loading…");
-  if (state.view.partner) roomStatus(state.view.letterStatus, "正在读取…", "Loading…");
+  state.lastPoll = Date.now();
+  if (!state.loaded) {
+    roomStatus(state.view.wishStatus, "正在读取…", "Loading…");
+    if (state.view.partner) roomStatus(state.view.letterStatus, "正在读取…", "Loading…");
+  }
   syncControls(state);
   const [wishes, letters] = await Promise.allSettled([apiFetch(wishPath),
     state.view.partner ? apiFetch(letterPath) : Promise.resolve({ letters: [] })]);
   if (!current(state)) return;
   state.loading = false;
+  state.loaded = true;
   const wishesOk = wishes.status === "fulfilled" && Array.isArray(wishes.value.wishes);
   const lettersOk = letters.status === "fulfilled" && Array.isArray(letters.value.letters);
   state.wishes = wishesOk ? wishes.value.wishes : [];
@@ -92,7 +117,10 @@ async function mutate(state, operation) {
     roomStatus(operation.status, ...operation.success);
     draw(state);
   } catch (error) {
-    if (current(state)) responseError(operation.status, error, operation.sending);
+    if (current(state)) {
+      responseError(operation.status, error, operation.sending);
+      state.lastPoll = 0;
+    }
   } finally {
     state.busy = false;
     syncControls(state);
@@ -160,10 +188,47 @@ function send(state, event) {
   event.preventDefault();
   const form = state.view.letterForm;
   const body = { title: form.elements.title.value.trim(), message: form.elements.message.value };
+  if (state.reply) body.replyTo = state.reply.id;
   if (!state.view.partner || !body.title || !body.message.trim()) return;
   return mutate(state, { path: letterPath, method: "POST", permission: "notesCreate", body,
     status: state.view.letterStatus, sending: true, success: ["情书已寄出。", "Letter sent."],
-    apply: result => { state.letters.unshift(result.letter); form.reset(); } });
+    apply: result => {
+      state.letters.unshift(result.letter);
+      state.outboxPage = 0;
+      form.reset();
+      clearReply(state);
+    } });
+}
+
+function clearReply(state) {
+  state.reply = null;
+  state.view.reply.hidden = true;
+  state.view.reply.textContent = "";
+  state.view.replyCancel.hidden = true;
+}
+
+function beginReply(state, letter) {
+  if (!current(state) || state.busy || state.loading || !can("notesCreate")) return;
+  const form = state.view.letterForm;
+  if ((form.elements.title.value || form.elements.message.value) &&
+    !confirmAction("放弃尚未寄出的草稿？", "Discard the unsent letter draft?")) return;
+  form.reset();
+  state.reply = letter;
+  form.elements.title.value = replyTitle(letter.title);
+  state.view.reply.hidden = false;
+  state.view.reply.textContent = (document.documentElement.lang === "en" ? "Reply: " : "回复：") +
+    letter.title;
+  state.view.replyCancel.hidden = false;
+  form.elements.message.focus();
+}
+
+function markRead(state, letter) {
+  return mutate(state, { path: letterPath + "/" + letter.id, method: "PATCH",
+    permission: "notesEdit", body: { revision: letter.revision, action: "read" },
+    status: state.view.letterStatus, success: ["已确认阅读。", "Marked as read."],
+    apply: result => {
+      state.letters = state.letters.map(item => item.id === letter.id ? result.letter : item);
+    } });
 }
 
 function withdraw(state, letter) {
@@ -177,6 +242,7 @@ function withdraw(state, letter) {
 }
 
 export function disposeSharedRoom(root) {
+  controllers.get(root)?.unsubscribe?.();
   controllers.delete(root);
   root.replaceChildren();
 }
@@ -184,15 +250,34 @@ export function disposeSharedRoom(root) {
 export function mountSharedRoom(root, plan) {
   if (!canReadPrivate()) { disposeSharedRoom(root); roomNotice(root); return; }
   const old = controllers.get(root);
-  if (old && current(old)) { syncControls(old); refresh(old); return; }
+  if (old && current(old)) { syncControls(old); return; }
   const { id: identity, slot } = accessState().user;
   const view = makeRoomView(root, slot);
   const state = { root, view, identity, slot, wishes: [], letters: [], editing: null, plan,
-    busy: false, loading: false };
+    busy: false, loading: false, wishPage: 0, inboxPage: 0, outboxPage: 0, lastPoll: 0 };
   controllers.set(root, state);
+  state.actions = actionsFor(state);
   view.refresh.addEventListener("click", () => refresh(state));
   view.cancel.addEventListener("click", () => resetWish(state));
   view.wishForm.addEventListener("submit", event => submitWish(state, event));
   view.letterForm.addEventListener("submit", event => send(state, event));
-  refresh(state);
+  bindFilters(state);
+  state.unsubscribe = registerSharedPanel({
+    sync(force) {
+      if (!current(state) || document.hidden || root.closest("[hidden]")) return;
+      if (force || Date.now() - state.lastPoll >= 12000) refresh(state);
+    },
+    render: () => draw(state)
+  });
+}
+
+function bindFilters(state) {
+  const { view } = state;
+  const wishes = () => { state.wishPage = 0; draw(state); };
+  const letters = () => { state.inboxPage = state.outboxPage = 0; draw(state); };
+  view.wishSearch.addEventListener("input", wishes);
+  view.wishFilter.addEventListener("change", wishes);
+  view.letterSearch.addEventListener("input", letters);
+  view.letterFilter.addEventListener("change", letters);
+  view.replyCancel.addEventListener("click", () => clearReply(state));
 }

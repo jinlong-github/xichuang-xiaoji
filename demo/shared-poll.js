@@ -30,6 +30,10 @@ export function createSharedPoller(host, doc, timers = browserTimers) {
       channels.add(channel);
       start();
       channel.sync(true);
+      return () => {
+        channels.delete(channel);
+        if (!channels.size) stop();
+      };
     }
   };
 }

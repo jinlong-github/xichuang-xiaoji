@@ -94,3 +94,14 @@
 
 .room-readonly { display: none; font-size: .8125rem; color: var(--muted); }
 .room-form[data-readonly="true"] .room-readonly { display: block; }
+
+.room-filter { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem;
+  margin-top: .9rem; align-items: end; }
+.room-filter label { display: grid; min-width: 0; gap: .25rem;
+  color: var(--muted); font-size: .78rem; }
+.room-filter :is(input,select) { min-width: 0; max-width: 100%; width: 100%; padding: .5rem;
+  border: 1px solid var(--line); border-radius: .6rem; background: var(--paper);
+  color: var(--ink); font-size: 1rem; }
+.room-letter [data-letter-read] { display: inline-block; margin-block: .15rem; }
+.room-letter [data-letter-read="true"] { background: var(--sweet-mint); }
+@media (max-width: 34rem) { .room-filter { grid-template-columns: minmax(0, 1fr); } }

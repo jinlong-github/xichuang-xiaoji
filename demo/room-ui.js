@@ -1,3 +1,6 @@
+import { filterWishes, filterLetters, roomPage } from "./room-list-model.js";
+import { pagination } from "./pagination.js";
+
 const wishMarkup = `
   <section class="room-card room-wishes" aria-labelledby="room-wish-heading">
     <header class="room-card-header">
@@ -24,7 +27,18 @@ const wishMarkup = `
       </div>
     </form>
     <p class="room-status" data-wish-status role="status" aria-live="polite"></p>
+    <div class="room-filter">
+      <label><span data-english-text="Search wishes">搜索愿望</span>
+        <input type="search" data-wish-search maxlength="120"></label>
+      <label><span data-english-text="Status">状态</span>
+        <select data-wish-filter>
+          <option value="all" data-english-text="All">全部</option>
+          <option value="open" data-english-text="To do">待实现</option>
+          <option value="done" data-english-text="Fulfilled">已实现</option>
+        </select></label>
+    </div>
     <div class="room-list" data-wish-list></div>
+    <div data-wish-pages></div>
   </section>`;
 
 const letterMarkup = `
@@ -47,13 +61,31 @@ const letterMarkup = `
           <input name="title" required maxlength="120"></label>
         <label><span data-english-text="Your letter">想对你说</span>
           <textarea name="message" rows="5" required maxlength="2000"></textarea></label>
-        <button class="button" type="submit" data-english-text="Send love letter">寄出心意</button>
+        <p data-letter-reply class="room-recipient" hidden translate="no"></p>
+        <div class="room-actions">
+          <button class="button" type="submit" data-english-text="Send love letter">寄出心意</button>
+          <button class="text-button" type="button" data-reply-cancel hidden
+            data-english-text="Cancel reply">取消回信</button>
+        </div>
       </form>
       <p class="room-status" data-letter-status role="status" aria-live="polite"></p>
+      <div class="room-filter">
+        <label><span data-english-text="Search letters">搜索情书</span>
+          <input type="search" data-letter-search maxlength="120"></label>
+        <label><span data-english-text="Read status">阅读状态</span>
+          <select data-letter-filter>
+            <option value="all" data-english-text="All">全部</option>
+            <option value="unread" data-english-text="Unconfirmed">未确认已读</option>
+            <option value="read" data-english-text="Read">已读</option>
+          </select></label>
+      </div>
       <h3 class="room-list-heading" data-english-text="Received letters">收到的情书</h3>
+      <p class="room-recipient" data-inbox-count translate="no"></p>
       <div class="room-list" data-letter-inbox></div>
+      <div data-inbox-pages></div>
       <h3 class="room-list-heading" data-english-text="Sent letters">寄出的情书</h3>
       <div class="room-list" data-letter-outbox></div>
+      <div data-outbox-pages></div>
     </div>
     <p class="room-description" data-mail-admin hidden
       data-english-text="Only the two bound partner accounts can use this mailbox.">
@@ -116,7 +148,11 @@ export function makeRoomView(root, slot) {
     count: find("wish-count"), progress: shell.querySelector("progress"),
     wishStatus: find("wish-status"), letterForm: find("letter-form"),
     letterStatus: find("letter-status"), inbox: find("letter-inbox"),
-    outbox: find("letter-outbox") };
+    outbox: find("letter-outbox"), wishSearch: find("wish-search"), wishFilter: find("wish-filter"),
+    wishPages: find("wish-pages"), letterSearch: find("letter-search"),
+    letterFilter: find("letter-filter"), inboxPages: find("inbox-pages"),
+    outboxPages: find("outbox-pages"), inboxCount: find("inbox-count"),
+    reply: find("letter-reply"), replyCancel: find("reply-cancel") };
 }
 
 function wishCard(wish, actions) {
@@ -142,45 +178,68 @@ function wishCard(wish, actions) {
   return card;
 }
 
-export function drawWishes(view, items, actions) {
+export function drawWishes(view, items, actions, state) {
   const done = items.filter(wish => wish.done).length;
   view.progress.max = Math.max(1, items.length);
   view.progress.value = done;
   view.progress.setAttribute("aria-label", done + " / " + items.length);
   view.count.textContent = done + " / " + items.length;
-  const sorted = [...items].sort((a, b) => Number(a.done) - Number(b.done));
-  const nodes = sorted.map(wish => wishCard(wish, actions));
-  if (!nodes.length) nodes.push(el("p", "还没有愿望，一起写下第一个吧。",
-    "No wishes yet. Start with a little one.", "room-empty"));
+  const page = roomPage(filterWishes(items, view.wishSearch.value, view.wishFilter.value),
+    state.wishPage);
+  state.wishPage = page.page;
+  const nodes = page.items.map(wish => wishCard(wish, actions));
+  if (!nodes.length) nodes.push(el("p", "没有符合条件的愿望。",
+    "No matching wishes.", "room-empty"));
   view.wishes.replaceChildren(...nodes);
+  view.wishPages.replaceChildren(pagination(page, next => actions.page("wishPage", next)));
 }
 
-function letterCard(letter, withdraw, opened) {
+function letterCard(letter, actions, opened) {
   const card = el("details", undefined, undefined, "room-letter");
   card.dataset.letterId = letter.id;
   card.open = opened.has(letter.id);
   const summary = el("summary");
   summary.append(userText("strong", letter.title), userText("span",
     letter.from + " → " + letter.to + " · " + stamp(letter.createdAt), "room-item-meta"));
+  const status = el("span", letter.readAt ? "已读" : "未确认已读",
+    letter.readAt ? "Read" : "Unconfirmed", "room-pill");
+  status.dataset.letterRead = String(Boolean(letter.readAt));
+  summary.append(status);
   card.append(summary, userText("p", letter.message, "room-letter-body"));
+  const controls = el("div", undefined, undefined, "room-actions");
   if (letter.direction === "sent") {
-    const controls = el("div", undefined, undefined, "room-actions");
-    controls.append(action("撤回情书", "Withdraw letter", "notesDelete", () => withdraw(letter)));
-    card.append(controls);
+    controls.append(action("撤回情书", "Withdraw letter", "notesDelete",
+      () => actions.withdraw(letter)));
+  } else {
+    if (!letter.readAt) controls.append(action("确认已读", "Mark as read", "notesEdit",
+      () => actions.read(letter)));
+    controls.append(action("回复", "Reply", "notesCreate", () => actions.reply(letter)));
   }
+  card.append(controls);
   return card;
 }
 
-function drawMailbox(host, items, withdraw) {
+function drawMailbox(host, pages, items, actions, state, key) {
   const opened = new Set([...host.querySelectorAll("details[open]")].map(n => n.dataset.letterId));
-  const cards = items.map(letter => letterCard(letter, withdraw, opened));
-  if (!cards.length) cards.push(el("p", "这里还没有情书。", "No letters here yet.", "room-empty"));
+  const page = roomPage(items, state[key]);
+  state[key] = page.page;
+  const cards = page.items.map(letter => letterCard(letter, actions, opened));
+  if (!cards.length) cards.push(el("p", "没有符合条件的情书。", "No matching letters.", "room-empty"));
   host.replaceChildren(...cards);
+  pages.replaceChildren(pagination(page, next => actions.page(key, next)));
 }
 
-export function drawLetters(view, items, withdraw) {
-  drawMailbox(view.inbox, items.filter(letter => letter.direction === "received"), withdraw);
-  drawMailbox(view.outbox, items.filter(letter => letter.direction === "sent"), withdraw);
+export function drawLetters(view, items, actions, state) {
+  const received = items.filter(letter => letter.direction === "received");
+  const unread = received.filter(letter => !letter.readAt).length;
+  const english = document.documentElement.lang === "en";
+  view.inboxCount.textContent = english ? unread + " unconfirmed / " + received.length :
+    unread + " 封未确认已读 / 共 " + received.length + " 封";
+  const visible = filterLetters(items, view.letterSearch.value, view.letterFilter.value);
+  drawMailbox(view.inbox, view.inboxPages, visible.filter(l => l.direction === "received"),
+    actions, state, "inboxPage");
+  drawMailbox(view.outbox, view.outboxPages, visible.filter(l => l.direction === "sent"),
+    actions, state, "outboxPage");
 }
 
 export function roomStatus(target, cn, en = cn) {
