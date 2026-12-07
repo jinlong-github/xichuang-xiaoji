@@ -35,7 +35,9 @@ async function writeMemory(page, panel, day) {
   await editor.locator('[name="title"]').fill("QA anniversary memory");
   await editor.locator('[name="mine"]').fill("An actual saved memory for the anniversary.");
   await editor.locator('[name="photo"]').setInputFiles({
-    name: "memory.webp", mimeType: "image/webp", buffer: await readFile(new URL("../demo/assets/pet-photo.webp", import.meta.url)) });
+    name: "memory.webp", mimeType: "image/webp",
+    buffer: await readFile(new URL("../demo/assets/pet-photo.webp", import.meta.url))
+  });
   await editor.locator('[type="submit"]').click();
   await editor.waitFor({ state: "hidden" });
 }
