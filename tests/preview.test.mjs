@@ -109,7 +109,7 @@ test("two simulated roles see different mailbox directions and only sender withd
   assert.equal(api(data, "room/letters").letters.length, 0);
 });
 
-test("pet care, signal throttling, shared rituals and annual dates retain behavior", () => {
+test("pet care, signal throttling and shared rituals retain behavior", () => {
   const data = emptyPreview();
   const pet = api(data, "room/pet", "PUT", { action: "feed" }).pet;
   assert.equal(pet.count, 1);
@@ -121,9 +121,6 @@ test("pet care, signal throttling, shared rituals and annual dates retain behavi
   const ritual = api(data, "room/ritual", "PUT", { day, kind: "date" }).ritual;
   assert.equal(api(data, "room/ritual", "GET", {}, "jingjing").ritual.date, 1);
   assert.equal(api(data, "room/ritual", "GET", {}, "jingjing", now + 86400000).ritual.date, 0);
-  const date = api(data, "anniversary", "PUT", { value: { name: "Day", month: 2, day: 29 } });
-  assert.equal(api(data, "anniversary", "GET", {}, "jingjing").value.day, 29);
-  assert.equal(api(data, "anniversary", "DELETE", { revision: date.revision }).value, null);
   assert.ok(ritual.revision);
 });
 

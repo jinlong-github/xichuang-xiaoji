@@ -35,7 +35,7 @@ test("GET session never claims admin; only verified owner may claim once", async
 test("anonymous write APIs reject and forged role claims never authorize a visitor", async () => {
   const env = fixture();
   await claim(env);
-  const routes = [["/api/notes/draft:one", "DELETE"], ["/api/anniversary", "PUT"],
+  const routes = [["/api/notes/draft:one", "DELETE"], ["/api/room/dates", "PUT"],
     ["/api/users/longlong/invite", "POST"], ["/api/users/longlong", "PATCH"]];
   for (const [path, method] of routes) {
     assert.equal((await call(env, path, { method, body: {} })).status, 401);

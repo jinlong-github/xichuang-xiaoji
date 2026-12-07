@@ -4,7 +4,9 @@ import { call, claim, fixture, member } from "./access-fixtures.mjs";
 import { annualTarget, dateCountdown, orderedDates, encounterDates } from "../demo/date-model.js";
 import { changeDates, dateLimit, dateView, validMonthDay } from "../demo/date-model.js";
 import { dispatchPreview } from "../demo/preview-api.js";
-import { emptyPreview } from "../demo/preview-store.js";
+import { emptyPreview, resetPreviewData } from "../demo/preview-store.js";
+import { migrateDateState } from "../demo/preview-date-migration.js";
+import { readFileSync } from "node:fs";
 
 const path = "/api/room/dates";
 const annual = { action: "add", name: "她的生日", kind: "birthday", repeat: "annual",
@@ -66,11 +68,8 @@ test("date mutations validate categories and bounded storage; order past dates l
   assert.throws(() => changeDates(b, { action: "remove", id: "missing" }), { status: 409 });
 });
 
-test("private dates share across members without changing legacy public anniversary", async () => {
+test("private dates share across members; obsolete public API is removed", async () => {
   const env = await ready();
-  const legacy = { name: "旧公开纪念日", month: 11, day: 22 };
-  assert.equal((await call(env, "/api/anniversary", { user: "longlong", method: "PUT",
-    body: { value: legacy, revision: null } })).status, 200);
   assert.equal((await call(env, path)).status, 401);
   assert.equal((await get(env, "stranger")).status, 403);
   assert.deepEqual((await get(env)).body.dates.items, []);
@@ -79,7 +78,11 @@ test("private dates share across members without changing legacy public annivers
   const { items, revision } = first.body.dates;
   assert.deepEqual((await get(env, "jingjing")).body.dates.items, items);
   assert.deepEqual((await get(env, "admin")).body.dates.items, items);
-  assert.deepEqual((await call(env, "/api/anniversary")).body.value, legacy);
+  for (const method of ["GET", "PUT", "DELETE"]) {
+    assert.equal((await call(env, "/api/anniversary", {
+      user: "admin", method, ...(method === "GET" ? {} : { body: {} })
+    })).status, 404);
+  }
   assert.equal((await put(env, { ...once, revision: null })).status, 409);
   const add = await put(env, { ...once, revision }, "jingjing");
   assert.equal(add.body.dates.items.length, 2);
@@ -91,6 +94,50 @@ test("private dates share across members without changing legacy public annivers
     revision: edit.body.dates.revision });
   assert.equal(remove.body.dates.items.length, 1);
 });
+
+test("anniversaries may be edited but not deleted or converted, even by admins", async () => {
+  const env = await ready();
+  const added = await put(env, { ...annual, kind: "anniversary", revision: null });
+  const { items: [item], revision } = added.body.dates;
+  for (const user of ["longlong", "jingjing", "admin"]) {
+    assert.equal((await put(env, { action: "remove", id: item.id, revision }, user)).status, 409);
+    assert.equal((await put(env, { ...once, action: "edit", id: item.id, revision },
+      user)).status, 409);
+    assert.equal((await call(env, path, { user, method: "DELETE", body: { revision } }))
+      .status, 405);
+  }
+  const changed = await put(env, { ...annual, kind: "anniversary", action: "edit",
+    name: "我们的纪念日", id: item.id, revision }, "jingjing");
+  assert.equal(changed.status, 200);
+  assert.equal(changed.body.dates.items[0].name, "我们的纪念日");
+  assert.equal(changed.body.dates.items[0].id, item.id);
+});
+
+test("D1 migration retains the old anniversary, is idempotent and never overwrites edits",
+  async () => {
+    const env = await ready();
+    const db = env.DB.database;
+    const legacy = { name: "原来的纪念日", month: 11, day: 22 };
+    db.prepare("INSERT INTO access_settings VALUES (?,?,?,?,?)")
+      .run("anniversary", JSON.stringify(legacy), "old-rev", "admin", 1000);
+    const first = await put(env, { ...once, revision: null });
+    assert.equal(first.status, 200);
+    const sql = readFileSync(new URL("../drizzle/0002_preserve_anniversaries.sql",
+      import.meta.url), "utf8");
+    db.exec(sql);
+    const migrated = (await get(env)).body.dates;
+    assert.equal(migrated.items.length, 2);
+    const item = migrated.items.find(item => item.id === "legacy-anniversary");
+    assert.deepEqual(item, { ...legacy, id: "legacy-anniversary",
+      kind: "anniversary", repeat: "annual" });
+    const edited = await put(env, { ...item, action: "edit", name: "保留修改",
+      revision: migrated.revision });
+    assert.equal(edited.status, 200);
+    db.exec(sql);
+    assert.deepEqual((await get(env)).body.dates.items, edited.body.dates.items);
+    assert.deepEqual(JSON.parse(db.prepare("SELECT value_json FROM access_settings WHERE key=?")
+      .get("anniversary").value_json), legacy);
+  });
 
 test("anniversary permission and concurrent updates are atomic", async () => {
   const env = await ready();
@@ -109,18 +156,28 @@ test("anniversary permission and concurrent updates are atomic", async () => {
   assert.equal((await get(env)).body.dates.items.length, 1);
 });
 
-test("old local sandbox upgrades without losing existing anniversary or plans", () => {
+test("preview migration and reset preserve every anniversary and reject deletion", () => {
   const data = emptyPreview();
   delete data.dates;
-  const call = (method, input = {}, slot = "longlong") =>
+  data.anniversary = { value: { name: "旧纪念日", month: 1, day: 1 }, revision: "old" };
+  data.plans.value.items.push({ id: "keep-plan" });
+  migrateDateState(data);
+  assert.equal(Object.hasOwn(data, "anniversary"), false);
+  assert.equal(data.plans.value.items[0].id, "keep-plan");
+  const api = (method, input = {}, slot = "longlong") =>
     dispatchPreview(data, path, method, input, slot, Date.parse("2026-12-04T12:00:00Z"));
-  data.anniversary.value = { name: "旧纪念日", month: 1, day: 1 };
-  assert.deepEqual(call("GET").dates.items, []);
-  const saved = call("PUT", { ...annual, revision: null }).dates;
-  assert.deepEqual(call("GET", {}, "jingjing").dates.items, saved.items);
-  assert.throws(() => call("PUT", { ...once, revision: null }), { status: 409 });
-  assert.equal(data.anniversary.value.name, "旧纪念日");
+  const initial = api("GET").dates;
+  assert.equal(initial.items[0].name, "旧纪念日");
+  assert.throws(() => api("PUT", { action: "remove", id: "legacy-anniversary",
+    revision: initial.revision }), { status: 409 });
+  const saved = api("PUT", { ...annual, kind: "anniversary", revision: initial.revision }).dates;
+  assert.deepEqual(api("GET", {}, "jingjing").dates.items, saved.items);
+  assert.throws(() => api("PUT", { ...once, revision: initial.revision }), { status: 409 });
+  api("PUT", { ...once, revision: saved.revision });
+  resetPreviewData(data);
+  const remaining = api("GET").dates.items;
+  assert.deepEqual(remaining, saved.items);
   assert.deepEqual(data.plans.value.items, []);
-  Object.assign(data, emptyPreview());
-  assert.deepEqual(call("GET").dates.items, []);
+  assert.throws(() => dispatchPreview(data, "/api/anniversary", "DELETE", {}, "longlong"),
+    { status: 404 });
 });

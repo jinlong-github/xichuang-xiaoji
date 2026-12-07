@@ -176,18 +176,21 @@ test("publish permission protects publication and every mutation of public notes
   assert.equal((await call(env, "/api/notes")).body.notes[0].revision, published.revision);
 });
 
-test("anniversary permission blocks changes without disabling note operations", async () => {
+test("anniversary permission blocks date changes without disabling notes", async () => {
   const env = await authorized();
-  const value = { name: "我们的纪念日", month: 11, day: 22 };
-  const saved = await call(env, "/api/anniversary",
-    { user: "longlong", method: "PUT", body: { value } });
+  const value = { name: "我们的纪念日", month: 11, day: 22,
+    kind: "anniversary", repeat: "annual" };
+  const path = "/api/room/dates";
+  const saved = await call(env, path, { user: "longlong", method: "PUT",
+    body: { ...value, action: "add", revision: null } });
+  assert.equal(saved.status, 200);
   await toggle(env, "anniversaryManage", false);
-  for (const method of ["PUT", "DELETE"]) {
-    assert.equal((await call(env, "/api/anniversary", { user: "longlong", method,
-      body: { value, revision: saved.body.revision } })).status, 403);
-  }
+  const { items: [item], revision } = saved.body.dates;
+  assert.equal((await call(env, path, { user: "longlong", method: "PUT",
+    body: { ...value, action: "edit", id: item.id, revision } })).status, 403);
   assert.equal((await write(env)).status, 201);
-  assert.deepEqual((await call(env, "/api/anniversary")).body.value, value);
+  const read = await call(env, path, { user: "longlong" });
+  assert.deepEqual(read.body.dates.items, saved.body.dates.items);
 });
 
 test("all write switches off permit member reading until the member is disabled", async () => {
@@ -252,8 +255,12 @@ test("delete checks its photo and publication dependencies again at commit", asy
 test("anniversary revocation before commit rejects a previously authorized change", async () => {
   const env = await authorized();
   revokeAtCommit(env, 16);
-  const result = await call(env, "/api/anniversary", { user: "longlong", method: "PUT",
-    body: { value: { name: "相遇", month: 11, day: 22 } } });
+  const path = "/api/room/dates";
+  const result = await call(env, path, { user: "longlong", method: "PUT",
+    body: { action: "add", kind: "anniversary", repeat: "annual", name: "相遇",
+      month: 11, day: 22, revision: null } });
   assert.equal(result.status, 403);
-  assert.deepEqual((await call(env, "/api/anniversary")).body, { value: null, revision: null });
+  const read = await call(env, path, { user: "longlong" });
+  assert.deepEqual(read.body.dates.items, []);
+  assert.equal(read.body.dates.revision, null);
 });
