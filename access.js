@@ -56,10 +56,9 @@ function updateAttributes() {
 }
 
 function applyAccess(value) {
-  const changed = JSON.stringify(state) !== JSON.stringify(value);
+  if (JSON.stringify(state) === JSON.stringify(value)) return;
   state = Object.freeze(value);
   updateAttributes();
-  if (!changed) return;
   listeners.forEach(callback => callback(state));
   globalThis.window?.dispatchEvent(new CustomEvent("access:changed", { detail: state }));
 }

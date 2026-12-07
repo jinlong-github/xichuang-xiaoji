@@ -14,7 +14,7 @@ function paintHome(root, data, meta) {
     sharedText(countdown, "一起安排一个小约会吧", "Make a little plan together");
     return;
   }
-  title.textContent = next.title;
+  if (title.textContent !== next.title) title.textContent = next.title;
   const days = daysBetween(data.today, next.date);
   sharedText(countdown, next.date + " · " + (days ? "还有 " + days + " 天" : "就是今天"),
     next.date + " · " + (days ? "In " + days + (days === 1 ? " day" : " days") : "Today"));
@@ -25,6 +25,6 @@ export function mountLife(root, home) {
   home.innerHTML = lifeHomeMarkup;
   mountPlanner(root.querySelector(".life-planner"));
   mountMood(root.querySelector(".life-mood"));
-  mountSharedChannel({ root: home, path: "/api/room/plans", field: "plans",
+  mountSharedChannel({ root: home, path: "/api/room/plans", field: "plans", pollMs: 12000,
     render: (data, meta) => paintHome(home, data, meta) });
 }

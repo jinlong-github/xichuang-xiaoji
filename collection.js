@@ -9,6 +9,7 @@ import { memoryImage, memoryExcerpt, openMemory } from "./memory-ui.js";
 import { memoryDate } from "./album-date.js";
 import { accessState, can, canReadPrivate } from "./access.js";
 import { previewMode } from "./preview-mode.js";
+import { sameMemoryList } from "./memory-list.js";
 
 const chapterLines = [
   "故事开始的地方，是刚好遇见你。",
@@ -34,7 +35,7 @@ function paintTabs(state) {
   const tabs = journeyStages.map((stage, index) => {
     const button = action("", () => {
       state.stage = stage.id;
-      render(state);
+      paintStage(state);
       parent.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
     });
     button.setAttribute("role", "tab");
@@ -55,7 +56,7 @@ function paintTabs(state) {
       if (event.key === "Home") target = 0;
       if (event.key === "End") target = journeyStages.length - 1;
       state.stage = journeyStages[target].id;
-      render(state);
+      paintStage(state);
       parent.querySelector('[aria-selected="true"]').focus();
     });
     return button;
@@ -69,6 +70,7 @@ function memoryField(note, tag, text, style) {
 }
 
 function paintChapter(state) {
+  state.chapterUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   const container = document.querySelector("#chapter");
   const index = journeyStages.findIndex(stage => stage.id === state.stage);
   const stage = journeyStages[index];
@@ -87,7 +89,7 @@ function paintChapter(state) {
     return;
   }
   const image = element("div", "", "chapter-photo");
-  image.append(memoryImage(note, state.urls, false));
+  image.append(memoryImage(note, state.chapterUrls, false));
   const copy = element("div", "", "chapter-copy");
   const meta = element("p", memoryDate(note, "."), "chapter-date");
   meta.append(" · ", memoryField(note, "span", note.place));
@@ -131,6 +133,7 @@ function translatedFields(note) {
 }
 
 function paintDaily(state) {
+  state.urls.splice(0).forEach(url => URL.revokeObjectURL(url));
   const query = document.querySelector("#search").value;
   const list = findNotes(sourceNotes(state), query, translatedFields);
   if (document.querySelector("#story-order").value === "oldest") list.reverse();
@@ -149,9 +152,13 @@ function paintDaily(state) {
   matches.textContent = "找到 " + list.length + " 段回忆";
 }
 
+function paintStage(state) {
+  paintTabs(state);
+  paintChapter(state);
+}
+
 function render(state) {
   document.querySelector("#axis-source").value = state.source;
-  state.urls.splice(0).forEach(url => URL.revokeObjectURL(url));
   for (const button of document.querySelectorAll("[data-source]")) {
     button.setAttribute("aria-pressed", String(button.dataset.source === state.source));
   }
@@ -160,15 +167,14 @@ function render(state) {
     previewMode() ? "这里只显示当前浏览器的测试记录，不会上传至正式网站。" :
     canReadPrivate() ? "成员可查看公开与私密记录，修改操作按管理员授权开放。" :
       "这里只展示已公开的记录。游客可以浏览，登录后的指定成员才能修改。";
-  paintTabs(state);
-  paintChapter(state);
+  paintStage(state);
   paintDaily(state);
 }
 
 function syncCollectionAccess(state, refresh) {
   const identity = accessState().user?.id;
   const readable = canReadPrivate();
-  if (state.identity === identity && state.readable === readable) return render(state);
+  if (state.identity === identity && state.readable === readable) return paintChapter(state);
   state.identity = identity;
   state.readable = readable;
   state.version++;
@@ -183,7 +189,7 @@ function bindLayout(state) {
     button.addEventListener("click", () => {
       state.layout = button.dataset.layout;
       for (const item of buttons) item.setAttribute("aria-pressed", String(item === button));
-      render(state);
+      paintDaily(state);
     });
   }
   window.addEventListener("journal:language", () => render(state));
@@ -192,6 +198,7 @@ function bindLayout(state) {
 export function mountCollection(write) {
   const state = {
     layout: "axis", source: readSource(), stage: "encounter", personal: [], urls: [],
+    chapterUrls: [],
     write, version: 0,
     preferPersonal: false, identity: accessState().user?.id, readable: canReadPrivate()
   };
@@ -210,11 +217,12 @@ export function mountCollection(write) {
     try {
       const values = await draftAction("getAll");
       if (version !== state.version) return;
-      state.personal = values;
+      const changed = !sameMemoryList(state.personal, values);
+      if (changed) state.personal = values;
       if (state.preferPersonal) {
         state.preferPersonal = false;
         selectSource("personal");
-      } else render(state);
+      } else if (changed && state.source === "personal") render(state);
     } catch {
       if (version === state.version && state.source === "personal") {
         document.querySelector("#source-help").textContent = "记录暂时无法读取，请检查网络后重试。";
@@ -232,8 +240,8 @@ export function mountCollection(write) {
     selectSource(event.target.value);
   };
   bindLayout(state);
-  document.querySelector("#search").addEventListener("input", () => render(state));
-  document.querySelector("#story-order").addEventListener("change", () => render(state));
+  document.querySelector("#search").addEventListener("input", () => paintDaily(state));
+  document.querySelector("#story-order").addEventListener("change", () => paintDaily(state));
   window.addEventListener("access:changed", () => syncCollectionAccess(state, refresh));
   render(state);
   refresh();

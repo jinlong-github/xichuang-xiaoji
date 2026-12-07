@@ -128,10 +128,11 @@ export function mountDateBoard(root, home) {
     render: (data, meta) => paint(state, data, meta) });
   let homeData;
   const refreshHome = () => paintDateHome(home, homeData, homeData?.today || beijingDay());
-  mountSharedChannel({ root: home, path, field: "dates", permission, render: (data, meta) => {
-    homeData = meta.fresh ? data : null;
-    refreshHome();
-  } });
+  mountSharedChannel({ root: home, path, field: "dates", permission, pollMs: 12000,
+    render: (data, meta) => {
+      homeData = meta.fresh ? data : null;
+      refreshHome();
+    } });
   const refresh = () => {
     if (document.hidden) return;
     if (!root.closest("[hidden]") && !state.data) paint(state, null, state.meta);
