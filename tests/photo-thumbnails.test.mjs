@@ -70,7 +70,7 @@ test("thumbnail upload and transaction failures clean both object keys", async (
   assert.equal(env.objects.size, 0);
   env.BUCKET.put = put;
   env.DB.beforeBatch = () => {
-    env.DB.database.prepare("UPDATE access_permissions SET mask=0 WHERE slot=?").run("longlong");
+    env.DB.database.prepare("UPDATE access_users SET enabled=0 WHERE slot=?").run("longlong");
   };
   assert.equal((await write(env, { assets: [descriptor], files: files() })).status, 403);
   assert.equal(env.objects.size, 0);

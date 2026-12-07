@@ -1,6 +1,4 @@
-import { lifeMarkup, lifeHomeMarkup } from "./life-markup.js";
-import { mountPlanner } from "./planner.js";
-import { mountMood } from "./mood-panel.js";
+import { lifeHomeMarkup } from "./life-markup.js";
 import { mountSharedChannel, sharedText } from "./shared-channel.js";
 import { daysBetween, nextPlan } from "./life-model.js";
 
@@ -18,14 +16,6 @@ function paintHome(root, data, meta) {
   const days = daysBetween(data.today, next.date);
   sharedText(countdown, next.date + " · " + (days ? "还有 " + days + " 天" : "就是今天"),
     next.date + " · " + (days ? "In " + days + (days === 1 ? " day" : " days") : "Today"));
-}
-
-export function mountLife(root) {
-  if (root.dataset.mounted) return;
-  root.dataset.mounted = "true";
-  root.innerHTML = lifeMarkup;
-  mountPlanner(root.querySelector(".life-planner"));
-  mountMood(root.querySelector(".life-mood"));
 }
 
 export function mountLifeHome(home) {

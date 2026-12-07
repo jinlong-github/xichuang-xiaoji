@@ -55,11 +55,12 @@ function saveNote(data, id, form) {
 
 function previewPage(data, query) {
   const cursor = parseNoteCursor(query.get("cursor"));
-  const rows = data.notes.map(note => ({ ...note,
+  const rows = data.notes.map(note => ({ note, id: note.id,
     created_at: note.createdAt ?? note.updatedAt ?? 0 })).sort(compareNoteKeys);
   const remaining = cursor ? rows.filter(row => compareNoteKeys(row, cursor) > 0) : rows;
-  const notes = remaining.slice(0, notePageSize);
-  return { notes, nextCursor: remaining.length > notePageSize ? noteCursor(notes.at(-1)) : null };
+  const page = remaining.slice(0, notePageSize);
+  return { notes: page.map(row => row.note),
+    nextCursor: remaining.length > notePageSize ? noteCursor(page.at(-1)) : null };
 }
 
 export function previewNotes(data, path, method, body) {

@@ -6,8 +6,6 @@ import { mountSidebar } from "./sidebar.js";
 import { mountDashboard, renderDashboardMemories } from "./dashboard.js";
 import { participants, encounterAt } from "./participants.js";
 import { mountDateBoard } from "./date-board.js";
-import { mountGames } from "./games.js";
-import { mountJournal } from "./journal.js";
 import { findNotes } from "./markdown.js";
 import { openNote, renderAlbum, closeReader } from "./paper-ui.js";
 import { mountRoom, disposeRoom } from "./room.js";
@@ -18,11 +16,9 @@ import { mountLoveClock } from "./love-clock.js";
 import { mountLoveWorld } from "./love-world.js";
 import { mountDecorStudio } from "./decor-studio.js";
 import { mountTogether } from "./together.js";
-import { mountCompanion } from "./companion.js";
-import { mountLife, mountLifeHome } from "./life.js";
-import { mountOnlineGames } from "./online-games.js";
+import { mountLifeHome } from "./life.js";
+import { lazyModule, featureStyle, activateFeature } from "./feature-loader.js";
 import { mountPlanet } from "./planet.js";
-import { mountEntrance } from "./entrance.js";
 import { memoryDate } from "./album-date.js";
 import { initAccess, refreshAccess, accessState, can, canReadPrivate } from "./access.js";
 import { onAccessChange } from "./access.js";
@@ -35,6 +31,18 @@ const links = [...document.querySelectorAll(".masthead [data-view]")];
 const aliases = { timeline: "memory-timeline", journal: "desk", birthday: "day", games: "game" };
 const deskPage = document.querySelector('[data-page="desk"]');
 const game = document.querySelector("#game");
+const entranceFeature = lazyModule(() => import("./entrance.js"));
+const journalFeature = lazyModule(() => import("./journal.js"));
+const companionFeature = lazyModule(() => import("./companion.js"));
+const lifeFeature = lazyModule(() => import("./life-panel.js"));
+const gameFeature = lazyModule(async () => {
+  await featureStyle("game");
+  return import("./games.js");
+});
+const onlineFeature = lazyModule(async () => {
+  await featureStyle("game");
+  return import("./online-games.js");
+});
 let refreshDesk;
 let refreshCollection;
 let pendingPersonal = false;
@@ -102,11 +110,12 @@ function showView(moveFocus = false) {
   if (name === "main") return;
   const anchor = ["memory-timeline", "together-today"].includes(name) ? name : null;
   const active = pages.find(page => page.dataset.page === name) || pages[0];
-  if (active === deskPage && (deskPage.hidden || !refreshDesk)) {
-    if (refreshDesk) refreshDesk();
-    else refreshDesk = mountJournal(deskPage.querySelector("#journal"));
-  }
+  const enteringDesk = active === deskPage && deskPage.hidden;
   pages.forEach(page => { if (page.hidden !== (page !== active)) page.hidden = page !== active; });
+  if (active === deskPage) showDesk(enteringDesk);
+  if (active.dataset.page === "home") {
+    activateFeature(active, entranceFeature, module => module.mountEntrance());
+  }
   memoryViews.show(active.dataset.page);
   if (active.dataset.page === "home" && accessState().ready && !refreshCollection) {
     refreshCollection = mountCollection(writeMemory);
@@ -125,7 +134,6 @@ function showView(moveFocus = false) {
     document.querySelector("#main").focus({ preventScroll: true });
     window.scrollTo({ top: 0, behavior: "instant" });
   }
-  if (active === deskPage) pendingEditor();
   workspaceChanged();
   if (moveFocus && active.dataset.page === "planet") refreshContent();
 }
@@ -144,13 +152,31 @@ function syncNavigation(name) {
   revealNav();
 }
 
+function showDesk(entering) {
+  const root = deskPage.querySelector("#journal");
+  if (refreshDesk) {
+    if (entering) refreshDesk();
+    pendingEditor();
+    return;
+  }
+  activateFeature(root, journalFeature, module => {
+    if (!canReadPrivate()) return;
+    refreshDesk ||= module.mountJournal(root);
+    pendingEditor();
+  });
+}
+
 function mountVisibleWorkspaces() {
-  const visible = id => !document.querySelector(id).closest("[hidden]");
-  if (visible("#companions")) mountCompanion(document.querySelector("#companions"));
-  if (visible("#life-space")) mountLife(document.querySelector("#life-space"));
-  if (visible("#room-demo")) mountRoom(document.querySelector("#room-demo"));
-  if (visible("#game")) mountGames(game, gameContext);
-  if (visible("#online-games")) mountOnlineGames(document.querySelector("#online-games"));
+  const show = (id, load, mount) => {
+    const root = document.querySelector(id);
+    activateFeature(root, load, module => mount(module, root));
+  };
+  show("#companions", companionFeature, (module, root) => module.mountCompanion(root));
+  show("#life-space", lifeFeature, (module, root) => module.mountLife(root));
+  const room = document.querySelector("#room-demo");
+  if (!room.closest("[hidden]")) mountRoom(room);
+  show("#game", gameFeature, module => module.mountGames(game, gameContext));
+  show("#online-games", onlineFeature, (module, root) => module.mountOnlineGames(root));
 }
 
 function workspaceChanged() {
@@ -275,7 +301,6 @@ async function start() {
   refreshWorkspaces = mountWorkspaces(workspaceChanged);
   renderCover();
   mountMotion();
-  mountEntrance();
   bindNavigation();
   mountLoveClock(document.querySelector(".love-clock"), encounterAt);
   const homeWorld = document.querySelector("#home-dashboard .love-world");

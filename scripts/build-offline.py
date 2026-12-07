@@ -12,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "demo"
 IMPORT = re.compile(r'^import \{ ([\w, ]+) \} from "\./([\w-]+\.js)";$', re.MULTILINE)
+DYNAMIC = re.compile(r'import\("\./([\w-]+\.js)"\)')
 EXPORT = re.compile(r"^export ((?:async )?function|const) (\w+)", re.MULTILINE)
 STYLESHEET = re.compile(r'<link rel="stylesheet" href="([\w-]+\.css)">')
 SCRIPT = re.compile(r'<script (type="module" )?src="([\w-]+\.js)"></script>')
@@ -38,6 +39,9 @@ def build_javascript(entry):
         source = (DEMO / name).read_text(encoding="utf-8")
         for match in IMPORT.finditer(source):
             visit(match[2], parents | {name})
+        for match in DYNAMIC.finditer(source):
+            visit(match[1], parents | {name})
+        source = DYNAMIC.sub(lambda m: f"Promise.resolve(modules[{json.dumps(m[1])}])", source)
         exports = [match[2] for match in EXPORT.finditer(source)]
         source = IMPORT.sub(lambda m: f"const {{ {m[1]} }} = modules[{json.dumps(m[2])}];", source)
         source = EXPORT.sub(r"\1 \2", source)

@@ -1,5 +1,4 @@
 import { previewMode, previewSlot, selectPreviewSlot } from "./preview-mode.js";
-import { resetPreview } from "./preview-store.js";
 import { refreshAccess } from "./access.js";
 
 function phrase(cn, en) {
@@ -44,6 +43,7 @@ async function clearPreview(button, status) {
     "Clear other preview data? Anniversaries and account data will remain."))) return;
   button.disabled = true;
   try {
+    const { resetPreview } = await import("./preview-store.js");
     await resetPreview();
     location.reload();
   } catch {

@@ -1,6 +1,5 @@
 import { permissionMask, permissionsFromMask, permissionLabel } from "./permissions.js";
-import { previewMode } from "./preview-mode.js";
-import { previewFetch } from "./preview-api.js";
+import { previewMode, previewSlot } from "./preview-mode.js";
 
 const listeners = new Set();
 let pending;
@@ -91,7 +90,12 @@ async function recoverAccess(status, path) {
 export async function apiFetch(path, options = {}) {
   if (!path.startsWith("/api/") || path.includes("\\")) throw new Error("无效的服务地址。");
   if (state.offline) throw new Error("离线版仅供浏览，请使用在线网站。");
-  if (previewMode()) return previewFetch(path, options);
+  if (previewMode()) {
+    const slot = previewSlot();
+    const { previewFetch } = await import("./preview-api.js");
+    if (slot !== previewSlot()) throw Error("体验角色已切换，请重试。");
+    return previewFetch(path, options);
+  }
   const headers = new Headers(options.headers || {});
   if (options.body && !(options.body instanceof FormData) && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
