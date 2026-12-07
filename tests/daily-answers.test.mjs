@@ -70,7 +70,7 @@ test("changing topics preserves prior answers and rejects the old topic token", 
     ["New topic", "Original topic"]);
 });
 
-test("read-only permissions and member replacement block answer writes and old content", async t => {
+test("read-only access and member replacement block writes and old content", async t => {
   const env = await ready(t);
   const first = await get(env);
   assert.equal((await put(env, "longlong", first, "Old pair reply")).status, 200);

@@ -14,7 +14,7 @@ async function inputEquals(page, selector, value) {
 async function start(page, url, partner = false) {
   page.on("dialog", dialog => dialog.accept());
   await page.goto(url + "#account");
-  await page.locator(".preview-settings").waitFor();
+  await page.locator('html[data-auth="member"] .preview-settings').waitFor();
   if (partner) {
     await page.locator("#preview-role").selectOption("jingjing");
     await page.waitForFunction(() => document.querySelector("#preview-role")?.disabled === false);
@@ -23,7 +23,8 @@ async function start(page, url, partner = false) {
 
 async function dateToPlan(page) {
   await route(page, "day", "#countdown");
-  const date = await page.evaluate(() => new Date(Date.now() + 28800000).toISOString().slice(0, 10));
+  const date = await page.evaluate(() =>
+    new Date(Date.now() + 28800000).toISOString().slice(0, 10));
   await page.locator("[data-date-add]").click();
   const form = page.locator("[data-date-form]");
   await form.locator('[name="name"]').fill("QA protected anniversary");
@@ -51,7 +52,8 @@ async function wishToPlan(page, date) {
   await wish.locator('[type="submit"]').click();
   const card = page.locator(".room-wish-item").filter({ hasText: "QA wish to plan" });
   await card.getByRole("button", { name: "安排计划" }).click();
-  await page.locator("[data-plan-prefill-hint]").getByText("已有未保存", { exact: false }).waitFor();
+  await page.waitForFunction(() =>
+    document.querySelector("[data-plan-prefill-hint]")?.textContent.includes("已有未保存"));
   await inputEquals(page, '[data-plan-form] [name="title"]', "QA protected anniversary");
   await inputEquals(page, '[data-plan-form] [name="detail"]', "Keep this unsaved draft");
   await page.locator("[data-plan-cancel]").click();
@@ -81,7 +83,8 @@ async function openAnswer(page) {
   if (!await page.locator("[data-answer-panel]").isVisible()) {
     await page.locator("[data-answer-open]").click();
   }
-  await page.waitForFunction(() => document.querySelector("[data-answer-save]")?.disabled === false);
+  await page.waitForFunction(() =>
+    document.querySelector("[data-answer-save]")?.disabled === false);
 }
 
 async function sendAnswer(page, text) {
