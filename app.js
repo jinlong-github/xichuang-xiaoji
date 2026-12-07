@@ -19,7 +19,7 @@ import { mountLoveWorld } from "./love-world.js";
 import { mountDecorStudio } from "./decor-studio.js";
 import { mountTogether } from "./together.js";
 import { mountCompanion } from "./companion.js";
-import { mountLife } from "./life.js";
+import { mountLife, mountLifeHome } from "./life.js";
 import { mountOnlineGames } from "./online-games.js";
 import { mountPlanet } from "./planet.js";
 import { mountEntrance } from "./entrance.js";
@@ -37,11 +37,15 @@ const deskPage = document.querySelector('[data-page="desk"]');
 const game = document.querySelector("#game");
 let refreshDesk;
 let refreshCollection;
+let pendingPersonal = false;
 let refreshDecor;
 let refreshWorkspaces;
 let renderPlanet;
 const memoryViews = createMemoryViews({
-  home: renderDashboardMemories, album: renderAlbum, planet: entries => renderPlanet?.(entries)
+  home: renderDashboardMemories, album: renderAlbum, planet: entries => {
+    renderPlanet ||= mountPlanet(document.querySelector("#planet"), openNote);
+    renderPlanet(entries);
+  }
 });
 let contentVersion = 0;
 let pendingWrite = false;
@@ -102,11 +106,15 @@ function showView(moveFocus = false) {
     if (refreshDesk) refreshDesk();
     else refreshDesk = mountJournal(deskPage.querySelector("#journal"));
   }
-  pages.forEach(page => { page.hidden = page !== active; });
+  pages.forEach(page => { if (page.hidden !== (page !== active)) page.hidden = page !== active; });
   memoryViews.show(active.dataset.page);
+  if (active.dataset.page === "home" && accessState().ready && !refreshCollection) {
+    refreshCollection = mountCollection(writeMemory);
+    if (pendingPersonal) refreshCollection(true);
+    pendingPersonal = false;
+  }
   refreshWorkspaces?.();
   syncNavigation(anchor || active.dataset.page);
-  if (active.dataset.page === "game") mountGames(game, gameContext);
   if (active.dataset.page === "account") renderAccount(document.querySelector("#account-panel"));
   if (anchor) {
     const section = document.getElementById(anchor);
@@ -136,13 +144,20 @@ function syncNavigation(name) {
   revealNav();
 }
 
+function mountVisibleWorkspaces() {
+  const visible = id => !document.querySelector(id).closest("[hidden]");
+  if (visible("#companions")) mountCompanion(document.querySelector("#companions"));
+  if (visible("#life-space")) mountLife(document.querySelector("#life-space"));
+  if (visible("#room-demo")) mountRoom(document.querySelector("#room-demo"));
+  if (visible("#game")) mountGames(game, gameContext);
+  if (visible("#online-games")) mountOnlineGames(document.querySelector("#online-games"));
+}
+
 function workspaceChanged() {
   if (requestedView() === "room") syncNavigation("room");
+  mountVisibleWorkspaces();
   refreshDecor?.();
   window.dispatchEvent(new Event("journal:view"));
-  if (requestedView() === "room" && !document.querySelector("#room-demo").hidden) {
-    mountRoom(document.querySelector("#room-demo"));
-  }
 }
 
 function writeMemory(stage, prompt) {
@@ -212,6 +227,7 @@ function updateAccess() {
     pendingPrompt = undefined;
   }
   if (changed) {
+    pendingPersonal = false;
     closeReader();
     refreshDesk?.dispose();
     refreshDesk = undefined;
@@ -224,7 +240,7 @@ function updateAccess() {
   }
   refreshDesk?.syncPermissions();
   refreshWorkspaces?.();
-  if (requestedView() === "room") mountRoom(document.querySelector("#room-demo"));
+  if (requestedView() === "room") mountVisibleWorkspaces();
 }
 
 function bindNavigation() {
@@ -239,12 +255,13 @@ function bindNavigation() {
   window.addEventListener("focus", async () => {
     await refreshAccess();
     if (!deskPage.hidden && canReadPrivate()) refreshDesk?.();
-    if (requestedView() === "room") mountRoom(document.querySelector("#room-demo"));
+    if (requestedView() === "room") mountVisibleWorkspaces();
     refreshContent();
     refreshCollection?.();
   });
   window.addEventListener("journal:changed", () => {
-    refreshCollection?.(true);
+    if (refreshCollection) refreshCollection(true);
+    else pendingPersonal = true;
     refreshContent();
   });
 }
@@ -265,19 +282,15 @@ async function start() {
   mountLoveWorld(homeWorld);
   refreshDecor = mountDecorStudio(document.querySelector("#decor-studio"), homeWorld);
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
-  mountCompanion(document.querySelector("#companions"));
-  mountLife(document.querySelector("#life-space"), document.querySelector("#life-home"));
+  mountLifeHome(document.querySelector("#life-home"));
   mountDateBoard(document.querySelector("#countdown"),
     document.querySelector("[data-date-home-link]"));
-  mountOnlineGames(document.querySelector("#online-games"));
-  renderPlanet = mountPlanet(document.querySelector("#planet"), openNote);
-  renderMemories(notes);
+  memoryViews.set(findNotes(notes));
   showView();
   await initAccess();
   contentIdentity = accessState().user?.id;
   contentSlot = accessState().user?.slot;
   privateAccess = canReadPrivate();
-  refreshCollection = mountCollection(writeMemory);
   onAccessChange(updateAccess);
   refreshContent();
   showView();

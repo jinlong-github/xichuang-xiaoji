@@ -20,11 +20,16 @@ function paintHome(root, data, meta) {
     next.date + " · " + (days ? "In " + days + (days === 1 ? " day" : " days") : "Today"));
 }
 
-export function mountLife(root, home) {
+export function mountLife(root) {
+  if (root.dataset.mounted) return;
+  root.dataset.mounted = "true";
   root.innerHTML = lifeMarkup;
-  home.innerHTML = lifeHomeMarkup;
   mountPlanner(root.querySelector(".life-planner"));
   mountMood(root.querySelector(".life-mood"));
+}
+
+export function mountLifeHome(home) {
+  home.innerHTML = lifeHomeMarkup;
   mountSharedChannel({ root: home, path: "/api/room/plans", field: "plans", pollMs: 12000,
     render: (data, meta) => paintHome(home, data, meta) });
 }

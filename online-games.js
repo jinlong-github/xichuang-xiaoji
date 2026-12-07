@@ -76,12 +76,16 @@ export function mountOnlineGames(root) {
     description.dataset.englishText = "Switch roles, or play across two tabs in this browser.";
   }
   const panels = [...root.querySelectorAll("[data-online-kind]")];
-  const channels = panels.map(mountMatch);
+  const channels = new Map();
   const select = root.querySelector("select");
-  select.addEventListener("change", () => {
-    panels.forEach((panel, i) => {
+  const activate = () => {
+    for (const panel of panels) {
       panel.hidden = panel.dataset.onlineKind !== select.value;
-      if (!panel.hidden) channels[i].sync();
-    });
-  });
+      if (panel.hidden) continue;
+      if (!channels.has(panel)) channels.set(panel, mountMatch(panel));
+      else channels.get(panel).sync();
+    }
+  };
+  select.addEventListener("change", activate);
+  activate();
 }
