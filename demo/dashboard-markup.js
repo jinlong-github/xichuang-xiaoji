@@ -41,7 +41,7 @@ export const dashboardMarkup = `<section class="dashboard-card dashboard-recent"
     </figcaption>
   </figure>
   <a class="dashboard-pet" href="#room?tab=companions" data-requires-private>
-    <img src="assets/pet-photo.webp" alt="糖糖" width="155" height="102">
+    <img src="assets/pet-photo.webp" alt="糖糖" width="155" height="102" loading="lazy">
     <div class="dashboard-pet-copy">
       <h3 data-english-text="Our pet · Tangtang">我们的宠物 · 糖糖</h3>
       <p><span data-english-text="Growth level">成长阶段</span>

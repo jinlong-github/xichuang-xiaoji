@@ -5,6 +5,7 @@ import { resolve, extname, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkVisual } from "./visual-browser.mjs";
 import { checkRenderingPerformance } from "./performance-browser.mjs";
+import { checkStartupPerformance } from "./startup-browser.mjs";
 import { checkLife } from "./life-browser.mjs";
 import { checkDates, seedLegacyDate } from "./date-browser.mjs";
 
@@ -164,6 +165,7 @@ async function checkGames(page, partner) {
     const cells = document.querySelectorAll('[data-kind="gomoku"] .online-cell');
     return cells[112]?.dataset.stone === "1" && cells[113]?.dataset.stone === "2";
   });
+  assert.equal(await page.locator('[data-kind="junqi"] .online-cell').count(), 0);
   const junqi = "/api/room/game/junqi";
   const next = await call(page, junqi, "PUT", { action: "start", revision: null });
   assert.ok(next.match.game.board.board.every(piece => !Object.hasOwn(piece, "kind")));
@@ -189,6 +191,7 @@ async function checkAccount() {
 }
 
 try {
+  await checkStartupPerformance(browser, url);
   const page = await context.newPage();
   const partner = await context.newPage();
   watch(page); watch(partner);

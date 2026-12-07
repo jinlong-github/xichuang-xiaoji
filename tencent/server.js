@@ -4,6 +4,7 @@ import { database, createPool } from "./postgres.js";
 import { bucket } from "./cos.js";
 import { resolveIdentity, login, logout } from "./auth.js";
 import { staticSite } from "./static.js";
+import { sendResponse } from "./http-response.js";
 
 const origin = new URL(process.env.PUBLIC_ORIGIN);
 if (origin.protocol !== "https:" || origin.origin !== process.env.PUBLIC_ORIGIN) {
@@ -33,12 +34,12 @@ async function serve(input) {
 
 createServer(async (input, output) => {
   try {
-    const response = await serve(input);
-    const body = Buffer.from(await response.arrayBuffer());
-    output.writeHead(response.status, Object.fromEntries(response.headers));
-    output.end(body);
+    await sendResponse(output, await serve(input), input.method);
   } catch {
-    output.writeHead(500, { "Cache-Control": "no-store" });
-    output.end();
+    if (output.headersSent || output.destroyed) output.destroy();
+    else {
+      output.writeHead(500, { "Cache-Control": "no-store" });
+      output.end();
+    }
   }
 }).listen(9000, "0.0.0.0");

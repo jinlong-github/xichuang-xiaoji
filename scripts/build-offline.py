@@ -162,8 +162,6 @@ def detached_photo(match):
 
 def build():
     page = (DEMO / "index.html").read_text(encoding="utf-8")
-    page = re.sub(r'<link rel="preload" as="image" href="assets/entrance-cinematic\.png"[^>]*>',
-                  "", page)
     page = page.replace('<html ', '<html data-offline="true" ', 1)
     if page.count('id="hero-photo"') != 1:
         raise ValueError("The page must contain one featured photo")

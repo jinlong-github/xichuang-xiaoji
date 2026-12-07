@@ -219,3 +219,7 @@ no-store；腾讯云静态资源使用 ETag 条件请求与 HEAD 长度，未变
 既有 D1 环境应用 0003 索引迁移；PostgreSQL 既有库运行
 `psql -X -v ON_ERROR_STOP=1 -1 -f tencent/migrate-performance.sql`。
 照片 note_id 索引同时服务按小记读取和级联删除；不改变记录、权限或纪念日。
+
+腾讯云 HTTP 响应使用 Node 流式转发及背压，不再通过 arrayBuffer 复制整个响应；
+保留 HEAD、304、独立 Cookie 和私密资源 no-store 语义。底层 COS SDK 仍可能缓冲原图，
+未声称已实现对象存储到客户端的端到端零拷贝。

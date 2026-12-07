@@ -235,7 +235,7 @@ function entranceDialog() {
   return dialog;
 }
 
-function openMountedEntrance(controller) {
+function openMountedEntrance(play) {
   const root = document.documentElement;
   const boot = root.dataset.entranceBoot;
   const loading = document.querySelector("#entrance-loading");
@@ -248,40 +248,56 @@ function openMountedEntrance(controller) {
     if (boot === "waiting") root.dataset.entranceBoot = "bypassed";
     return;
   }
-  if (controller.play(true) && boot === "waiting") {
+  if (play(true) && boot === "waiting") {
     root.dataset.entranceBoot = "handed";
     loading?.removeAttribute("open");
   }
 }
 
+const mountedEntrances = new WeakMap();
+
+function createMountedController() {
+  const dialog = entranceDialog();
+  if (typeof dialog.showModal !== "function") return null;
+  document.body.append(dialog);
+  return createEntranceController(dialog, createHeartFlow(dialog.querySelector(".entrance-flow")));
+}
+
 export function mountEntrance() {
   const replay = document.querySelector("#entrance-replay");
-  if (!replay || document.querySelector("#love-entrance")) return;
-  const dialog = entranceDialog();
-  if (typeof dialog.showModal !== "function") return;
-  document.body.append(dialog);
-  const flow = createHeartFlow(dialog.querySelector(".entrance-flow"));
-  const controller = createEntranceController(dialog, flow);
+  if (!replay || mountedEntrances.has(replay) || document.querySelector("#love-entrance")) return;
+  let controller, disposed = false, attempted = false;
+  const play = (automatic = false) => {
+    if (disposed || document.hidden || document.querySelector("dialog[open]")) return false;
+    controller ||= createMountedController();
+    return controller?.play(automatic) || false;
+  };
   replay.hidden = false;
-  const replayOpening = () => controller.play();
+  const replayOpening = () => play();
   replay.addEventListener("click", replayOpening);
-  let attempted = false;
   const opening = () => {
-    if (attempted || document.hidden) return;
+    if (attempted || document.hidden || disposed) return;
     attempted = true;
     document.removeEventListener("visibilitychange", opening);
-    openMountedEntrance(controller);
+    openMountedEntrance(play);
   };
   document.addEventListener("visibilitychange", opening);
   const frame = requestAnimationFrame(opening);
-  return {
-    ...controller,
+  const handle = {
+    play, enter: () => controller?.enter() || false,
+    skip: () => controller?.skip(),
+    finish: restoreFocus => controller?.finish(restoreFocus),
     dispose() {
+      if (disposed) return;
+      disposed = true;
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", opening);
       replay.removeEventListener("click", replayOpening);
       replay.hidden = true;
-      controller.dispose();
+      controller?.dispose();
+      mountedEntrances.delete(replay);
     }
   };
+  mountedEntrances.set(replay, handle);
+  return handle;
 }

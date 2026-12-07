@@ -242,10 +242,11 @@ test("dispose is idempotent, releases the lock, and prevents work after reconnec
 test("each new home mount opens despite blocked storage and static preference", t => {
   const context = fixture(t, { mount: true, motion: "off", boot: "waiting" });
   const first = context.mount();
-  assert.equal(context.dialog.attributes.get("closedby"), "none");
+  assert.equal(context.document.body.children.length, 0);
   assertReleased(context);
   assert.equal(context.mount(), undefined);
   context.frames.flush();
+  assert.equal(context.dialog.attributes.get("closedby"), "none");
   assertGate(context, "ready");
   assert.equal(context.root.dataset.entranceBoot, "handed");
   assert.equal(context.loading.open, false);
@@ -271,6 +272,7 @@ for (const late of [false, true]) {
     context.frames.flush();
     assertReleased(context);
     assert.equal(context.dialog.showCalls, 0);
+    assert.equal(context.document.body.children.length, 0);
   });
 }
 
@@ -320,6 +322,7 @@ for (const boot of ["entered", "bypassed", "waiting"]) {
     t.mock.timers.tick(60000);
     assertReleased(context);
     assert.equal(context.dialog.showCalls, 0);
+    assert.equal(context.document.body.children.length, 0);
     assert.equal(context.root.dataset.entranceBoot, boot === "waiting" ? "entered" : boot);
     context.replay.dispatchEvent(new Event("click"));
     assertGate(context, "hearts");

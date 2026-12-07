@@ -8,7 +8,10 @@ async function route(page, name) {
 export async function checkRenderingPerformance(page) {
   await page.locator(".dashboard-event-card").first().waitFor();
   assert.equal(await page.locator("#album .album-card").count(), 0);
-  assert.equal(await page.locator("#planet .planet-dot").count(), 0);
+  assert.equal(await page.locator("#planet > *").count(), 0);
+  assert.equal(await page.locator("#online-games > *").count(), 0);
+  assert.equal(await page.locator("#companions > *").count(), 0);
+  assert.equal(await page.locator("#life-space > *").count(), 0);
   const card = await page.locator(".dashboard-event-card").first().elementHandle();
   const chapterStable = await page.evaluate(() => {
     const chapter = document.querySelector("#chapter");
