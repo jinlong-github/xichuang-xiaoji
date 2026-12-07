@@ -120,6 +120,7 @@ function showView(moveFocus = false) {
   if (active.dataset.page === "home") {
     activateFeature(active, entranceFeature, module => module.mountEntrance());
   }
+  mountPageArt(active);
   memoryViews.show(active.dataset.page);
   if (active.dataset.page === "home" && accessState().ready && !refreshCollection) {
     refreshCollection = mountCollection(writeMemory);
@@ -319,7 +320,6 @@ async function start() {
   mountSidebar();
   mountAppearance();
   mountDashboard();
-  mountPageArt();
   mountPreviewBanner();
   refreshWorkspaces = mountWorkspaces(workspaceChanged);
   renderCover();

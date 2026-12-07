@@ -90,8 +90,8 @@ export function pageArt(kind) {
   </svg>`;
 }
 
-export function mountPageArt() {
-  for (const heading of document.querySelectorAll("[data-page-art]")) {
+export function mountPageArt(page) {
+  for (const heading of page.querySelectorAll("[data-page-art]")) {
     if (!heading.querySelector(".page-art")) {
       heading.insertAdjacentHTML("beforeend", pageArt(heading.dataset.pageArt));
     }

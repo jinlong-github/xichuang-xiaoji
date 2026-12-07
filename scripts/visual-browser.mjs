@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { checkWorkspaceLayout, checkHeaderLayout } from "./layout-browser.mjs";
 import { checkPhotoDashboard, checkPhotoLayout } from "./photo-browser.mjs";
 import { checkRecapBreakpoints, decodeMedia } from "./timeline-media-browser.mjs";
+import { checkRoseStyle } from "./rose-browser.mjs";
 
 async function go(page, name) {
   await page.evaluate(value => { location.hash = value; }, name);
@@ -198,6 +199,7 @@ export async function checkVisual(page) {
       }
     }
     await appearance(page, "rose", "zh-CN");
+    await checkRoseStyle(page, width);
     await checkPhotoLayout(page, width, folder);
     if (width !== 320) {
       await capture(page, ".hero", "home-cover-" + width, folder);
