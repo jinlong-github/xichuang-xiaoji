@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
+import { checkDashboardCards, decodeMedia } from "./timeline-media-browser.mjs";
 
 async function go(page, hash) {
   await page.evaluate(value => { location.hash = value; }, hash);
@@ -15,8 +16,10 @@ export async function checkPhotoDashboard(page) {
     return image.naturalWidth;
   }), 480);
   await page.waitForFunction(() => document.querySelectorAll(".dashboard-photo").length === 4);
-  assert.deepEqual(await page.locator(".dashboard-event").evaluateAll(rows =>
-    rows.map(row => row.dataset.side)), ["left", "right", "left"]);
+  const dates = await page.locator(".dashboard-event-date").evaluateAll(times =>
+    times.map(time => time.dateTime));
+  assert.equal(dates.length, 3);
+  assert.deepEqual(dates, [...dates].sort());
   const room = page.locator("#home-dashboard .world-art image");
   const width = await room.evaluate(async element => {
     const image = new Image();
@@ -58,21 +61,12 @@ export async function checkPhotoLayout(page, width, folder) {
   assert.equal(result.columns, width > 1328 ? 3 : width > 768 ? 2 : 1);
   assert.equal(result.inMain, true);
   assert.equal(result.overflow, false);
-  const events = await page.locator(".dashboard-event-card").evaluateAll(cards =>
-    cards.map(card => {
-      const rect = card.getBoundingClientRect();
-      const photo = card.querySelector("img")?.getBoundingClientRect();
-      const copy = card.querySelector(".dashboard-event-copy").getBoundingClientRect();
-      return { width: rect.width, photoFirst: !photo || photo.bottom <= copy.top + 1,
-        textOnly: card.dataset.media === "text", hasPhoto: !!photo,
-        placeholder: !!card.querySelector(".memory-placeholder") };
-    }));
-  assert.ok(events.length);
-  for (const event of events) {
-    assert.ok(event.width <= 12 * 16 + 1 && event.photoFirst);
-    if (event.textOnly) assert.ok(!event.hasPhoto && !event.placeholder);
-  }
+  await decodeMedia(page, ".dashboard-event-photo img");
+  await checkDashboardCards(page);
   if (folder) {
+    await page.locator(".dashboard-story").screenshot({
+      path: join(folder, "home-timeline-" + width + ".png"), animations: "disabled"
+    });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({ path: join(folder, "photo-home-" + width + ".png"),
       animations: "disabled" });

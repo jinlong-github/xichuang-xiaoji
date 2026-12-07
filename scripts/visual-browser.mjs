@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { checkWorkspaceLayout, checkHeaderLayout } from "./layout-browser.mjs";
 import { checkPhotoDashboard, checkPhotoLayout } from "./photo-browser.mjs";
+import { checkRecapBreakpoints, decodeMedia } from "./timeline-media-browser.mjs";
 
 async function go(page, name) {
   await page.evaluate(value => { location.hash = value; }, name);
@@ -54,18 +55,24 @@ async function checkTimelineCards(page, expectPhoto = true) {
   const cards = await page.locator(".axis-memory").evaluateAll(items => items.map(card => {
     const rect = card.getBoundingClientRect();
     const copy = card.querySelector(".axis-copy").getBoundingClientRect();
-    const image = card.querySelector(".axis-photo")?.getBoundingClientRect();
-    return { media: card.dataset.media, width: rect.width,
-      photoFirst: !image || image.bottom <= copy.top + 1,
-      ratio: image ? image.width / image.height : null,
-      noPhoto: !image, noPlaceholder: !card.querySelector(".memory-placeholder") };
+    const frame = card.querySelector(".axis-photo")?.getBoundingClientRect();
+    const media = card.querySelector(".axis-photo > img, .axis-photo > .memory-placeholder");
+    const image = media?.getBoundingClientRect();
+    return { media: card.dataset.media, width: rect.width, height: rect.height,
+      photoFirst: !frame || frame.bottom <= copy.top + 1,
+      ratio: frame ? frame.width / frame.height : null,
+      fits: frame && image && Math.abs(frame.width - image.width) < 1 &&
+        Math.abs(frame.height - image.height) < 1 && Math.abs(frame.top - image.top) < 1 &&
+        Math.abs(frame.left - image.left) < 1,
+      noPhoto: !frame, noPlaceholder: !card.querySelector(".memory-placeholder") };
   }));
   assert.ok(cards.length);
   for (const card of cards) {
-    assert.ok(card.width <= 19 * 16 + 1, "Memory card must not stretch across the track");
+    assert.ok(card.width <= 18 * 16 + 1 && card.height <= 420,
+      "Full timeline card must stay compact: " + JSON.stringify(card));
     if (card.media === "photo") {
-      assert.ok(card.photoFirst && !card.noPhoto);
-      assert.ok(Math.abs(card.ratio - 4 / 3) < .04, "Photo keeps its 4:3 frame");
+      assert.ok(card.photoFirst && !card.noPhoto && card.fits, JSON.stringify(card));
+      assert.ok(Math.abs(card.ratio - 4 / 3) < .04, "Actual photo keeps its 4:3 frame");
     } else {
       assert.equal(card.media, "text");
       assert.ok(card.noPhoto && card.noPlaceholder, "Text notes have no artificial photo");
@@ -177,6 +184,8 @@ export async function checkVisual(page) {
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await checkOrdering(page);
   await checkPhotoDashboard(page);
+  await checkRecapBreakpoints(page, folder);
+  await decodeMedia(page, ".axis-photo img");
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await go(page, "home");

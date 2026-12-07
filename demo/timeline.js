@@ -13,9 +13,11 @@ function memoryText(note, tag, text, className) {
 function cardCopy(note) {
   const copy = element("span", undefined, "axis-copy");
   const meta = element("span", undefined, "axis-meta");
-  const date = element("time", memoryDate(note));
+  const label = note.date.slice(5) + (note.time ? " · " + note.time : "");
+  const date = element("time", label);
   date.dateTime = note.time ? note.date + "T" + note.time + ":00+08:00" : note.date;
-  if (note.time) date.dataset.englishText = note.date + " " + note.time + " · Beijing time";
+  date.title = memoryDate(note);
+  date.setAttribute("aria-label", memoryDate(note));
   meta.append(date, element("span", stageOf(note).label, "axis-stage"));
   const footer = element("span", undefined, "axis-footer");
   if (note.place) footer.append(memoryText(note, "span", note.place, "axis-place"));
@@ -43,9 +45,9 @@ function entry(event, urls) {
   button.dataset.media = hasPhoto ? "photo" : "text";
   button.dataset.noteId = note.id;
   if (hasPhoto) {
-    const picture = element("span", undefined, "axis-photo");
+    const picture = element("span", undefined, "axis-photo memory-frame");
     const image = memoryImage(note, urls);
-    if (note.photo) image.sizes = "(max-width: 23rem) 75vw, 18rem";
+    if (note.photo) image.sizes = "(max-width: 23rem) 75vw, 17rem";
     picture.append(image, chapter);
     button.append(picture);
   } else button.append(chapter);
