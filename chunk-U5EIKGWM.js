@@ -1,4 +1,4 @@
-import{a as s}from"./chunk-4RLDT6C7.js";import{e as o}from"./chunk-ZAYRBV4T.js";var r=`<div class="life-home-title">
+import{c as o,p,r as c}from"./chunk-AGXC74KF.js";import{a as i}from"./chunk-GWKIH4KV.js";import{e as h}from"./chunk-FASXAKYT.js";import{c as r}from"./chunk-RC47HMSQ.js";var m=`<div class="life-home-title">
   <div><p class="section-kicker" translate="no">LITTLE THINGS TO LOOK FORWARD TO</p>
     <h2 data-english-text="Our little daily life">\u6211\u4EEC\u7684\u5C0F\u65E5\u5E38</h2></div>
   <a class="date-home-link" href="#day" data-date-home-link>
@@ -23,7 +23,7 @@ import{a as s}from"./chunk-4RLDT6C7.js";import{e as o}from"./chunk-ZAYRBV4T.js";
         \u628A\u4ECA\u5929\u7684\u5FC3\u60C5\uFF0C\u8F7B\u8F7B\u544A\u8BC9\u5BF9\u65B9\u3002</small>
     </span><span aria-hidden="true">\u203A</span>
   </a>
-</div>`,p=`<div class="life-intro">
+</div>`,g=`<div class="life-intro">
   <p class="section-kicker" translate="no">OUR LITTLE DAILY LIFE</p>
   <h2 data-english-text="Make memories, one day at a time">\u628A\u559C\u6B22\uFF0C\u8FC7\u6210\u65E5\u5E38</h2>
   <p data-english-text="Plan something lovely, and share how today feels.">
@@ -60,9 +60,12 @@ import{a as s}from"./chunk-4RLDT6C7.js";import{e as o}from"./chunk-ZAYRBV4T.js";
         <span data-english-text="S">\u65E5</span>
       </div>
       <div class="life-calendar-days" data-plan-calendar></div>
-      <p class="life-hint" data-english-text="A dot marks a day with plans. Beijing dates.">
-        \u5706\u70B9\u8868\u793A\u6709\u8BA1\u5212 \xB7 \u5317\u4EAC\u65E5\u671F</p>
+      <p class="life-hint" data-english-text="Dot: plan \xB7 heart: special date \xB7 Beijing dates">
+        \u5706\u70B9\uFF1A\u8BA1\u5212 \xB7 \u7231\u5FC3\uFF1A\u7279\u522B\u65E5\u5B50 \xB7 \u5317\u4EAC\u65E5\u671F</p>
+      <div class="life-special-days" data-calendar-special></div>
       <div class="room-actions">
+        <button type="button" class="text-button" data-plan-today
+          data-english-text="Today">\u4ECA\u5929</button>
         <button type="button" class="text-button" data-plan-scope="month"
           data-english-text="This month">\u672C\u6708\u8BA1\u5212</button>
         <button type="button" class="text-button" data-plan-scope="all"
@@ -72,7 +75,7 @@ import{a as s}from"./chunk-4RLDT6C7.js";import{e as o}from"./chunk-ZAYRBV4T.js";
     <form class="room-form life-plan-form" data-plan-form>
       <h3 data-plan-form-title translate="no"></h3>
       <label><span data-english-text="Title">\u8BA1\u5212\u540D\u79F0</span>
-        <input name="title" maxlength="80" required></label>
+        <input name="title" maxlength="120" required></label>
       <div class="life-form-row">
         <label><span data-english-text="Date">\u65E5\u671F</span>
           <input name="date" type="date" min="1000-01-01" max="9999-12-31" required></label>
@@ -86,13 +89,14 @@ import{a as s}from"./chunk-4RLDT6C7.js";import{e as o}from"./chunk-ZAYRBV4T.js";
       <label><span data-english-text="Place (optional)">\u5730\u70B9\uFF08\u9009\u586B\uFF09</span>
         <input name="place" maxlength="80"></label>
       <label><span data-english-text="Details (optional)">\u5C0F\u8BA1\u5212\uFF08\u9009\u586B\uFF09</span>
-        <textarea name="detail" maxlength="400" rows="3"></textarea></label>
+        <textarea name="detail" maxlength="600" rows="3"></textarea></label>
       <div class="room-actions">
         <button type="submit" class="button" data-plan-save translate="no"></button>
         <button type="button" class="text-button" data-plan-cancel hidden
           data-english-text="Cancel editing">\u53D6\u6D88\u7F16\u8F91</button>
       </div>
       <p class="life-hint" data-plan-edit-hint translate="no"></p>
+      <p class="life-hint" role="status" data-plan-prefill-hint translate="no"></p>
     </form>
   </div>
   <div class="life-section-head life-list-head">
@@ -102,6 +106,7 @@ import{a as s}from"./chunk-4RLDT6C7.js";import{e as o}from"./chunk-ZAYRBV4T.js";
         <option value="all" data-english-text="All">\u5168\u90E8</option>
         <option value="open" data-english-text="Open">\u5F85\u5B8C\u6210</option>
         <option value="done" data-english-text="Completed">\u5DF2\u5B8C\u6210</option>
+        <option value="overdue" data-english-text="Past due">\u5F85\u56DE\u987E</option>
       </select></label>
   </div>
   <div data-plan-list class="life-plan-list"></div>
@@ -141,4 +146,4 @@ import{a as s}from"./chunk-4RLDT6C7.js";import{e as o}from"./chunk-ZAYRBV4T.js";
     </div>
   </div>
   <p class="room-status" role="status" data-mood-status></p>
-</section>`;function i(a,t,n,l=!1){let e=document.createElement(a);return t&&(e.className=t),n!=null&&(e.textContent=n),l&&e.setAttribute("translate","no"),e}function m(a,t){return document.documentElement.lang==="en"?t:a}function d(a,t,n,l){let e=i(a,t);return s(e,n,l),e}function f(a,t,n,l){let e=d("button","text-button",a,t);return e.type="button",n&&(e.dataset.planAction=n),e.addEventListener("click",l),e}function g(a,t){return!!(a?.member&&a.fresh&&!a.busy&&o(t))}function b(a,t,n){s(a,...t.message||(t.busy&&!t.fresh?["\u6B63\u5728\u540C\u6B65\u2026","Syncing\u2026"]:n))}export{i as a,m as b,d as c,f as d,g as e,b as f,r as g,p as h};
+</section>`;function u(t,a,n,s=!1){let e=document.createElement(t);return a&&(e.className=a),n!=null&&(e.textContent=n),s&&e.setAttribute("translate","no"),e}function y(t,a){return document.documentElement.lang==="en"?a:t}function f(t,a,n,s){let e=u(t,a);return i(e,n,s),e}function k(t,a,n,s){let e=f("button","text-button",t,a);return e.type="button",n&&(e.dataset.planAction=n),e.addEventListener("click",s),e}function O(t,a){return!!(t?.member&&t.fresh&&!t.busy&&h(a))}function T(t,a,n){i(t,...a.message||(a.busy&&!a.fresh?["\u6B63\u5728\u540C\u6B65\u2026","Syncing\u2026"]:n))}function L(t,a,n){if(!o(a+"-01")||!o(n))return[];let s=Number(a.slice(0,4));return[...c(n),...t].map(l=>({...l,target:p(l,s)})).filter(l=>l.target.startsWith(a+"-")&&(!l.fixed||l.id!=="encounter"||l.target>=r.slice(0,10))).sort((l,d)=>l.target.localeCompare(d.target)||l.id.localeCompare(d.id))}function E(t){let a=t.kind==="trip"?"trip":t.kind==="reunion"?"date":"special";return{title:t.name,date:t.target,kind:a}}function C(t){return{title:t.title,kind:"date",detail:t.detail||""}}function P(t){return{title:t.title,date:t.date,place:t.place||""}}export{u as a,y as b,f as c,k as d,O as e,T as f,L as g,E as h,C as i,P as j,m as k,g as l};
