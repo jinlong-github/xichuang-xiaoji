@@ -1,5 +1,5 @@
 import { parseNote } from "./markdown.js";
-import { previewMode } from "./preview-mode.js";
+import { previewMode, previewSlot } from "./preview-mode.js";
 import { accessState, apiFetch, canReadPrivate } from "./access.js";
 import { requireCollectionAccess, requireNoteAction } from "./journal-permissions.js";
 
@@ -8,15 +8,41 @@ function cloudRecord(record) {
   return { ...parsed, ...record, assets: record.assets || [] };
 }
 
+let pendingList;
+let generation = 0;
+
+function readScope() {
+  return { access: accessState(), slot: previewMode() ? previewSlot() : null, generation };
+}
+
+function sameScope(a, b) {
+  return a.access === b.access && a.slot === b.slot && a.generation === b.generation;
+}
+
+function invalidateList() {
+  generation++;
+  pendingList = undefined;
+}
+
+function startList(scope) {
+  const entry = { scope };
+  entry.promise = apiFetch("/api/notes").then(result => {
+    if (!sameScope(scope, readScope())) throw new Error("账户权限已改变，请重新读取小记。");
+    return result.notes.map(cloudRecord);
+  }).finally(() => { if (pendingList === entry) pendingList = undefined; });
+  pendingList = entry;
+  return entry;
+}
+
 export async function loadCloudNotes() {
   if (accessState().offline) return [];
-  const identity = accessState().user?.id;
-  const readable = canReadPrivate();
-  const result = await apiFetch("/api/notes");
-  if (identity !== accessState().user?.id || readable !== canReadPrivate()) {
-    throw new Error("账户权限已改变，请重新读取小记。");
-  }
-  return result.notes.map(cloudRecord);
+  const scope = readScope();
+  const entry = pendingList && sameScope(pendingList.scope, scope) ?
+    pendingList : startList(scope);
+  const values = await entry.promise;
+  if (!sameScope(scope, readScope())) throw new Error("账户权限已改变，请重新读取小记。");
+  // Editors may mutate their local notes; callers must not share mutable arrays or objects.
+  return structuredClone(values);
 }
 
 function uploadForm(note, revision) {
@@ -36,8 +62,7 @@ function uploadForm(note, revision) {
   return form;
 }
 
-export async function cloudNoteAction(action, value, revision, previous) {
-  if (action === "getAll") return loadCloudNotes();
+async function mutateCloudNote(action, value, revision, previous) {
   requireCollectionAccess();
   const identity = accessState().user.id;
   const id = typeof value === "string" ? value : value.id;
@@ -60,6 +85,13 @@ export async function cloudNoteAction(action, value, revision, previous) {
   });
   Object.assign(value, saved);
   return value;
+}
+
+export async function cloudNoteAction(action, value, revision, previous) {
+  if (action === "getAll") return loadCloudNotes();
+  invalidateList();
+  try { return await mutateCloudNote(action, value, revision, previous); }
+  finally { invalidateList(); }
 }
 
 export async function downloadNoteAssets(note) {

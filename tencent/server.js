@@ -19,11 +19,11 @@ async function serve(input) {
     return new Response(null, { status: 400 });
   }
   const url = new URL(origin.origin + input.url);
-  if (!url.pathname.startsWith("/api/")) return site(url.pathname, input.method);
   const headers = new Headers();
   for (const [key, value] of Object.entries(input.headers)) {
     if (value !== undefined) headers.set(key, String(value));
   }
+  if (!url.pathname.startsWith("/api/")) return site(url.pathname, input.method, headers);
   const BUCKET = bucket(headers);
   for (const key of [...headers.keys()]) if (key.startsWith("x-scf-")) headers.delete(key);
   const body = ["GET", "HEAD"].includes(input.method) ? undefined : input;

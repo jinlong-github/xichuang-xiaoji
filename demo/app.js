@@ -28,6 +28,7 @@ import { initAccess, refreshAccess, accessState, can, canReadPrivate } from "./a
 import { onAccessChange } from "./access.js";
 import { renderAccount } from "./account.js";
 import { loadCloudNotes } from "./cloud-notes.js";
+import { createMemoryViews } from "./memory-list.js";
 
 const pages = [...document.querySelectorAll("[data-page]")];
 const links = [...document.querySelectorAll(".masthead [data-view]")];
@@ -39,6 +40,9 @@ let refreshCollection;
 let refreshDecor;
 let refreshWorkspaces;
 let renderPlanet;
+const memoryViews = createMemoryViews({
+  home: renderDashboardMemories, album: renderAlbum, planet: entries => renderPlanet?.(entries)
+});
 let contentVersion = 0;
 let pendingWrite = false;
 let pendingStage;
@@ -99,6 +103,7 @@ function showView(moveFocus = false) {
     else refreshDesk = mountJournal(deskPage.querySelector("#journal"));
   }
   pages.forEach(page => { page.hidden = page !== active; });
+  memoryViews.show(active.dataset.page);
   refreshWorkspaces?.();
   syncNavigation(anchor || active.dataset.page);
   if (active.dataset.page === "game") mountGames(game, gameContext);
@@ -177,21 +182,21 @@ function renderCover() {
 }
 
 function renderMemories(entries) {
-  const ordered = findNotes(entries);
-  renderAlbum(ordered);
-  renderPlanet?.(ordered);
-  renderDashboardMemories(ordered);
+  memoryViews.set(findNotes(entries));
+  memoryViews.show(pages.find(page => !page.hidden)?.dataset.page);
 }
 
 async function refreshContent() {
   const version = ++contentVersion;
-  renderMemories(notes);
-  if (accessState().error) return;
+  if (accessState().error) {
+    memoryViews.clear(findNotes(notes));
+    return;
+  }
   try {
     const cloud = await loadCloudNotes();
     if (version === contentVersion) renderMemories([...notes, ...cloud]);
   } catch {
-    // The sample album remains available when the shared collection cannot be loaded.
+    if (version === contentVersion) memoryViews.clear(findNotes(notes));
   }
 }
 
@@ -212,6 +217,7 @@ function updateAccess() {
     refreshDesk = undefined;
     deskPage.querySelector("#journal").replaceChildren();
     disposeRoom(document.querySelector("#room-demo"));
+    memoryViews.clear(findNotes(notes));
     refreshContent();
     showView();
     return;

@@ -11,15 +11,23 @@ const writer = "EXISTS (SELECT 1 FROM access_users WHERE subject=? AND enabled=1
 function outputNote(row, photos) {
   return { ...parseNote(row.path, row.source), id: row.id, path: row.path,
     fields: JSON.parse(row.fields_json), revision: row.revision, published: Boolean(row.published),
-    assets: photos.filter(photo => photo.note_id === row.id).map(publicPhoto) };
+    assets: photos };
 }
 
 export async function listNotes(env, access) {
   const sql = "SELECT * FROM access_notes WHERE published=1 OR " + writer +
     " ORDER BY created_at DESC,id";
   const notes = await statement(env.DB, sql, access.user?.id || "").all();
-  const photos = await env.DB.prepare("SELECT * FROM access_photos").all();
-  return json({ notes: notes.results.map(row => outputNote(row, photos.results)) });
+  if (!notes.results.length) return json({ notes: [] });
+  const visiblePhotos = "SELECT p.* FROM access_photos p JOIN access_notes n ON p.note_id=n.id " +
+    "WHERE n.published=1 OR " + writer;
+  const photos = await statement(env.DB, visiblePhotos, access.user?.id || "").all();
+  const grouped = new Map();
+  for (const photo of photos.results) {
+    if (!grouped.has(photo.note_id)) grouped.set(photo.note_id, []);
+    grouped.get(photo.note_id).push(publicPhoto(photo));
+  }
+  return json({ notes: notes.results.map(row => outputNote(row, grouped.get(row.id) || [])) });
 }
 
 function noteWrite(env, data, access) {
