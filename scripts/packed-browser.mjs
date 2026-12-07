@@ -7,6 +7,7 @@ import { checkPackedData } from "./packed-data-browser.mjs";
 import { checkCoupleWorkflows } from "./couple-workflow-browser.mjs";
 import { checkMailbox } from "./mail-browser.mjs";
 import { checkGallery } from "./gallery-browser.mjs";
+import { checkRoseStyle } from "./rose-browser.mjs";
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
@@ -61,6 +62,7 @@ async function profile(browser, url, packed) {
       await page.locator('[data-view="home"]').click();
       await page.locator(".dashboard-event-card").first().waitFor();
       await page.locator("#entrance-replay").waitFor();
+      await checkRoseStyle(page, 390);
     }
     assert.deepEqual(errors, []);
     console.log(packed ? "PACKED_WEAK_NETWORK" : "RAW_WEAK_NETWORK", JSON.stringify(report));

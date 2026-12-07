@@ -58,6 +58,29 @@ function picker(group, key, title, choices, apply) {
   apply(select.value);
 }
 
+function mountHeartPreference(group) {
+  const label = document.createElement("label");
+  label.className = "heart-preference";
+  const caption = document.createElement("span");
+  caption.textContent = "满屏爱心背景";
+  caption.dataset.englishText = "Full-page hearts";
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.name = "hearts";
+  input.checked = preference("hearts", [["on"], ["off"]]) === "on";
+  const apply = () => {
+    document.documentElement.dataset.hearts = input.checked ? "on" : "off";
+  };
+  input.addEventListener("change", () => {
+    apply();
+    try { localStorage.setItem("xichuang-hearts", document.documentElement.dataset.hearts); }
+    catch { /* Session only. */ }
+  });
+  label.append(caption, input);
+  group.append(label);
+  apply();
+}
+
 export function mountAppearance() {
   const host = document.querySelector("[data-appearance]");
   if (!host || host.dataset.mounted) return;
@@ -69,6 +92,7 @@ export function mountAppearance() {
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = themes.find(theme => theme[0] === value)[2];
   });
+  mountHeartPreference(group);
   picker(group, "language", "语言", languages, value => {
     document.documentElement.lang = value;
     refresh();

@@ -11,6 +11,7 @@ import { checkDates, seedLegacyDate } from "./date-browser.mjs";
 import { checkCoupleWorkflows } from "./couple-workflow-browser.mjs";
 import { checkMailbox } from "./mail-browser.mjs";
 import { checkGallery } from "./gallery-browser.mjs";
+import { checkHeartPreference } from "./rose-browser.mjs";
 
 const modulePath = process.env.PREVIEW_BROWSER_MODULE;
 if (!modulePath) throw new Error("Set PREVIEW_BROWSER_MODULE to Playwright index.mjs");
@@ -201,6 +202,7 @@ try {
   await seedLegacyDate(page, url);
   await checkHome(page);
   await checkRenderingPerformance(page);
+  await checkHeartPreference(page);
   await checkNotes(page);
   await checkRoom(page, partner);
   await checkLife(page, partner);
