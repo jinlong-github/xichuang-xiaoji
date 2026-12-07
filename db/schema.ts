@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const users = sqliteTable("access_users", {
   slot: text("slot").primaryKey(),
@@ -57,7 +57,7 @@ export const photos = sqliteTable("access_photos", {
   path: text("path").notNull(),
   mime: text("mime").notNull(),
   size: integer("size").notNull()
-});
+}, table => [index("access_photos_note_id_idx").on(table.noteId)]);
 
 export const settings = sqliteTable("access_settings", {
   key: text("key").primaryKey(),

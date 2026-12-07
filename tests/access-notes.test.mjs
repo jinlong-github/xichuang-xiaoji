@@ -166,3 +166,40 @@ test("storage failures deny access and private metadata is never cached", async 
   assert.equal(response.response.headers.get("Cache-Control"), "no-store");
   assert.equal(response.response.headers.get("X-Content-Type-Options"), "nosniff");
 });
+
+test("photo queries return visible rows only and use the note index", async () => {
+  const env = await authorized();
+  const assets = [attachment], files = { picture: png() };
+  const open = await write(env, { published: true, assets, files }, "longlong", "draft:public");
+  const hidden = await write(env, { assets, files }, "longlong", "draft:private");
+  assert.equal(open.status, 201);
+  assert.equal(hidden.status, 201);
+  const prepare = env.DB.prepare.bind(env.DB);
+  const sizes = [];
+  env.DB.prepare = sql => {
+    const query = prepare(sql);
+    if (!sql.includes("FROM access_photos")) return query;
+    const bind = query.bind.bind(query);
+    query.bind = (...values) => {
+      const result = bind(...values);
+      const all = result.all.bind(result);
+      result.all = async () => {
+        const rows = await all();
+        sizes.push(rows.results.length);
+        return rows;
+      };
+      return result;
+    };
+    return query;
+  };
+  const guest = await call(env, "/api/notes");
+  assert.deepEqual(guest.body.notes.map(note => note.id), ["draft:public"]);
+  assert.deepEqual(guest.body.notes[0].assets, open.body.note.assets);
+  assert.deepEqual(sizes, [1]);
+  const member = await call(env, "/api/notes", { user: "jingjing" });
+  assert.equal(member.body.notes.length, 2);
+  assert.deepEqual(sizes, [1, 2]);
+  const query = "EXPLAIN QUERY PLAN SELECT * FROM access_photos WHERE note_id=?";
+  const plan = env.DB.database.prepare(query).all("draft:private");
+  assert.ok(plan.some(row => row.detail.includes("access_photos_note_id_idx")));
+});

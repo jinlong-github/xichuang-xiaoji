@@ -46,6 +46,7 @@ CREATE TABLE access_photos (
 );
 
 CREATE UNIQUE INDEX access_photos_object_key_unique ON access_photos (object_key);
+CREATE INDEX access_photos_note_id_idx ON access_photos (note_id);
 CREATE TABLE access_settings (
 	key text PRIMARY KEY NOT NULL,
 	value_json text NOT NULL,

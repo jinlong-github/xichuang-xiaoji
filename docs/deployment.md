@@ -215,3 +215,7 @@ no-store；腾讯云静态资源使用 ETag 条件请求与 HEAD 长度，未变
 
 静态 ETag 采用内容 SHA-256；单实例公共资源惰性 LRU 缓存最多 8 MiB，
 文件元数据变化时重新读取。不缓存任何用户接口或原图。
+
+既有 D1 环境应用 0003 索引迁移；PostgreSQL 既有库运行
+`psql -X -v ON_ERROR_STOP=1 -1 -f tencent/migrate-performance.sql`。
+照片 note_id 索引同时服务按小记读取和级联删除；不改变记录、权限或纪念日。
