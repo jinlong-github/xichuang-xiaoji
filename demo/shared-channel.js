@@ -48,6 +48,7 @@ function updateIdentity(state) {
     state.fresh = false;
     state.data = null;
     state.message = null;
+    state.lastPoll = null;
     paint(state);
   }
   return Boolean(next);
@@ -102,9 +103,8 @@ export function mountSharedChannel(config) {
   const sync = force => {
     if (!updateIdentity(state) || !visible(config.root) || state.busy) return;
     const now = Date.now();
-    if (!force && state.lastPoll != null && now - state.lastPoll < (config.pollMs || 4000)) {
-      return;
-    }
+    if (!force && config.pollMs && state.lastPoll != null &&
+        now - state.lastPoll < config.pollMs - 100) return;
     state.lastPoll = now;
     request(state);
   };

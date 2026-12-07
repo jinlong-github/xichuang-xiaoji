@@ -1,0 +1,31 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { createAssetCache } from "../tencent/static.js";
+
+test("asset cache reuses bytes, evicts LRU and validates changes", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "asset-cache-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const urls = ["a", "b", "c"].map(name => pathToFileURL(join(dir, name)));
+  await Promise.all(urls.map((url, i) => writeFile(url, String(i).repeat(4))));
+  const read = createAssetCache(8);
+  const a = await read(urls[0]);
+  const b = await read(urls[1]);
+  assert.equal(await read(urls[0]), a);
+  await read(urls[2]);
+  assert.equal(await read(urls[0]), a);
+  const loaded = await read(urls[1]);
+  assert.notEqual(loaded, b);
+  assert.equal(loaded.tag, b.tag);
+  await writeFile(urls[1], "changed");
+  const changed = await read(urls[1]);
+  assert.notEqual(changed.tag, b.tag);
+  assert.equal(changed.bytes.toString(), "changed");
+  assert.equal(await read(urls[1]), changed);
+  await writeFile(urls[2], "too-big-for-cache");
+  const oversized = await read(urls[2]);
+  assert.notEqual(await read(urls[2]), oversized);
+});

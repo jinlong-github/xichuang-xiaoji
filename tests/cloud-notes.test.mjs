@@ -151,3 +151,59 @@ test("a save completing after identity loss cannot replace the local draft", asy
   await assert.rejects(saving, /无权/);
   assert.equal(value.revision, "local-version");
 });
+
+test("concurrent list reads share a request but not mutable records", async t => {
+  let reads = 0, release;
+  t.mock.method(globalThis, "fetch", path => {
+    if (path === "/api/session") return Promise.resolve(response(session(true)));
+    reads++;
+    return new Promise(resolve => { release = resolve; });
+  });
+  await refreshAccess();
+  const loading = [loadCloudNotes(), loadCloudNotes(), loadCloudNotes()];
+  assert.equal(reads, 1);
+  await refreshAccess();
+  release(response({ notes: [note()] }));
+  const [one, two, three] = await Promise.all(loading);
+  one[0].assets.push({ id: "local" });
+  assert.deepEqual(two[0].assets, []);
+  assert.deepEqual(three[0].assets, []);
+  const fresh = loadCloudNotes();
+  assert.equal(reads, 2);
+  release(response({ notes: [] }));
+  assert.deepEqual(await fresh, []);
+});
+
+test("note mutations invalidate earlier in-flight reads", async t => {
+  const pending = [];
+  t.mock.method(globalThis, "fetch", (path, options) => {
+    if (path === "/api/session") return Promise.resolve(response(session(true)));
+    if (options.method === "DELETE") return Promise.resolve(response({ deleted: "draft:example" }));
+    return new Promise(resolve => pending.push(resolve));
+  });
+  await refreshAccess();
+  const old = loadCloudNotes();
+  const rejected = assert.rejects(old, /账户权限已改变/);
+  await cloudNoteAction("delete", note(), "local-version");
+  const next = loadCloudNotes();
+  assert.equal(pending.length, 2);
+  pending[0](response({ notes: [note()] }));
+  pending[1](response({ notes: [] }));
+  await rejected;
+  assert.deepEqual(await next, []);
+});
+
+test("old reads cannot refill data after an account leaves and returns", async t => {
+  let member = true, release;
+  t.mock.method(globalThis, "fetch", path => path === "/api/session" ?
+    Promise.resolve(response(session(member))) : new Promise(resolve => { release = resolve; }));
+  await refreshAccess();
+  const old = loadCloudNotes();
+  const rejected = assert.rejects(old, /账户权限已改变/);
+  member = false;
+  await refreshAccess();
+  member = true;
+  await refreshAccess();
+  release(response({ notes: [note()] }));
+  await rejected;
+});

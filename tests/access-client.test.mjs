@@ -132,7 +132,9 @@ test("unchanged sessions preserve the editor and use same-origin requests", asyn
   let updates = 0;
   access.onAccessChange(() => updates++);
   await access.initAccess();
+  const first = access.accessState();
   await access.refreshAccess();
+  assert.equal(access.accessState(), first);
   assert.equal(updates, 1);
   assert.equal(access.entry.textContent, "longlong · 账户");
   assert.equal(access.calls[0].request.credentials, "same-origin");

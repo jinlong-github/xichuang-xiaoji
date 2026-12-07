@@ -1,5 +1,7 @@
 // A single timer drives all shared panels. Inactive tabs do no periodic work.
-export function createSharedPoller(host, doc, timers = { set: setInterval, clear: clearInterval }) {
+const browserTimers = { set: (fn, ms) => setInterval(fn, ms), clear: id => clearInterval(id) };
+
+export function createSharedPoller(host, doc, timers = browserTimers) {
   const channels = new Set();
   let timer = null;
   const sync = force => { for (const channel of channels) channel.sync(force); };

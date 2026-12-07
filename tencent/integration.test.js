@@ -61,6 +61,17 @@ test("static site serves cinematic PNG bytes and preserves GET/HEAD behavior", a
   assert.equal(head.status, 200);
   assert.equal(head.headers.get("Content-Type"), "image/png");
   assert.equal((await head.arrayBuffer()).byteLength, 0);
+  assert.equal(head.headers.get("Content-Length"), String(expected.length));
+  const tag = image.headers.get("ETag");
+  assert.match(tag, /^"[a-f0-9]{64}"$/);
+  assert.equal(head.headers.get("ETag"), tag);
+  const unchanged = await serve(path, "GET", new Headers({ "If-None-Match": 'W/' + tag }));
+  assert.equal(unchanged.status, 304);
+  assert.equal(unchanged.headers.get("ETag"), tag);
+  assert.equal((await unchanged.arrayBuffer()).byteLength, 0);
+  const changed = await serve(path, "GET", new Headers({ "If-None-Match": '"other"' }));
+  assert.equal(changed.status, 200);
+  assert.equal((await changed.arrayBuffer()).byteLength, expected.length);
   const portrait = await serve("/assets/couple-portrait.webp", "GET");
   assert.equal(portrait.status, 200);
   assert.equal(portrait.headers.get("Content-Type"), "image/webp");
