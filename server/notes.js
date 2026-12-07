@@ -1,4 +1,5 @@
 import { parseNote } from "../demo/markdown.js";
+import { orderedAssets } from "../demo/gallery-model.js";
 import { notePageSize, noteCursor, parseNoteCursor } from "../demo/note-page.js";
 import { bodyJson, json, reject, revision, statement, validateDomain } from "./http.js";
 import { requireWrite, session } from "./identity.js";
@@ -10,9 +11,11 @@ import { notePermissions, removalPolicy } from "./note-policy.js";
 const writer = "EXISTS (SELECT 1 FROM access_users WHERE subject=? AND enabled=1)";
 
 function outputNote(row, photos) {
-  return { ...parseNote(row.path, row.source), id: row.id, path: row.path,
+  const note = { ...parseNote(row.path, row.source), id: row.id, path: row.path,
     fields: JSON.parse(row.fields_json), revision: row.revision, published: Boolean(row.published),
     assets: photos };
+  note.assets = orderedAssets(note);
+  return note;
 }
 
 async function visibleNotes(env, subject, cursor) {

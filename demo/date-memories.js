@@ -1,4 +1,5 @@
 import { dateOccurrence } from "./date-model.js";
+import { encounterAt } from "./participants.js";
 import { validDay } from "./life-model.js";
 import { lifeNode, lifeLabel } from "./life-ui.js";
 import { sharedText } from "./shared-channel.js";
@@ -6,6 +7,7 @@ import { memoryPage, replacePage } from "./pagination.js";
 
 export function memoriesForDate(entries, item, today) {
   return entries.filter(note => !note.voices && validDay(note.date) && note.date <= today &&
+    (item.id !== "encounter" || note.date >= encounterAt.slice(0, 10)) &&
     note.date === dateOccurrence(item, Number(note.date.slice(0, 4))));
 }
 

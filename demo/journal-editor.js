@@ -2,7 +2,7 @@ import { uiMessage } from "./language.js";
 import { memoryHeadings } from "./participants.js";
 import { createMarkdown, parseNote } from "./markdown.js";
 import { download } from "./note-files.js";
-import { readPhotos, showRetainedPhotos } from "./photo-editor.js";
+import { readPhotos, showRetainedPhotos, clearRetainedPhotos } from "./photo-editor.js";
 import { stageOf, tagsForStage, withoutStageTags } from "./journey-data.js";
 import { beijingDay } from "./story-time.js";
 import { can } from "./access.js";
@@ -175,6 +175,7 @@ async function saveEditor(state, event) {
     describeForm(form, note);
     syncEditorPermissions(state);
   } else if (sameEditor) {
+    clearRetainedPhotos(form);
     state.session = undefined;
     state.panel.hidden = true;
   }
@@ -194,6 +195,7 @@ function removeFromEditor(state, note) {
     syncEditorPermissions(state);
     return true;
   }
+  clearRetainedPhotos(state.form);
   state.session = undefined;
   state.panel.hidden = true;
 }
@@ -220,6 +222,7 @@ export function bindDraftEditor(form, panel, { persist, committed, notify, allow
     needsPhotoBackup: note => state.session?.note?.id === note.id && state.session.changes > 0,
     syncPermissions: () => syncEditorPermissions(state),
     dispose() {
+      clearRetainedPhotos(form);
       state.session = undefined;
       form.reset();
       form.onsubmit = null;

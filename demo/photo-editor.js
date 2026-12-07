@@ -1,5 +1,8 @@
 import { localPhotoBlob } from "./note-files.js";
 import { orderedAssets } from "./gallery-model.js";
+import { previewPhotoURL } from "./photo-variant.js";
+
+const retainedUrls = new WeakMap();
 
 export const photoLimit = 8;
 const maxFile = 8 * 1024 * 1024;
@@ -41,12 +44,21 @@ export function readPhotos(form, previous, input) {
   return composePhotos(orderedAssets(previous || {}), removed, files);
 }
 
+export function clearRetainedPhotos(form) {
+  for (const url of retainedUrls.get(form) || []) URL.revokeObjectURL(url);
+  retainedUrls.delete(form);
+  form.querySelector("[data-photo-retain]")?.replaceChildren();
+}
+
 export function showRetainedPhotos(form, note) {
   const host = form.querySelector("[data-photo-retain]");
   if (!host) return;
+  clearRetainedPhotos(form);
   const assets = orderedAssets(note || {});
-  host.replaceChildren();
-  host.hidden = !assets.length;
+  const urls = [];
+  retainedUrls.set(form, urls);
+  host.hidden = !assets.length || !note?.fields;
+  if (host.hidden) return;
   for (const asset of assets) {
     const label = document.createElement("label");
     const control = document.createElement("input");
@@ -57,7 +69,13 @@ export function showRetainedPhotos(form, note) {
     const name = document.createElement("span");
     name.setAttribute("translate", "no");
     name.textContent = asset.path;
-    label.append(control, name);
+    const image = document.createElement("img");
+    image.loading = "lazy";
+    image.alt = "";
+    image.width = image.height = 48;
+    const src = previewPhotoURL(asset, urls);
+    if (src) image.src = src;
+    label.append(control, image, name);
     host.append(label);
   }
 }
