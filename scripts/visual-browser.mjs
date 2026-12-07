@@ -68,7 +68,7 @@ async function checkTimelineCards(page, expectPhoto = true) {
   }));
   assert.ok(cards.length);
   for (const card of cards) {
-    assert.ok(card.width <= 19 * 16 + 1 && card.height <= 420,
+    assert.ok(card.width <= 18 * 16 + 1 && card.height <= 420,
       "Full timeline card must stay compact: " + JSON.stringify(card));
     if (card.media === "photo") {
       assert.ok(card.photoFirst && !card.noPhoto && card.fits, JSON.stringify(card));
