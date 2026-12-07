@@ -5,6 +5,7 @@ import { resolve, extname, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkVisual } from "./visual-browser.mjs";
 import { checkLife } from "./life-browser.mjs";
+import { checkDates, seedLegacyDate } from "./date-browser.mjs";
 
 const modulePath = process.env.PREVIEW_BROWSER_MODULE;
 if (!modulePath) throw new Error("Set PREVIEW_BROWSER_MODULE to Playwright index.mjs");
@@ -190,10 +191,12 @@ try {
   const page = await context.newPage();
   const partner = await context.newPage();
   watch(page); watch(partner);
+  await seedLegacyDate(page, url);
   await checkHome(page);
   await checkNotes(page);
   await checkRoom(page, partner);
   await checkLife(page, partner);
+  await checkDates(page, partner);
   await checkGames(page, partner);
   await checkVisual(page);
   assert.deepEqual(calls, [], "Preview must never send an API request");
