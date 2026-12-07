@@ -1,6 +1,7 @@
 import { questions, dateIdeas } from "./together-data.js";
 import { canReadPrivate } from "./access.js";
 import { mountSharedChannel, sharedText } from "./shared-channel.js";
+import { mountDailyAnswers } from "./daily-answer-ui.js";
 
 const dayMilliseconds = 86400000;
 const beijingOffset = 8 * 3600000;
@@ -42,6 +43,7 @@ function draw(state) {
     ["两人共享今日选择。", "Today's choices are shared."]) :
     ["示例模式，换题仅本次有效。", "Sample mode; choices are local."];
   sharedText(state.host.querySelector("[data-ritual-sync-status]"), ...label);
+  state.answers?.(value);
 }
 
 function bindCard(state, entry, write) {
@@ -73,6 +75,7 @@ export function mountTogether(host, write) {
       pool: card.dataset.ritual === "question" ? questions : dateIdeas
     })) };
   state.cards.forEach(entry => bindCard(state, entry, write));
+  state.answers = mountDailyAnswers(host.querySelector('[data-ritual="question"]'), write);
   state.channel = mountSharedChannel({ root: host, path: "/api/room/ritual", field: "ritual",
     render: (data, meta) => { state.shared = data; state.meta = meta; draw(state); } });
   let timer;

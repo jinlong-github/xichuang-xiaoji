@@ -18,6 +18,6 @@ export function changeConsent(record, actor, purpose, allowed) {
   if (purpose === "share" && !allowed) record.ai.fill(false);
 }
 
-export function mountRoom(root) { mountSharedRoom(root); }
+export function mountRoom(root, plan) { mountSharedRoom(root, plan); }
 
 export function disposeRoom(root) { disposeSharedRoom(root); }

@@ -62,9 +62,12 @@ export const lifeMarkup = `<div class="life-intro">
         <span data-english-text="S">日</span>
       </div>
       <div class="life-calendar-days" data-plan-calendar></div>
-      <p class="life-hint" data-english-text="A dot marks a day with plans. Beijing dates.">
-        圆点表示有计划 · 北京日期</p>
+      <p class="life-hint" data-english-text="Dot: plan · heart: special date · Beijing dates">
+        圆点：计划 · 爱心：特别日子 · 北京日期</p>
+      <div class="life-special-days" data-calendar-special></div>
       <div class="room-actions">
+        <button type="button" class="text-button" data-plan-today
+          data-english-text="Today">今天</button>
         <button type="button" class="text-button" data-plan-scope="month"
           data-english-text="This month">本月计划</button>
         <button type="button" class="text-button" data-plan-scope="all"
@@ -74,7 +77,7 @@ export const lifeMarkup = `<div class="life-intro">
     <form class="room-form life-plan-form" data-plan-form>
       <h3 data-plan-form-title translate="no"></h3>
       <label><span data-english-text="Title">计划名称</span>
-        <input name="title" maxlength="80" required></label>
+        <input name="title" maxlength="120" required></label>
       <div class="life-form-row">
         <label><span data-english-text="Date">日期</span>
           <input name="date" type="date" min="1000-01-01" max="9999-12-31" required></label>
@@ -88,13 +91,14 @@ export const lifeMarkup = `<div class="life-intro">
       <label><span data-english-text="Place (optional)">地点（选填）</span>
         <input name="place" maxlength="80"></label>
       <label><span data-english-text="Details (optional)">小计划（选填）</span>
-        <textarea name="detail" maxlength="400" rows="3"></textarea></label>
+        <textarea name="detail" maxlength="600" rows="3"></textarea></label>
       <div class="room-actions">
         <button type="submit" class="button" data-plan-save translate="no"></button>
         <button type="button" class="text-button" data-plan-cancel hidden
           data-english-text="Cancel editing">取消编辑</button>
       </div>
       <p class="life-hint" data-plan-edit-hint translate="no"></p>
+      <p class="life-hint" role="status" data-plan-prefill-hint translate="no"></p>
     </form>
   </div>
   <div class="life-section-head life-list-head">
@@ -104,6 +108,7 @@ export const lifeMarkup = `<div class="life-intro">
         <option value="all" data-english-text="All">全部</option>
         <option value="open" data-english-text="Open">待完成</option>
         <option value="done" data-english-text="Completed">已完成</option>
+        <option value="overdue" data-english-text="Past due">待回顾</option>
       </select></label>
   </div>
   <div data-plan-list class="life-plan-list"></div>

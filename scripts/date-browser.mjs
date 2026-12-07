@@ -68,8 +68,12 @@ async function checkProtected(page, partner, today) {
 export async function checkDates(page, partner) {
   await openDates(page);
   await page.locator('[data-date-id="legacy-anniversary"]').waitFor();
-  assert.equal(await page.locator('[data-date-id="encounter"] button').count(), 0);
-  assert.equal(await page.locator('[data-date-id="legacy-anniversary"] button').count(), 1);
+  assert.equal(await page.locator('[data-date-id="encounter"] [data-date-action="edit"]').count(),
+    0);
+  assert.equal(await page.locator('[data-date-id="encounter"] [data-date-action="remove"]').count(),
+    0);
+  assert.equal(await page.locator('[data-date-id="legacy-anniversary"] [data-date-action="edit"]')
+    .count(), 1);
   const today = await page.evaluate(async () =>
     (await import("/story-time.js")).beijingDay());
   await checkProtected(page, partner, today);

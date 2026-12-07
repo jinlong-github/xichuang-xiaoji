@@ -293,3 +293,15 @@ html[data-motion="on"] .chapter-card { animation: chapter-arrive .25s ease-out; 
   .moment-grid { grid-template-columns: minmax(0, 1fr); }
   .source-switch button { padding-inline: .75rem; }
 }
+
+/* Separate answers stay inside the existing daily question card. */
+.answer-tools { min-width: 0; margin-top: .6rem; }
+.answer-panel { display: grid; min-width: 0; gap: .6rem; padding-top: .7rem;
+  border-top: 1px solid var(--line); }
+.answer-panel .room-form { margin: 0; min-width: 0; }
+.answer-panel textarea { width: 100%; min-width: 0; resize: vertical; }
+.answer-visible, .answer-history { min-width: 0; display: grid; gap: .45rem; }
+.answer-history-heading { display: flex; flex-wrap: wrap; gap: .45rem; cursor: pointer;
+  font-size: .82rem; overflow-wrap: anywhere; color: var(--accent-deep); }
+.answer-history-heading time { color: var(--muted); flex-shrink: 0; }
+.answer-panel button:disabled { opacity: .55; cursor: default; }

@@ -8,7 +8,7 @@ export function emptyPreview() {
     decor: { earned: [], equipped: [], revision: null }, pet: null, ritual: null,
     plans: { value: { items: [] }, revision: null }, moods: [null, null],
     dates: { value: { items: [] }, revision: null },
-    signals: [null, null], games: { gomoku: null, junqi: null } };
+    signals: [null, null], games: { gomoku: null, junqi: null }, answers: {} };
 }
 
 // v3 separates photo-bearing memories from the small shared-room state.

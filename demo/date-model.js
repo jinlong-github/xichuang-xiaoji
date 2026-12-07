@@ -67,6 +67,10 @@ function dateAt(year, month, day) {
   return new Date(Date.UTC(year, month - 1, Math.min(last, day))).toISOString().slice(0, 10);
 }
 
+export function dateOccurrence(item, year) {
+  return item.repeat === "annual" ? dateAt(year, item.month, item.day) : item.date;
+}
+
 export function annualTarget(month, day, today) {
   const year = Number(today.slice(0, 4));
   const candidate = dateAt(year, month, day);

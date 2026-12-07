@@ -9,6 +9,7 @@ import { routePet, routeRitual, routeSignal } from "./room-companion.js";
 import { routeOnline } from "./room-online.js";
 import { routePlans, routeMood } from "./room-life.js";
 import { routeDates } from "./room-dates.js";
+import { routeAnswers, routeAnswerHistory } from "./room-answers.js";
 
 const idPattern = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const wishPath = new RegExp("^/api/room/wishes/(" + idPattern + ")$");
@@ -157,6 +158,8 @@ export async function routeRoom(request, env, access, path) {
   if (path === "/api/room/dates") return routeDates(request, env, access);
   if (path === "/api/room/plans") return routePlans(request, env, access);
   if (path === "/api/room/mood") return routeMood(request, env, access);
+  if (path === "/api/room/answers") return routeAnswers(request, env, access);
+  if (path === "/api/room/answers/history") return routeAnswerHistory(request, env, access);
   if (path === "/api/room/decor") return routeDecor(request, env, access);
   if (path === "/api/room/pet") return routePet(request, env, access);
   if (path === "/api/room/ritual") return routeRitual(request, env, access);

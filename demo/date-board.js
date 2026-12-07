@@ -110,6 +110,9 @@ function bindEditor(state) {
   form.addEventListener("input", () => form.elements.day.setCustomValidity(""));
   form.addEventListener("submit", event => submit(state, event));
   state.actions = {
+    plan: prompt => {
+      if (lifeAllowed(state.meta, "notesCreate")) state.plan(prompt);
+    },
     edit: item => openForm(state, item),
     remove: item => {
       if (item.kind !== "anniversary" &&
@@ -120,9 +123,9 @@ function bindEditor(state) {
   };
 }
 
-export function mountDateBoard(root, home) {
+export function mountDateBoard(root, home, plan) {
   root.innerHTML = dateBoardMarkup;
-  const state = { root, form: root.querySelector("[data-date-form]"), today: beijingDay() };
+  const state = { root, form: root.querySelector("[data-date-form]"), today: beijingDay(), plan };
   bindEditor(state);
   state.channel = mountSharedChannel({ root, path, field: "dates", permission,
     render: (data, meta) => paint(state, data, meta) });

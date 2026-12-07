@@ -7,6 +7,7 @@ import { previewGame } from "./preview-games.js";
 import { previewPlans, previewMood } from "./preview-life.js";
 import { fail, previewJson } from "./preview-records.js";
 import { previewDates } from "./preview-dates.js";
+import { previewAnswers, previewAnswerHistory } from "./preview-answers.js";
 
 export function dispatchPreview(data, path, method, input, slot, now = Date.now()) {
   if (path === "/api/session" && method === "GET") return previewSession(slot);
@@ -17,6 +18,8 @@ export function dispatchPreview(data, path, method, input, slot, now = Date.now(
   if (path === "/api/room/dates") return previewDates(data, method, input, now);
   if (path === "/api/room/plans") return previewPlans(data, method, input, slot, now);
   if (path === "/api/room/mood") return previewMood(data, method, input, slot, now);
+  if (path === "/api/room/answers") return previewAnswers(data, method, input, slot, now);
+  if (path === "/api/room/answers/history") return previewAnswerHistory(data, method, slot, now);
   if (path === "/api/room/decor") return previewDecor(data, method, input, now);
   if (path === "/api/room/pet") return previewPet(data, method, input, slot, now);
   if (path === "/api/room/ritual") return previewRitual(data, method, input, now);

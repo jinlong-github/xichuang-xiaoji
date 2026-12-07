@@ -44,6 +44,8 @@ const onlineFeature = lazyModule(async () => {
   return import("./online-games.js");
 });
 let refreshDesk;
+let offerPlan;
+let pendingPlan;
 let refreshCollection;
 let pendingPersonal = false;
 let refreshDecor;
@@ -172,9 +174,16 @@ function mountVisibleWorkspaces() {
     activateFeature(root, load, module => mount(module, root));
   };
   show("#companions", companionFeature, (module, root) => module.mountCompanion(root));
-  show("#life-space", lifeFeature, (module, root) => module.mountLife(root));
+  show("#life-space", lifeFeature, (module, root) => {
+    offerPlan ||= module.mountLife(root, prompt => writeMemory("daily", prompt));
+    if (pendingPlan) {
+      const prompt = pendingPlan;
+      pendingPlan = undefined;
+      offerPlan(prompt);
+    }
+  });
   const room = document.querySelector("#room-demo");
-  if (!room.closest("[hidden]")) mountRoom(room);
+  if (!room.closest("[hidden]")) mountRoom(room, openPlan);
   show("#game", gameFeature, module => module.mountGames(game, gameContext));
   show("#online-games", onlineFeature, (module, root) => module.mountOnlineGames(root));
 }
@@ -184,6 +193,14 @@ function workspaceChanged() {
   mountVisibleWorkspaces();
   refreshDecor?.();
   window.dispatchEvent(new Event("journal:view"));
+}
+
+function openPlan(prompt) {
+  if (!can("notesCreate")) return;
+  pendingPlan = prompt;
+  const destination = "#room?tab=life";
+  if (location.hash === destination) showView();
+  else location.hash = destination;
 }
 
 function writeMemory(stage, prompt) {
@@ -254,6 +271,10 @@ function updateAccess() {
   }
   if (changed) {
     pendingPersonal = false;
+    pendingPlan = undefined;
+    pendingPrompt = undefined;
+    pendingWrite = false;
+    pendingStage = undefined;
     closeReader();
     refreshDesk?.dispose();
     refreshDesk = undefined;
@@ -309,7 +330,7 @@ async function start() {
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
   mountLifeHome(document.querySelector("#life-home"));
   mountDateBoard(document.querySelector("#countdown"),
-    document.querySelector("[data-date-home-link]"));
+    document.querySelector("[data-date-home-link]"), openPlan);
   memoryViews.set(findNotes(notes));
   showView();
   await initAccess();

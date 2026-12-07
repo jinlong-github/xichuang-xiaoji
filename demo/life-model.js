@@ -43,8 +43,8 @@ export function planPermission(action) {
 function planFields(input) {
   if (!validDay(input.date)) problem(400, "日期无效。");
   if (!planKinds.some(kind => kind.id === input.kind)) problem(400, "计划类型无效。");
-  return { date: input.date, kind: input.kind, title: text(input.title, 80, true),
-    place: text(input.place ?? "", 80), detail: text(input.detail ?? "", 400) };
+  return { date: input.date, kind: input.kind, title: text(input.title, 120, true),
+    place: text(input.place ?? "", 80), detail: text(input.detail ?? "", 600) };
 }
 
 export function changePlans(items, input, slot, now, id) {

@@ -4,6 +4,8 @@ import { mountSharedChannel, sharedText } from "./shared-channel.js";
 import { lifeAllowed, lifeNotice, lifePhrase } from "./life-ui.js";
 import { renderCalendar } from "./plan-calendar.js";
 import { renderPlans, syncPlanActions } from "./plan-list.js";
+import { planMemory } from "./calendar-events.js";
+import { can } from "./access.js";
 
 function formMode(state) {
   const { form, root, editing, meta, data } = state;
@@ -28,13 +30,52 @@ function formMode(state) {
 
 function resetForm(state) {
   state.editing = null;
+  state.dirty = false;
+  state.pending = null;
   state.form.reset();
+  prefillHint(state, "", "");
   state.form.elements.date.value = state.day || state.data?.today || beijingDay();
   formMode(state);
 }
 
+function prefillHint(state, cn, en) {
+  sharedText(state.root.querySelector("[data-plan-prefill-hint]"), cn, en);
+}
+
+function applyPrompt(state) {
+  if (!state.pending || !state.data || !lifeAllowed(state.meta, "notesCreate")) return;
+  const prompt = state.pending;
+  state.pending = null;
+  if (state.dirty || state.editing) {
+    prefillHint(state, "已有未保存的计划，未覆盖原草稿。",
+      "An unsaved plan is open. Your draft was not replaced.");
+    state.form.elements.title.focus();
+    return;
+  }
+  const date = prompt.date || state.data.today;
+  for (const key of ["title", "place", "detail", "kind"]) {
+    state.form.elements[key].value = prompt[key] || (key === "kind" ? "date" : "");
+  }
+  state.form.elements.date.value = date;
+  state.month = date.slice(0, 7);
+  state.day = date;
+  state.scope = "day";
+  state.filter = "all";
+  state.root.querySelector("[data-plan-filter]").value = "all";
+  state.dirty = true;
+  prefillHint(state, "已带入内容，确认日期后加入日历。",
+    "Details are filled in. Confirm the date and add to calendar.");
+  redraw(state);
+  state.form.elements.title.focus();
+}
+
 function beginEdit(state, item) {
   if (!lifeAllowed(state.meta, "notesEdit")) return;
+  if ((state.dirty || state.editing) && !window.confirm(
+    lifePhrase("放弃当前未保存的计划？", "Discard the unsaved plan?"))) return;
+  state.dirty = false;
+  state.pending = null;
+  prefillHint(state, "", "");
   state.editing = { id: item.id, revision: state.data.revision };
   for (const field of ["title", "date", "kind", "place", "detail"]) {
     state.form.elements[field].value = item[field];
@@ -53,7 +94,8 @@ function chooseDay(state, day) {
 
 function redraw(state) {
   const key = JSON.stringify([state.data, state.scope, state.day, state.month,
-    state.filter, document.documentElement.lang]);
+    state.filter, state.dateMeta?.fresh ? state.dates : null,
+    state.dateMeta?.identity, document.documentElement.lang]);
   if (state.renderKey !== key) {
     state.renderKey = key;
     renderCalendar(state.root, state, day => chooseDay(state, day));
@@ -88,6 +130,7 @@ function paint(state, data, meta) {
     meta.fresh ? ["共同计划已同步。", "Shared plans are up to date."] :
       ["暂未同步。", "Not synced yet."]);
   redraw(state);
+  applyPrompt(state);
 }
 
 async function submit(state, event) {
@@ -119,6 +162,11 @@ function bindCalendar(state) {
       redraw(state);
     });
   }
+  root.querySelector("[data-plan-today]").addEventListener("click", () => {
+    const today = state.data?.today || beijingDay();
+    state.month = today.slice(0, 7);
+    chooseDay(state, today);
+  });
   for (const button of root.querySelectorAll("[data-plan-scope]")) {
     button.addEventListener("click", () => {
       state.scope = button.dataset.planScope;
@@ -132,11 +180,15 @@ function bindCalendar(state) {
   });
 }
 
-export function mountPlanner(root) {
+export function mountPlanner(root, writeMemory) {
   const state = { root, form: root.querySelector("[data-plan-form]"),
-    month: beijingDay().slice(0, 7), scope: "all", filter: "all", day: null };
+    month: beijingDay().slice(0, 7), scope: "all", filter: "all", day: null,
+    dirty: false };
   state.actions = {
     edit: item => beginEdit(state, item),
+    memory: item => {
+      if (item.done && lifeAllowed(state.meta, "notesCreate")) writeMemory(planMemory(item));
+    },
     toggle: item => state.channel.put({ action: "toggle", id: item.id, done: !item.done }),
     remove: item => {
       if (window.confirm(lifePhrase("删除这项共同计划？", "Delete this shared plan?"))) {
@@ -145,10 +197,22 @@ export function mountPlanner(root) {
     }
   };
   state.form.addEventListener("submit", event => submit(state, event));
+  state.form.addEventListener("input", () => { state.dirty = true; });
   root.querySelector("[data-plan-cancel]").addEventListener("click", () => resetForm(state));
   root.querySelector("[data-plan-sync]").addEventListener("click", () => state.channel.sync());
   bindCalendar(state);
   state.channel = mountSharedChannel({ root, path: "/api/room/plans", field: "plans",
     permissionFor: change => planPermission(change.action),
     render: (data, meta) => paint(state, data, meta) });
+  mountSharedChannel({ root, path: "/api/room/dates", field: "dates", pollMs: 12000,
+    render: (data, meta) => {
+      state.dates = data;
+      state.dateMeta = meta;
+      if (state.meta) redraw(state);
+    } });
+  return prompt => {
+    if (!can("notesCreate")) return;
+    state.pending = prompt;
+    applyPrompt(state);
+  };
 }

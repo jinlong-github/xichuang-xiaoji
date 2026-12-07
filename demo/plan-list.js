@@ -32,6 +32,9 @@ function planCard(item, today, actions) {
     "toggle", () => actions.toggle(item));
   controls.append(toggle, lifeAction("编辑", "Edit", "edit", () => actions.edit(item)),
     lifeAction("删除", "Delete", "remove", () => actions.remove(item)));
+  if (item.done) {
+    controls.append(lifeAction("写成回忆", "Write a memory", "memory", () => actions.memory(item)));
+  }
   card.append(controls);
   return card;
 }
@@ -41,7 +44,8 @@ export function renderPlans(root, state, actions) {
   const visible = items.filter(item =>
     (state.scope === "all" || (state.scope === "month" && item.date.startsWith(state.month)) ||
       (state.scope === "day" && item.date === state.day)) &&
-    (state.filter === "all" || (state.filter === "done" ? item.done : !item.done)));
+    (state.filter === "all" || (state.filter === "done" ? item.done :
+      state.filter === "overdue" ? planStatus(item, state.data.today) === "overdue" : !item.done)));
   const heading = root.querySelector("[data-plan-list-title]");
   const name = state.scope === "all" ? ["全部计划", "All plans"] :
     state.scope === "month" ? [state.month + " 的计划", state.month + " plans"] :
@@ -57,6 +61,8 @@ export function renderPlans(root, state, actions) {
 
 export function syncPlanActions(root, meta) {
   for (const button of root.querySelectorAll("[data-plan-action]")) {
-    button.disabled = !lifeAllowed(meta, planPermission(button.dataset.planAction));
+    const action = button.dataset.planAction;
+    const permission = action === "memory" ? "notesCreate" : planPermission(action);
+    button.disabled = !lifeAllowed(meta, permission);
   }
 }

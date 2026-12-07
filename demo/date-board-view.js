@@ -1,6 +1,7 @@
 import { dateKinds, orderedDates, encounterDates } from "./date-model.js";
 import { lifeNode, lifeLabel, lifeAction, lifeAllowed } from "./life-ui.js";
 import { sharedText } from "./shared-channel.js";
+import { datePlan } from "./calendar-events.js";
 
 function countdownLabel(days) {
   if (days === 0) return ["就是今天", "Today"];
@@ -30,14 +31,19 @@ function dateCard(item, actions) {
   copy.append(meta, title, detail);
   const counter = lifeLabel("strong", "date-count", ...countdownLabel(item.days));
   card.append(icon, copy, counter);
+  const controls = lifeNode("div", "room-actions date-actions");
+  controls.setAttribute("data-requires-private", "");
+  const add = (cn, en, key, callback) => {
+    const button = lifeAction(cn, en, null, callback);
+    button.dataset.dateAction = key;
+    controls.append(button);
+  };
+  if (item.days >= 0) add("安排计划", "Make a plan", "plan", () => actions.plan(datePlan(item)));
   if (!item.fixed) {
-    const controls = lifeNode("div", "room-actions date-actions");
-    controls.append(lifeAction("编辑", "Edit", null, () => actions.edit(item)));
-    if (item.kind !== "anniversary") {
-      controls.append(lifeAction("删除", "Delete", null, () => actions.remove(item)));
-    }
-    card.append(controls);
+    add("编辑", "Edit", "edit", () => actions.edit(item));
+    if (item.kind !== "anniversary") add("删除", "Delete", "remove", () => actions.remove(item));
   }
+  if (controls.childElementCount) card.append(controls);
   return card;
 }
 
@@ -58,7 +64,10 @@ export function renderDateCards(root, state, actions) {
 export function syncDateActions(root, meta) {
   const allowed = lifeAllowed(meta, "anniversaryManage");
   root.querySelector("[data-date-add]").disabled = !allowed;
-  for (const button of root.querySelectorAll(".date-actions button")) button.disabled = !allowed;
+  for (const button of root.querySelectorAll("[data-date-action]")) {
+    button.disabled = button.dataset.dateAction === "plan" ? !lifeAllowed(meta, "notesCreate") :
+      !allowed;
+  }
 }
 
 export function paintDateHome(root, data, today) {

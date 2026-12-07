@@ -57,6 +57,15 @@
 .life-calendar-dot { position: absolute; bottom: .25rem; left: 50%; translate: -50% 0;
   width: .33rem; height: .33rem; border-radius: 50%; background: var(--accent); }
 .life-calendar-dot[data-done="true"] { background: var(--muted); }
+.life-calendar-heart {
+  position: absolute; top: .1rem; right: .15rem; color: var(--accent-deep); font-size: .65rem;
+}
+.life-special-days { display: grid; gap: .4rem; margin-block: .5rem; font-size: .8rem; }
+.life-special-days:empty { display: none; }
+.life-special-days ul { margin: 0; padding: 0; list-style: none; display: grid; gap: .3rem; }
+.life-special-days a { display: flex; align-items: baseline; gap: .5rem; color: var(--ink);
+  overflow-wrap: anywhere; text-decoration: none; }
+.life-special-days time { color: var(--accent-deep); flex-shrink: 0; }
 .life-hint { font-size: .8rem; color: var(--muted); line-height: 1.6; overflow-wrap: anywhere; }
 .life-calendar .life-hint { margin-block: .6rem; }
 .life-plan-form h3, .life-list-head h3, .life-mood-history h3 {

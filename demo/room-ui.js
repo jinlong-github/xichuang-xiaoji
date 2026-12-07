@@ -133,6 +133,9 @@ function wishCard(wish, actions) {
   const controls = el("div", undefined, undefined, "room-actions");
   controls.append(action(wish.done ? "重新打开" : "一起完成", wish.done ? "Reopen" : "Complete",
     "notesEdit", () => actions.toggle(wish)));
+  if (!wish.done) {
+    controls.append(action("安排计划", "Make a plan", "notesCreate", () => actions.plan(wish)));
+  }
   controls.append(action("编辑", "Edit", "notesEdit", () => actions.edit(wish)));
   controls.append(action("删除", "Delete", "notesDelete", () => actions.remove(wish)));
   card.append(controls);

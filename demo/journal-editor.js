@@ -126,7 +126,7 @@ function openEditor(state, note) {
 }
 
 // A daily prompt must never overwrite a draft, even if the editor was hidden.
-function openPrompt(state, title) {
+function openPrompt(state, prompt) {
   if (state.saving || !state.allows("notesCreate")) return;
   if (state.session?.changes) {
     state.panel.hidden = false;
@@ -137,9 +137,13 @@ function openPrompt(state, title) {
   if (state.session?.note || state.panel.hidden) return;
   const form = state.form;
   if (["title", "mine", "yours"].some(key => form.elements[key].value.trim())) return;
-  form.elements.title.value = title;
+  const value = typeof prompt === "string" ? { title: prompt } : prompt;
+  for (const key of ["title", "date", "place", "mine", "yours"]) {
+    if (typeof value[key] === "string") form.elements[key].value = value[key];
+  }
   form.elements.stage.value = "daily";
-  form.dispatchEvent(new Event("input", { bubbles: true }));
+  state.session.changes++;
+  syncEditorPermissions(state);
   form.elements.mine.focus();
 }
 

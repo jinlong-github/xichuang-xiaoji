@@ -314,3 +314,16 @@ test("entry editing preserves, changes and clears optional Beijing event time", 
   await d.submit();
   assert.doesNotMatch(d.commits[1].note.source, /^time:/m);
 });
+
+test("plan memory prompts prefill date and place without overwriting an unsaved draft", t => {
+  const d = desk(t);
+  d.editor.openPrompt({ title: "一起看海", date: "2026-12-05", place: "海边" });
+  assert.equal(d.elements.title.value, "一起看海");
+  assert.equal(d.elements.date.value, "2026-12-05");
+  assert.equal(d.elements.place.value, "海边");
+  d.input("mine", "留下真实的回忆");
+  d.editor.openPrompt({ title: "下一次旅行", date: "2027-01-01", place: "山间" });
+  assert.equal(d.elements.title.value, "一起看海");
+  assert.equal(d.elements.mine.value, "留下真实的回忆");
+  assert.equal(d.commits.length, 0);
+});

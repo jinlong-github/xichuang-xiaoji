@@ -1,6 +1,7 @@
 import { accessState, apiFetch, can, canReadPrivate } from "./access.js";
 import { makeRoomView, roomNotice, drawWishes, drawLetters } from "./room-ui.js";
 import { roomStatus, setWishMode } from "./room-ui.js";
+import { wishPlan } from "./calendar-events.js";
 
 const controllers = new WeakMap();
 const wishPath = "/api/room/wishes";
@@ -36,7 +37,8 @@ function draw(state) {
   const { view } = state;
   drawWishes(view, state.wishes, {
     toggle: wish => changeWish(state, wish, { done: !wish.done }),
-    edit: wish => beginEdit(state, wish), remove: wish => deleteWish(state, wish)
+    edit: wish => beginEdit(state, wish), remove: wish => deleteWish(state, wish),
+    plan: wish => { if (current(state) && can("notesCreate")) state.plan(wishPlan(wish)); }
   });
   if (view.partner) drawLetters(view, state.letters, letter => withdraw(state, letter));
   syncControls(state);
@@ -179,13 +181,13 @@ export function disposeSharedRoom(root) {
   root.replaceChildren();
 }
 
-export function mountSharedRoom(root) {
+export function mountSharedRoom(root, plan) {
   if (!canReadPrivate()) { disposeSharedRoom(root); roomNotice(root); return; }
   const old = controllers.get(root);
   if (old && current(old)) { syncControls(old); refresh(old); return; }
   const { id: identity, slot } = accessState().user;
   const view = makeRoomView(root, slot);
-  const state = { root, view, identity, slot, wishes: [], letters: [], editing: null,
+  const state = { root, view, identity, slot, wishes: [], letters: [], editing: null, plan,
     busy: false, loading: false };
   controllers.set(root, state);
   view.refresh.addEventListener("click", () => refresh(state));
