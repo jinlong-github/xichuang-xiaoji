@@ -57,6 +57,7 @@ export function makeDesk(root) {
         </label>
         <p class="desk-count" data-el="count" role="status"></p>
         <div data-el="list"></div>
+        <div data-el="pages"></div>
       </section>
       <article class="desk-detail" data-el="detail" tabindex="-1" aria-label="小记正文"></article>
     </div>`;

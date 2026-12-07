@@ -1,4 +1,4 @@
-export function timelineMonths(notes) {
+export function timelineMonths(notes, offset = 0) {
   const months = [];
   let group;
   notes.forEach((note, index) => {
@@ -7,7 +7,8 @@ export function timelineMonths(notes) {
       group = { month, events: [] };
       months.push(group);
     }
-    group.events.push({ note, number: index + 1, side: index % 2 ? "right" : "left" });
+    const number = index + offset;
+    group.events.push({ note, number: number + 1, side: number % 2 ? "right" : "left" });
   });
   return months;
 }

@@ -1,4 +1,5 @@
 import { drawTimeline } from "./timeline.js";
+import { memoryPage, replacePage } from "./pagination.js";
 import { uiMessage, original } from "./language.js";
 import { notes } from "./sample-data.js";
 import { journeyStages, stageOf } from "./journey-data.js";
@@ -138,14 +139,20 @@ function paintDaily(state) {
   const list = findNotes(sourceNotes(state), query, translatedFields);
   if (document.querySelector("#story-order").value === "oldest") list.reverse();
   const timeline = document.querySelector("#timeline");
-  const output = state.layout === "axis" ? drawTimeline(list, state.urls) :
+  const view = memoryPage(list, state.page);
+  state.page = view.page;
+  const output = state.layout === "axis" ?
+    drawTimeline(view.items, state.urls, view.start, view.page + 1 < view.pages) :
     element("ul", "", "moment-grid");
-  if (state.layout === "cards") output.append(...list.map(note => dailyCard(note, state)));
+  if (state.layout === "cards") output.append(...view.items.map(note => dailyCard(note, state)));
   const hint = query ? "换一个日期、地名或关键词试试。" : "写下今天，时光就从这里开始。";
   const empty = element("div", "", "timeline-empty");
   empty.append(element("p", query ? "没有找到这段回忆" : "这里还等着第一段回忆"));
   empty.append(element("p", hint));
-  timeline.replaceChildren(list.length ? output : empty);
+  replacePage(timeline, list.length ? output : empty, view, page => {
+    state.page = page;
+    paintDaily(state);
+  });
   const matches = document.querySelector("#matches");
   matches.dataset.englishText = list.length + (list.length === 1 ? " memory" : " memories") +
     " found";
@@ -179,6 +186,7 @@ function syncCollectionAccess(state, refresh) {
   state.readable = readable;
   state.version++;
   state.personal = [];
+  state.page = 0;
   render(state);
   refresh();
 }
@@ -197,13 +205,14 @@ function bindLayout(state) {
 
 export function mountCollection(write) {
   const state = {
-    layout: "axis", source: readSource(), stage: "encounter", personal: [], urls: [],
+    layout: "axis", source: readSource(), stage: "encounter", personal: [], urls: [], page: 0,
     chapterUrls: [],
     write, version: 0,
     preferPersonal: false, identity: accessState().user?.id, readable: canReadPrivate()
   };
   const selectSource = source => {
     state.source = source;
+    state.page = 0;
     try { localStorage.setItem("xichuang-collection", source); }
     catch { /* Keep this visit usable. */ }
     const entries = sourceNotes(state);
@@ -240,8 +249,9 @@ export function mountCollection(write) {
     selectSource(event.target.value);
   };
   bindLayout(state);
-  document.querySelector("#search").addEventListener("input", () => paintDaily(state));
-  document.querySelector("#story-order").addEventListener("change", () => paintDaily(state));
+  const resetPage = () => { state.page = 0; paintDaily(state); };
+  document.querySelector("#search").addEventListener("input", resetPage);
+  document.querySelector("#story-order").addEventListener("change", resetPage);
   window.addEventListener("access:changed", () => syncCollectionAccess(state, refresh));
   render(state);
   refresh();

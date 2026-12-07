@@ -30,6 +30,8 @@ export function heartPoint(progress) {
   return { x: sine * sine * sine, y: -height / 17 };
 }
 
+const heartOutline = Array.from({ length: 25 }, (_, i) => heartPoint(i / 24));
+
 // Both incoming streams end at the origin, projected onto the joined hands.
 export function streamPoint(progress, side = 1) {
   const t = clamp(progress);
@@ -226,8 +228,7 @@ function drawHeartDrop(state, path, progress, size, time, opacity, opening = 0) 
   const context = state.context;
   drawGlow(state, point, size * 5, opacity * .35);
   context.beginPath();
-  for (let i = 0; i <= 24; i++) {
-    const shape = heartPoint(i / 24);
+  for (const [i, shape] of heartOutline.entries()) {
     const x = point.x + (shape.x * cosine - shape.y * sine) * size;
     const y = point.y + (shape.x * sine + shape.y * cosine) * size;
     if (i) context.lineTo(x, y);
@@ -378,7 +379,11 @@ function stopFlow(state) {
   try {
     state.context.setTransform(1, 0, 0, 1, 0, 0);
     state.context.clearRect(0, 0, state.canvas.width, state.canvas.height);
+    state.canvas.width = state.canvas.height = 1;
   } catch { /* A lost drawing context is already inactive. */ }
+  state.paths = null;
+  state.layout = null;
+  state.sprite = null;
 }
 
 function render(state, resize = false) {
@@ -407,7 +412,7 @@ function schedule(state) {
       const style = styleAt(state);
       state.motion += delta * style.speed;
       state.last = now;
-      const interval = mix(50, state.layout.mobile ? 1000 / 30 : 1000 / 60, style.detail);
+      const interval = mix(66.67, 1000 / 30, style.detail);
       if (state.paintedAt === null || now - state.paintedAt >= interval - .5) {
         state.paintedAt = now;
         if (!render(state)) return;

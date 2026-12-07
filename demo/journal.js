@@ -10,6 +10,7 @@ import { archiveNotes } from "./note-archive.js";
 import { action, drawNote, element, makeDesk, makeForm } from "./journal-view.js";
 import { bindDraftEditor, localDay, sourceDownload } from "./journal-editor.js";
 import { stageOf } from "./journey-data.js";
+import { memoryPage, memoryPageSize, pagination } from "./pagination.js";
 
 function canUseDesk(state) {
   return !state.disposed && canReadPrivate() && state.identity === accessState().user?.id;
@@ -152,11 +153,19 @@ function redraw(state) {
   const stage = state.ui.stage.value;
   const notes = findNotes([...state.drafts, ...state.folder], state.ui.search.value)
     .filter(note => stage === "all" || stageOf(note).id === stage);
-  const selected = notes.find(note => note.id === state.selected) || notes[0];
+  const selectedIndex = notes.findIndex(note => note.id === state.selected);
+  const page = selectedIndex < 0 ? 0 : Math.floor(selectedIndex / memoryPageSize);
+  const view = memoryPage(notes, page);
+  const selected = notes[selectedIndex] || view.items[0];
   state.selected = selected?.id;
   state.urls.forEach(url => URL.revokeObjectURL(url));
   state.urls = [];
-  state.ui.list.replaceChildren(...notes.map(note => listRow(state, note)));
+  state.ui.list.replaceChildren(...view.items.map(note => listRow(state, note)));
+  state.ui.pages.replaceChildren(pagination(view, page => {
+    state.selected = notes[page * memoryPageSize]?.id;
+    redraw(state);
+    state.ui.list.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+  }));
   state.ui.count.textContent = "共 " + notes.length + " 篇";
   state.ui.detail.replaceChildren();
   if (selected) return showNote(state, selected);

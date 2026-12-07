@@ -75,10 +75,10 @@ function monthSection(group, urls) {
   return section;
 }
 
-export function drawTimeline(notes, urls) {
+export function drawTimeline(notes, urls, offset = 0, more = false) {
   const timeline = element("div", undefined, "memory-axis");
-  timeline.append(...timelineMonths(notes).map(group => monthSection(group, urls)));
-  if (notes.length) {
+  timeline.append(...timelineMonths(notes, offset).map(group => monthSection(group, urls)));
+  if (notes.length && !more) {
     const ending = element("div", undefined, "axis-ending");
     const label = element("span", "故事还在继续 ♡");
     label.dataset.englishText = "Our story continues ♡";

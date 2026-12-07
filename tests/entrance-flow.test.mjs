@@ -265,3 +265,17 @@ test("repeated 28-second cycles retain one frame loop and a fixed set of listene
   flow.dispose();
   assert.equal(frames.listenerCount(), 0);
 });
+
+test("stopped entrance releases the backing bitmap and rebuilds only on replay", t => {
+  const { flow, frames, canvas } = fixture(t);
+  flow.start();
+  assert.ok(canvas.width * canvas.height > 1);
+  flow.stop();
+  assert.equal(canvas.width * canvas.height, 1);
+  assert.equal(frames.pending.size, 0);
+  flow.start(true);
+  assert.ok(canvas.width * canvas.height > 1);
+  assert.equal(frames.pending.size, 0);
+  flow.dispose();
+  assert.equal(canvas.width * canvas.height, 1);
+});

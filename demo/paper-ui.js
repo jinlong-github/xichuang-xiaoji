@@ -1,4 +1,5 @@
 import { original } from "./language.js";
+import { memoryPage, replacePage } from "./pagination.js";
 import { originalPhotoURL, setSamplePhoto } from "./sample-photo.js";
 import { voiceHeadings } from "./sample-data.js";
 import { plateDate, memoryDate } from "./album-date.js";
@@ -8,6 +9,7 @@ const dialog = document.querySelector("#reader");
 const reader = document.querySelector("#reader-content");
 const readerUrls = [];
 const albumUrls = [];
+let albumEntries = [], albumPage = 0;
 
 const readerSize = "(max-width: 46rem) 90vw, 41rem";
 const sheetSize = "(max-width: 51.99rem) 92vw, (max-width: 70rem) 41vw, 28rem";
@@ -123,10 +125,12 @@ function openPhoto(note) {
   showReader(subject + "的照片", "photo", note.voices ? undefined : "Photo: " + subject);
 }
 
-export function renderAlbum(notes) {
+function drawAlbum() {
   albumUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   const gallery = node("div", "", "album-grid");
-  notes.filter(note => note.photo || note.assets?.length).forEach(note => {
+  const view = memoryPage(albumEntries, albumPage);
+  albumPage = view.page;
+  view.items.forEach(note => {
     const button = action("", () => openPhoto(note), "album-card");
     const text = node("span", "", "album-copy");
     const name = node("span", note.place || note.title, "album-title");
@@ -137,7 +141,15 @@ export function renderAlbum(notes) {
     if (!note.voices) button.dataset.englishLabel = "View photo: " + (note.place || note.title);
     gallery.append(button);
   });
-  document.querySelector("#album").replaceChildren(gallery);
+  replacePage(document.querySelector("#album"), gallery, view, page => {
+    albumPage = page;
+    drawAlbum();
+  });
+}
+
+export function renderAlbum(notes) {
+  albumEntries = notes.filter(note => note.photo || note.assets?.length);
+  drawAlbum();
 }
 
 
