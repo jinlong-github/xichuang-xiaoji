@@ -193,8 +193,11 @@
   font-size: .75rem;
   line-height: 1.6;
 }
-.axis-place { min-width: 0; color: var(--muted); }
-.axis-open { margin-left: auto; color: var(--accent); font-weight: 650; }
+.axis-place {
+  flex: 1 1 0; min-width: 0; color: var(--muted);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.axis-open { margin-left: auto; color: var(--accent); font-weight: 650; white-space: nowrap; }
 .axis-memory[data-media="text"] {
   max-width: 16rem;
   padding: .7rem;
