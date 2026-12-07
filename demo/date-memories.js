@@ -69,14 +69,7 @@ function returnToDate(host, id, mode) {
   (action && !action.disabled ? action : fallback)?.focus();
 }
 
-export function mountDateMemories(host, callbacks) {
-  const state = { selected: null, entries: [], today: "", page: 0, language: "",
-    mode: "review", canWrite: false, content: "loading", open: callbacks.open,
-    heading: host.querySelector("[data-review-title]"),
-    list: host.querySelector("[data-review-list]"),
-    status: host.querySelector("[data-review-count]"),
-    celebration: mountDateCelebration(host.querySelector("[data-date-celebration]"), callbacks) };
-  const draw = () => drawReview(host, state, next => { state.page = next; draw(); });
+function bindDismissal(host, state, draw) {
   host.querySelector("[data-review-close]").onclick = () => {
     const id = state.selected?.id;
     state.selected = null;
@@ -90,6 +83,17 @@ export function mountDateMemories(host, callbacks) {
     state.selected = null;
     draw();
   });
+}
+
+export function mountDateMemories(host, callbacks) {
+  const state = { selected: null, entries: [], today: "", page: 0, language: "",
+    mode: "review", canWrite: false, content: "loading", open: callbacks.open,
+    heading: host.querySelector("[data-review-title]"),
+    list: host.querySelector("[data-review-list]"),
+    status: host.querySelector("[data-review-count]"),
+    celebration: mountDateCelebration(host.querySelector("[data-date-celebration]"), callbacks) };
+  const draw = () => drawReview(host, state, next => { state.page = next; draw(); });
+  bindDismissal(host, state, draw);
   return {
     select(item, day, mode) {
       if (mode === "celebrate" && !canCelebrateDate(item)) return;

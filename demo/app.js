@@ -265,6 +265,11 @@ async function refreshContent() {
   }
 }
 
+function retryDateMemories() {
+  dateMemories?.status("loading");
+  return refreshContent();
+}
+
 function updateAccess() {
   const changed = contentIdentity !== accessState().user?.id ||
     contentSlot !== accessState().user?.slot || privateAccess !== canReadPrivate();
@@ -338,7 +343,7 @@ async function start() {
   mountLifeHome(document.querySelector("#life-home"));
   dateMemories = mountDateBoard(document.querySelector("#countdown"),
     document.querySelector("[data-date-home-link]"), { plan: openPlan, open: openNote,
-      canWrite: () => can("notesCreate"), retry: refreshContent,
+      canWrite: () => can("notesCreate"), retry: retryDateMemories,
       write: date => writeMemory("daily", { date }) });
   memoryViews.set(findNotes(notes));
   showView();

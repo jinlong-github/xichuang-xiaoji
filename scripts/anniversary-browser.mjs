@@ -40,6 +40,17 @@ async function writeMemory(page, panel, day) {
   await editor.waitFor({ state: "hidden" });
 }
 
+async function checkLanguage(page, cover) {
+  const language = page.locator('select[name="language"]');
+  const setLanguage = value => language.evaluate((select, next) => {
+    select.value = next;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  }, value);
+  await setLanguage("en");
+  await cover.getByRole("button", { name: "Read this memory" }).waitFor();
+  await setLanguage("zh-CN");
+}
+
 async function checkSpotlight(page, card, panel) {
   await card.locator('[data-date-action="celebrate"]').click();
   const cover = panel.locator("[data-date-celebration]");
@@ -48,6 +59,7 @@ async function checkSpotlight(page, card, panel) {
     await image.decode();
     return image.naturalWidth;
   }), 155);
+  await checkLanguage(page, cover);
   if (process.env.VISUAL_SCREENSHOT_DIR) {
     const path = join(process.env.VISUAL_SCREENSHOT_DIR, "anniversary-card-320.png");
     await panel.screenshot({ path, animations: "disabled" });

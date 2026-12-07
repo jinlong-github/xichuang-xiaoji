@@ -58,10 +58,11 @@ export function mountDateCelebration(host, { open, write, retry }) {
   }
   function show(matches, status, day, canWrite) {
     const { note, asset } = celebrationSpotlight(matches);
-    if (previous?.note === note && previous?.status === status &&
-        previous?.day === day && previous?.canWrite === canWrite) return;
+    const language = document.documentElement.lang;
+    if (previous?.note === note && previous?.status === status && previous?.day === day &&
+        previous?.canWrite === canWrite && previous?.language === language) return;
     clear();
-    previous = { note, status, day, canWrite };
+    previous = { note, status, day, canWrite, language };
     const header = lifeLabel("p", "date-celebration-kicker", "今天，我们一起庆祝", "A day for us");
     const content = note && status === "ready" ? makeSpotlight(note, asset, urls, open) :
       makeEmpty(status, canWrite ? () => write(day) : null, retry);
