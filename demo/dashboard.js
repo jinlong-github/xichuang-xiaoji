@@ -14,7 +14,7 @@ function node(tag, value, style) {
 }
 
 function photoTile(note) {
-  const button = node("button", "", "dashboard-photo");
+  const button = node("button", "", "dashboard-photo memory-frame");
   button.type = "button";
   button.setAttribute("aria-label", note.title);
   button.append(memoryImage(note, dashboardUrls));
@@ -29,9 +29,8 @@ function photoTile(note) {
   return button;
 }
 
-function eventTile(note, index) {
+function eventTile(note) {
   const row = node("div", "", "dashboard-event");
-  row.dataset.side = index % 2 ? "right" : "left";
   const marker = node("span", "♡", "dashboard-node");
   marker.setAttribute("aria-hidden", "true");
   const button = node("button", "", "dashboard-event-card");
@@ -53,7 +52,14 @@ function eventTile(note, index) {
   }
   const hasPhoto = Boolean(note.photo || note.assets?.length);
   button.dataset.media = hasPhoto ? "photo" : "text";
-  if (hasPhoto) button.append(memoryImage(note, dashboardUrls));
+  button.dataset.noteId = note.id;
+  if (hasPhoto) {
+    const frame = node("span", "", "dashboard-event-photo memory-frame");
+    const image = memoryImage(note, dashboardUrls);
+    if (note.photo) image.sizes = "64px";
+    frame.append(image);
+    button.append(frame);
+  }
   button.append(copy);
   button.addEventListener("click", () => openMemory(note));
   row.append(marker, button);

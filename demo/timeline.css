@@ -122,17 +122,13 @@
 .axis-entry[data-side="left"] .axis-memory::before { right: -5px; }
 .axis-entry[data-side="right"] .axis-memory::before { left: -5px; }
 .axis-photo {
-  position: relative;
-  display: block;
   width: 100%;
-  min-width: 0;
+  flex: 0 0 auto;
   aspect-ratio: 4 / 3;
-  overflow: hidden;
   border-radius: 1rem;
   background: var(--event-tint);
 }
-.axis-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.axis-photo .memory-placeholder { min-height: 100%; background-color: var(--event-tint); }
+.axis-photo .memory-placeholder { background-color: var(--event-tint); font-size: .85rem; }
 .axis-number {
   position: absolute;
   top: .5rem;

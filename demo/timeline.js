@@ -43,7 +43,7 @@ function entry(event, urls) {
   button.dataset.media = hasPhoto ? "photo" : "text";
   button.dataset.noteId = note.id;
   if (hasPhoto) {
-    const picture = element("span", undefined, "axis-photo");
+    const picture = element("span", undefined, "axis-photo memory-frame");
     const image = memoryImage(note, urls);
     if (note.photo) image.sizes = "(max-width: 23rem) 75vw, 18rem";
     picture.append(image, chapter);
