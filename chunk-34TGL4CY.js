@@ -1,4 +1,4 @@
-import{c as o,p,r as c}from"./chunk-AGXC74KF.js";import{b as i}from"./chunk-SCDGAZYE.js";import{e as h}from"./chunk-AKIV4AS5.js";import{c as r}from"./chunk-RC47HMSQ.js";var m=`<div class="life-home-title">
+import{c as o,p,r as c}from"./chunk-AGXC74KF.js";import{b as i}from"./chunk-5RFC7F4R.js";import{e as h}from"./chunk-AE7G3BUH.js";import{c as r}from"./chunk-RC47HMSQ.js";var m=`<div class="life-home-title">
   <div><p class="section-kicker" translate="no">LITTLE THINGS TO LOOK FORWARD TO</p>
     <h2 data-english-text="Our little daily life">\u6211\u4EEC\u7684\u5C0F\u65E5\u5E38</h2></div>
   <a class="date-home-link" href="#day" data-date-home-link>

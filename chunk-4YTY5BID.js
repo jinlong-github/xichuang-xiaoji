@@ -1,4 +1,4 @@
-import{b as o,c as l,d}from"./chunk-SCDGAZYE.js";import"./chunk-AKIV4AS5.js";import"./chunk-5O5HSOZO.js";var p=`<div class="room-grid companion-grid">
+import{b as o,c as l,d}from"./chunk-5RFC7F4R.js";import"./chunk-AE7G3BUH.js";import"./chunk-5O5HSOZO.js";var p=`<div class="room-grid companion-grid">
   <section class="room-card pet-card" aria-labelledby="pet-heading">
     <header class="room-card-header">
       <span class="room-sticker" aria-hidden="true">\u2661</span>
