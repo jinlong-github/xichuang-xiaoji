@@ -99,6 +99,25 @@ test("PostgreSQL journal uses only a verified local session", async t => {
   assert.equal((await call(env, "/api/session", { headers: admin })).body.authenticated, false);
 });
 
+test("PostgreSQL private dates use the real session and versioned settings", async t => {
+  const env = await environment(t);
+  const headers = await signIn(env, "owner@example.test");
+  await post(env, "/api/session/claim-admin", headers);
+  const path = "/api/room/dates";
+  const input = { action: "add", name: "Our next trip", kind: "trip",
+    repeat: "once", date: "2027-01-01", revision: null };
+  const put = body => call(env, path, { method: "PUT", headers, body });
+  const saved = await put(input);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.dates.items[0].name, input.name);
+  assert.equal((await call(env, path)).status, 401);
+  assert.equal((await put(input)).status, 409);
+  assert.equal((await call(env, "/api/anniversary")).body.value, null);
+  const updated = await put({ action: "remove", id: saved.body.dates.items[0].id,
+    revision: saved.body.dates.revision });
+  assert.deepEqual(updated.body.dates.items, []);
+});
+
 test("login rejects cross-site submissions, expires tokens and limits guesses", async t => {
   const env = await environment(t);
   const body = { email: "owner@example.test", password: "test-password" };

@@ -8,7 +8,7 @@ export const permissionCatalog = Object.freeze([
   Object.freeze({ key: "photosManage", bit: 8, label: "管理照片",
     description: "上传、替换或移除小记配图" }),
   Object.freeze({ key: "anniversaryManage", bit: 16, label: "修改纪念日",
-    description: "设置、修改或清除共同纪念日" }),
+    description: "新增、修改或删除共同纪念日与特别日子" }),
   Object.freeze({ key: "notesPublish", bit: 32, label: "公开与撤回",
     description: "发布、修改已公开内容或撤回公开；还需相应的小记操作权限" })
 ]);

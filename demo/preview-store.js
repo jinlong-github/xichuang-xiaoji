@@ -5,6 +5,7 @@ export function emptyPreview() {
   return { notes: [], wishes: [], letters: [], anniversary: { value: null, revision: null },
     decor: { earned: [], equipped: [], revision: null }, pet: null, ritual: null,
     plans: { value: { items: [] }, revision: null }, moods: [null, null],
+    dates: { value: { items: [] }, revision: null },
     signals: [null, null], games: { gomoku: null, junqi: null } };
 }
 

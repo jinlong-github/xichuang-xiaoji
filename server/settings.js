@@ -1,21 +1,10 @@
-import { bodyJson, json, reject, revision, statement } from "./http.js";
+import { bodyJson, json, reject, revision, statement, validateDomain } from "./http.js";
+import { legacyDayValue } from "../demo/date-model.js";
 import { session } from "./identity.js";
 import { permissionGuard, requirePermissions } from "./grants.js";
 
 const required = ["anniversaryManage"];
 const writer = permissionGuard(required);
-
-function validateDay(value) {
-  if (!value || typeof value.name !== "string" || !value.name.trim() || value.name.length > 60
-    || !Number.isInteger(value.month) || !Number.isInteger(value.day)) {
-    reject(400, "请填写有效的纪念日名称、月份和日期。");
-  }
-  const date = new Date(Date.UTC(2000, value.month - 1, value.day));
-  if (date.getUTCMonth() + 1 !== value.month || date.getUTCDate() !== value.day) {
-    reject(400, "这个月份没有这一天。");
-  }
-  return { name: value.name.trim(), month: value.month, day: value.day };
-}
 
 export async function getAnniversary(env) {
   const row = await env.DB.prepare("SELECT * FROM access_settings WHERE key='anniversary'")
@@ -47,7 +36,8 @@ export async function setAnniversary(request, env, access) {
   requirePermissions(access, required);
   const input = await bodyJson(request);
   const expected = revision(input.revision, true);
-  const value = request.method === "DELETE" ? null : validateDay(input.value);
+  const value = request.method === "DELETE" ? null :
+    validateDomain(() => legacyDayValue(input.value));
   const next = crypto.randomUUID();
   const result = await env.DB.batch([
     settingWrite(env, value, expected, next, access.user.id),

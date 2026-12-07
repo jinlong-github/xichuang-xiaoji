@@ -8,6 +8,7 @@ import { routeDecor } from "./room-decor.js";
 import { routePet, routeRitual, routeSignal } from "./room-companion.js";
 import { routeOnline } from "./room-online.js";
 import { routePlans, routeMood } from "./room-life.js";
+import { routeDates } from "./room-dates.js";
 
 const idPattern = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
 const wishPath = new RegExp("^/api/room/wishes/(" + idPattern + ")$");
@@ -153,6 +154,7 @@ export async function routeRoom(request, env, access, path) {
   const letters = path === "/api/room/letters" || letterPath.test(path);
   requireRoom(access, letters);
   const method = request.method;
+  if (path === "/api/room/dates") return routeDates(request, env, access);
   if (path === "/api/room/plans") return routePlans(request, env, access);
   if (path === "/api/room/mood") return routeMood(request, env, access);
   if (path === "/api/room/decor") return routeDecor(request, env, access);

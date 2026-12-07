@@ -5,22 +5,16 @@ import { previewWishes, previewLetters, previewDecor } from "./preview-social.js
 import { previewPet, previewRitual, previewSignal } from "./preview-companion.js";
 import { previewGame } from "./preview-games.js";
 import { previewPlans, previewMood } from "./preview-life.js";
-import { fail, previewJson, expectPreview, previewText, touch } from "./preview-records.js";
+import { fail, previewJson, expectPreview, touch } from "./preview-records.js";
+import { legacyDayValue } from "./date-model.js";
+import { previewDates } from "./preview-dates.js";
 
 function anniversary(data, method, body, now) {
   if (method === "GET") return data.anniversary;
   expectPreview(body.revision, data.anniversary);
   if (!["PUT", "DELETE"].includes(method)) fail(405, "开发预览不支持此操作。");
-  const value = method === "DELETE" ? null : body.value;
-  if (value !== null) {
-    const { month, day, name } = value || {};
-    const date = new Date(Date.UTC(2000, month - 1, day));
-    if (!Number.isInteger(month) || !Number.isInteger(day) ||
-      date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-      fail(400, "日期无效。");
-    }
-    data.anniversary = touch({ value: { name: previewText(name, 60), month, day } }, now);
-  } else data.anniversary = touch({ value: null }, now);
+  const value = method === "DELETE" ? null : legacyDayValue(body.value);
+  data.anniversary = touch({ value }, now);
   return { value: data.anniversary.value, revision: data.anniversary.revision };
 }
 
@@ -31,6 +25,7 @@ export function dispatchPreview(data, path, method, input, slot, now = Date.now(
   const room = /^\/api\/room\/(wishes|letters)(?:\/([\w-]+))?$/.exec(path);
   if (room) return (room[1] === "wishes" ? previewWishes : previewLetters)(
     data, room[2], method, input, slot, now);
+  if (path === "/api/room/dates") return previewDates(data, method, input, now);
   if (path === "/api/room/plans") return previewPlans(data, method, input, slot, now);
   if (path === "/api/room/mood") return previewMood(data, method, input, slot, now);
   if (path === "/api/room/decor") return previewDecor(data, method, input, now);
