@@ -51,6 +51,8 @@ export async function checkHeartPreference(page) {
     const off = await visualState(page);
     assert.equal(off.paper || off.cover, false);
     await page.reload();
+    await page.locator("#love-entrance[open] .entrance-enter").click();
+    await page.locator("#love-entrance").waitFor({ state: "hidden" });
     await page.locator(".display-trigger").click();
     assert.equal(await hearts.isChecked(), false);
     assert.equal((await visualState(page)).paper, false);

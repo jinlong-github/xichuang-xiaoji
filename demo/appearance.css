@@ -226,6 +226,13 @@ d='M0 8C-20-4-9-17 0-8 9-17 20-4 0 8Z'/%3E%3C/defs%3E\
   border: 3px solid #fffaf7;
   box-shadow: 0 5px 22px #ad2e6329;
 }
+@media (min-width: 49rem) {
+  :root:is(:not([data-theme]), [data-theme=rose]) .hero-portrait {
+    align-self: center;
+    min-height: 0;
+    aspect-ratio: 480 / 306;
+  }
+}
 :root:is(:not([data-theme]), [data-theme=rose]) .feature-card {
   --rose-card-tint: #ffe0eb;
   color: var(--accent-deep);
