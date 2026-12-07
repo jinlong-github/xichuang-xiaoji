@@ -1,5 +1,5 @@
 import { accessState, apiFetch, can, canReadPrivate } from "./access.js";
-import { createSharedPoller } from "./shared-poll.js";
+import { createSharedPoller, sharedRootsVisible } from "./shared-poll.js";
 
 let poller;
 
@@ -13,10 +13,6 @@ function identity(partnerOnly) {
   if (!canReadPrivate() || !user) return null;
   if (partnerOnly && !["longlong", "jingjing"].includes(user.slot)) return null;
   return JSON.stringify([user.id, user.slot]);
-}
-
-function visible(root) {
-  return !document.hidden && !root.closest("[hidden]") && root.isConnected;
 }
 
 export function sharedText(node, cn, en) {
@@ -105,11 +101,13 @@ async function request(state, change) {
 export function mountSharedChannel(config) {
   const state = { config, identity: null, version: 0, busy: false, fresh: false,
     data: null, message: null, lastPoll: null };
+  const roots = [config.root, ...(config.additionalRoots || [])];
   const sync = force => {
-    if (!updateIdentity(state) || !visible(config.root) || state.busy) return;
+    if (!updateIdentity(state) || !sharedRootsVisible(roots, document) || state.busy) return;
     const now = Date.now();
-    if (!force && config.pollMs && state.lastPoll != null &&
-        now - state.lastPoll < config.pollMs - 100) return;
+    const pollMs = config.pollMs;
+    if (!force && pollMs && state.lastPoll != null &&
+        now - state.lastPoll < pollMs - 100) return;
     state.lastPoll = now;
     request(state);
   };

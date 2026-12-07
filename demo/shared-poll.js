@@ -1,4 +1,8 @@
 // A single timer drives all shared panels. Inactive tabs do no periodic work.
+export function sharedRootsVisible(roots, doc) {
+  return !doc.hidden && roots.some(root => root.isConnected && !root.closest("[hidden]"));
+}
+
 const browserTimers = { set: (fn, ms) => setInterval(fn, ms), clear: id => clearInterval(id) };
 
 export function createSharedPoller(host, doc, timers = browserTimers) {

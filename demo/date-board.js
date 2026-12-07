@@ -3,8 +3,7 @@ import { validMonthDay } from "./date-model.js";
 import { mountSharedChannel, sharedText } from "./shared-channel.js";
 import { lifeAllowed, lifeNotice, lifePhrase } from "./life-ui.js";
 import { dateBoardMarkup } from "./date-board-markup.js";
-import { renderDateCards, syncDateActions, paintDateHome } from "./date-board-view.js";
-import { allDates } from "./date-board-view.js";
+import { allDates, renderDateCards, syncDateActions, paintDateHome } from "./date-board-view.js";
 import { mountDateMemories } from "./date-memories.js";
 
 const permission = "anniversaryManage";
@@ -64,7 +63,8 @@ function paint(state, data, meta) {
   state.identity = meta.identity;
   state.data = data;
   state.meta = meta;
-  state.today = data?.today || beijingDay();
+  state.today = meta.fresh && data ? data.today : beijingDay();
+  paintDateHome(state.home, meta.fresh ? data : null, state.today);
   if (changed) closeForm(state);
   const key = JSON.stringify([data, state.today, document.documentElement.lang]);
   if (state.renderKey !== key) {
@@ -129,34 +129,35 @@ function bindEditor(state) {
   };
 }
 
-export function mountDateBoard(root, home, plan, open) {
-  root.innerHTML = dateBoardMarkup;
-  const review = mountDateMemories(root.querySelector("[data-date-review]"), open);
-  const state = { root, form: root.querySelector("[data-date-form]"), today: beijingDay(),
-    plan, review };
-  bindEditor(state);
-  state.channel = mountSharedChannel({ root, path, field: "dates", permission,
-    render: (data, meta) => paint(state, data, meta) });
-  let homeData;
-  const refreshHome = () => paintDateHome(home, homeData, homeData?.today || beijingDay());
-  mountSharedChannel({ root: home, path, field: "dates", permission, pollMs: 12000,
-    render: (data, meta) => {
-      homeData = meta.fresh ? data : null;
-      refreshHome();
-    } });
+function watchLocalDay(state) {
+  let timer = null;
   const refresh = () => {
+    if (document.hidden || state.meta.fresh || state.today === beijingDay()) return;
+    paint(state, state.data, state.meta);
+  };
+  const stop = () => { if (timer != null) clearInterval(timer); timer = null; };
+  const start = () => {
     if (document.hidden) return;
-    if (!root.closest("[hidden]") && !state.data) paint(state, null, state.meta);
-    if (!home.closest("[hidden]") && !homeData) refreshHome();
+    if (timer == null) timer = setInterval(refresh, 60000);
+    refresh();
   };
   window.addEventListener("journal:view", refresh);
-  document.addEventListener("visibilitychange", refresh);
-  window.addEventListener("pageshow", refresh);
-  let timer;
-  const start = () => { if (timer == null) timer = setInterval(refresh, 60000); refresh(); };
-  const stop = () => { clearInterval(timer); timer = null; };
+  document.addEventListener("visibilitychange", () => document.hidden ? stop() : start());
   window.addEventListener("pageshow", start);
   window.addEventListener("pagehide", stop);
   start();
+}
+
+export function mountDateBoard(root, home, plan, open) {
+  root.innerHTML = dateBoardMarkup;
+  const review = mountDateMemories(root.querySelector("[data-date-review]"), open);
+  const state = { root, home, form: root.querySelector("[data-date-form]"), today: beijingDay(),
+    plan, review };
+  bindEditor(state);
+  state.channel = mountSharedChannel({ root, additionalRoots: [home],
+    path, field: "dates", permission,
+    get pollMs() { return root.closest("[hidden]") ? 12000 : 4000; },
+    render: (data, meta) => paint(state, data, meta) });
+  watchLocalDay(state);
   return notes => review.entries(notes);
 }

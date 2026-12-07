@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSharedPoller } from "../demo/shared-poll.js";
+import { createSharedPoller, sharedRootsVisible } from "../demo/shared-poll.js";
 
 test("shared panels use one interval and stop periodic work while hidden", () => {
   const host = new EventTarget();
@@ -51,4 +51,22 @@ test("disposed panels leave the shared poller and stop its idle timer", () => {
   host.dispatchEvent(new Event("pageshow"));
   assert.equal(calls, 1);
   assert.equal(stopped, 1);
+});
+
+test("a shared channel is visible through either of its connected views", () => {
+  const doc = { hidden: false };
+  const root = hidden => ({ isConnected: true, hidden,
+    closest(selector) { return selector === "[hidden]" && this.hidden ? this : null; } });
+  const home = root(false);
+  const board = root(true);
+  assert.equal(sharedRootsVisible([board, home], doc), true);
+  home.hidden = true;
+  assert.equal(sharedRootsVisible([board, home], doc), false);
+  board.hidden = false;
+  assert.equal(sharedRootsVisible([board, home], doc), true);
+  doc.hidden = true;
+  assert.equal(sharedRootsVisible([board, home], doc), false);
+  doc.hidden = false;
+  board.isConnected = false;
+  assert.equal(sharedRootsVisible([board, home], doc), false);
 });

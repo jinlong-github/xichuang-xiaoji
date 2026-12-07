@@ -47,8 +47,16 @@ async function addDate(page, title, kind, date) {
   await card(page, title).waitFor();
 }
 
+async function checkHomeMirror(page) {
+  const next = page.locator("[data-date-upcoming] .date-card").first();
+  const title = await next.locator("h3").textContent();
+  const countdown = await next.locator(".date-count").textContent();
+  assert.equal(await page.locator("[data-date-home]").textContent(), title + " · " + countdown);
+}
+
 async function checkProtected(page, partner, today) {
   await addDate(page, "QA anniversary", "anniversary", today);
+  await checkHomeMirror(page);
   assert.equal(await card(page, "QA anniversary").locator(".date-count").textContent(),
     "就是今天");
   assert.equal(await card(page, "QA anniversary").getByRole("button", { name: "删除" }).count(),
@@ -61,8 +69,10 @@ async function checkProtected(page, partner, today) {
   await form.locator("[data-date-save]").click();
   await form.waitFor({ state: "hidden" });
   await card(partner, "QA anniversary edited").waitFor();
+  await checkHomeMirror(partner);
   await openDates(page);
   await card(page, "QA anniversary edited").waitFor();
+  await checkHomeMirror(page);
 }
 
 export async function checkDates(page, partner) {
@@ -82,6 +92,7 @@ export async function checkDates(page, partner) {
   const reunion = card(partner, "QA reunion");
   await reunion.getByRole("button", { name: "删除" }).click();
   await reunion.waitFor({ state: "detached" });
+  await checkHomeMirror(partner);
   await openDates(page);
   await page.reload();
   await openDates(page);
