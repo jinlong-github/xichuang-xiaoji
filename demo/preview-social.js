@@ -66,7 +66,8 @@ export function previewLetters(data, id, method, body, slot, now) {
 }
 
 export function previewDecor(data, method, body, now) {
-  const progress = { memories: data.notes.length, wishes: data.wishes.filter(w => w.done).length };
+  const memories = data.memoryCount ?? data.notes.length;
+  const progress = { memories, wishes: data.wishes.filter(w => w.done).length };
   const old = data.decor;
   const available = availableDecor(progress, old.earned);
   if (method === "PUT") {

@@ -226,3 +226,28 @@ test("COS adapter uses the role token and preserves private image bytes", async 
   assert.equal(await store.get(key), null);
   await assert.rejects(bucket(new Headers(), config).get(key));
 });
+
+test("PostgreSQL supports photo derivative migration, guarded reads and cleanup", async t => {
+  const env = await environment(t);
+  const headers = await signIn(env, "owner@example.test");
+  await post(env, "/api/session/claim-admin", headers);
+  const migration = await readFile(new URL("migrate-thumbnails.sql", import.meta.url), "utf8");
+  for (const sql of migration.trim().split(";").filter(text => text.trim())) {
+    await env.query(sql);
+  }
+  const original = await readFile(new URL("../artwork/entrance-cinematic.png", import.meta.url));
+  const preview = await readFile(new URL("../demo/assets/pet-photo.webp", import.meta.url));
+  const form = noteForm({ assets: [{ path: "photos/together.png", field: "p", thumbField: "t" }],
+    files: { p: new Blob([original], { type: "image/png" }),
+      t: new Blob([preview], { type: "image/webp" }) } });
+  const saved = await call(env, "/api/notes/draft:thumb", { method: "PUT", body: form, headers });
+  assert.equal(saved.status, 201);
+  const photo = saved.body.note.assets[0];
+  assert.equal(photo.thumbnailSize, preview.length);
+  const read = await call(env, "/api/notes", { headers });
+  assert.equal(read.body.notes[0].assets[0].thumbnail, photo.thumbnail);
+  const removed = await call(env, "/api/notes/draft:thumb", { method: "DELETE", headers,
+    body: { revision: saved.body.note.revision } });
+  assert.equal(removed.status, 200);
+  assert.equal(env.objects.size, 0);
+});

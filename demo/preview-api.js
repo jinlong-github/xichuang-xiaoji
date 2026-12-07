@@ -32,6 +32,8 @@ export async function previewFetch(path, options = {}) {
   const slot = previewSlot();
   if (path === "/api/session" && method === "GET") return previewSession(slot);
   const body = options.body instanceof FormData ? options.body : previewJson(options.body);
+  const scope = path.startsWith("/api/notes") ? "notes" :
+    path === "/api/room/decor" ? "decor" : "state";
   return previewTransaction(method !== "GET",
-    data => dispatchPreview(data, path, method, body, slot));
+    data => dispatchPreview(data, path, method, body, slot), scope);
 }

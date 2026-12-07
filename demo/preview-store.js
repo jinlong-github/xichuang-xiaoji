@@ -11,6 +11,13 @@ export function emptyPreview() {
     signals: [null, null], games: { gomoku: null, junqi: null } };
 }
 
+// v3 separates photo-bearing memories from the small shared-room state.
+// A date migration is still required when opening a v1 sandbox directly.
+function splitState(data) {
+  const { notes, ...state } = data;
+  return { notes, state };
+}
+
 function upgrade(request, version) {
   if (version === 0) {
     request.result.createObjectStore("sandbox");
@@ -19,7 +26,12 @@ function upgrade(request, version) {
   const store = request.transaction.objectStore("sandbox");
   const read = store.get("state");
   read.onsuccess = () => {
-    if (read.result) store.put(migrateDateState(read.result), "state");
+    if (!read.result) return;
+    const { notes, state } = splitState(version === 1 ?
+      migrateDateState(read.result) : read.result);
+    store.put(state, "state");
+    store.put(notes || [], "notes");
+    store.put((notes || []).length, "note-count");
   };
 }
 
@@ -29,41 +41,71 @@ function openPreview() {
       reject(new Error("浏览器无法保存开发数据，请启用 IndexedDB。"));
       return;
     }
-    const request = indexedDB.open(databaseName, 2);
+    const request = indexedDB.open(databaseName, 3);
     request.onupgradeneeded = event => upgrade(request, event.oldVersion);
     request.onsuccess = () => {
       request.result.onversionchange = () => request.result.close();
       resolve(request.result);
     };
     request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("请关闭仍在使用旧版本的其他标签页后重试。"));
   });
 }
 
-function transact(db, write, operation) {
+function savePartition(store, scope, data) {
+  if (scope === "notes" || scope === "reset") {
+    store.put(data.notes, "notes");
+    store.put(data.notes.length, "note-count");
+  }
+  if (scope !== "notes") {
+    const { notes, memoryCount, ...state } = data;
+    store.put(state, "state");
+  }
+}
+
+function readPartition(store, scope, complete) {
+  const keys = scope === "notes" ? ["notes"] :
+    scope === "decor" ? ["state", "note-count"] : ["state"];
+  const values = {};
+  let pending = keys.length;
+  for (const key of keys) {
+    const read = store.get(key);
+    read.onsuccess = () => {
+      values[key] = read.result;
+      if (--pending) return;
+      if (scope === "notes") complete({ notes: values.notes || [] });
+      else {
+        const data = values.state || splitState(emptyPreview()).state;
+        if (scope === "decor") data.memoryCount = values["note-count"] || 0;
+        complete(data);
+      }
+    };
+  }
+}
+
+function transact(db, write, operation, scope) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction("sandbox", write ? "readwrite" : "readonly");
     const store = tx.objectStore("sandbox");
-    const request = store.get("state");
     let result, failure;
-    request.onsuccess = () => {
+    readPartition(store, scope, data => {
       try {
-        const data = request.result || emptyPreview();
         result = operation(data);
-        if (write) store.put(data, "state");
+        if (write) savePartition(store, scope, data);
       } catch (error) {
         failure = error;
         tx.abort();
       }
-    };
+    });
     tx.oncomplete = () => resolve(result);
     tx.onabort = () => reject(failure || tx.error || new Error("开发数据保存失败。"));
     tx.onerror = () => reject(failure || tx.error || new Error("开发数据读取失败。"));
   });
 }
 
-export async function previewTransaction(write, operation) {
+export async function previewTransaction(write, operation, scope = "state") {
   const db = await openPreview();
-  try { return await transact(db, write, operation); }
+  try { return await transact(db, write, operation, scope); }
   finally { db.close(); }
 }
 
@@ -74,5 +116,5 @@ export function resetPreviewData(data) {
 }
 
 export function resetPreview() {
-  return previewTransaction(true, resetPreviewData);
+  return previewTransaction(true, resetPreviewData, "reset");
 }

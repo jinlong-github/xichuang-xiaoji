@@ -207,3 +207,22 @@ test("old reads cannot refill data after an account leaves and returns", async t
   release(response({ notes: [note()] }));
   await rejected;
 });
+
+test("cloud page traversal coalesces readers and detects invalid repeated cursors", async t => {
+  let reads = 0, repeated = false;
+  t.mock.method(globalThis, "fetch", async path => {
+    if (path === "/api/session") return response(session(true));
+    reads++;
+    if (path === "/api/notes") return response({ notes: [note()], nextCursor: "next" });
+    assert.equal(path, "/api/notes?cursor=next");
+    return response({ notes: [{ ...note(), id: "draft:second" }],
+      nextCursor: repeated ? "next" : null });
+  });
+  await refreshAccess();
+  const [a, b] = await Promise.all([loadCloudNotes(), loadCloudNotes()]);
+  assert.equal(reads, 2);
+  assert.deepEqual(a.map(item => item.id), ["draft:example", "draft:second"]);
+  assert.deepEqual(a, b);
+  repeated = true;
+  await assert.rejects(loadCloudNotes(), /分页响应无效/);
+});
