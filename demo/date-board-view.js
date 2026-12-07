@@ -1,4 +1,4 @@
-import { dateKinds, orderedDates, encounterDates } from "./date-model.js";
+import { dateKinds, orderedDates, encounterDates, canCelebrateDate } from "./date-model.js";
 import { lifeNode, lifeLabel, lifeAction, lifeAllowed } from "./life-ui.js";
 import { sharedText } from "./shared-channel.js";
 import { datePlan } from "./calendar-events.js";
@@ -38,13 +38,15 @@ function dateCard(item, actions) {
     button.dataset.dateAction = key;
     controls.append(button);
   };
-  add("回顾回忆", "Revisit memories", "review", () => actions.review(item));
+  if (canCelebrateDate(item)) add("打开心动回忆卡", "Open anniversary card", "celebrate",
+    () => actions.review(item, "celebrate"));
+  add("回顾回忆", "Revisit memories", "review", () => actions.review(item, "review"));
   if (item.days >= 0) add("安排计划", "Make a plan", "plan", () => actions.plan(datePlan(item)));
   if (!item.fixed) {
     add("编辑", "Edit", "edit", () => actions.edit(item));
     if (item.kind !== "anniversary") add("删除", "Delete", "remove", () => actions.remove(item));
   }
-  if (controls.childElementCount) card.append(controls);
+  card.append(controls);
   return card;
 }
 
@@ -52,8 +54,7 @@ export function allDates(data, today) {
   return orderedDates([...encounterDates(today), ...(data?.items || [])], today);
 }
 
-export function renderDateCards(root, state, actions) {
-  const items = allDates(state.data, state.today);
+export function renderDateCards(root, items, actions) {
   root.querySelector("[data-date-upcoming]").replaceChildren(
     ...items.filter(item => item.days >= 0).map(item => dateCard(item, actions)));
   const past = items.filter(item => item.days < 0);
@@ -67,7 +68,7 @@ export function syncDateActions(root, meta) {
   root.querySelector("[data-date-add]").disabled = !allowed;
   for (const button of root.querySelectorAll("[data-date-action]")) {
     const action = button.dataset.dateAction;
-    button.disabled = action === "review" ? !meta.member || !meta.fresh :
+    button.disabled = ["review", "celebrate"].includes(action) ? !meta.member || !meta.fresh :
       action === "plan" ? !lifeAllowed(meta, "notesCreate") : !allowed;
   }
 }

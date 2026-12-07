@@ -7,6 +7,7 @@ import { checkPackedData } from "./packed-data-browser.mjs";
 import { checkCoupleWorkflows } from "./couple-workflow-browser.mjs";
 import { checkMailbox } from "./mail-browser.mjs";
 import { checkGallery } from "./gallery-browser.mjs";
+import { checkAnniversaryCard } from "./anniversary-browser.mjs";
 import { checkRoseStyle } from "./rose-browser.mjs";
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
@@ -85,6 +86,7 @@ try {
   await checkCoupleWorkflows(browser, url);
   await checkMailbox(browser, url);
   await checkGallery(browser, url);
+  await checkAnniversaryCard(browser, url);
   console.log("PASS: bundled release, deferred styles, simulated weak network and large data");
 } finally {
   await browser.close();

@@ -44,12 +44,15 @@ export const dateBoardMarkup = `<div class="date-toolbar">
   </div>
   <p class="life-hint" data-date-conflict translate="no"></p>
 </form>
-<section data-date-review class="date-review room-card" hidden>
+<section data-date-review class="date-review room-card"
+  aria-labelledby="date-review-heading" hidden>
   <div class="room-item-header">
-    <h2 data-review-title translate="no"></h2>
+    <h2 data-review-title id="date-review-heading" tabindex="-1" translate="no"></h2>
     <button type="button" class="text-button" data-review-close
       data-english-text="Close memories">关闭回顾</button>
   </div>
+  <span class="date-celebration-hearts" aria-hidden="true">♡ ♥ ♡</span>
+  <div data-date-celebration class="date-celebration" hidden></div>
   <p class="life-hint" data-review-count role="status" translate="no"></p>
   <div data-review-list></div>
 </section>
