@@ -148,7 +148,7 @@ node tencent/provision.js link owner@example.test verified-old-subject
 
 当前 `demo/index.html` 启用 `data-dev-preview="true"`，Sites 和腾讯云共用该页面。
 网页默认无需账号，浏览器测试库与服务器数据库、对象存储完全分离。
-部署无需迁移或创建新表；不应修改真实认证、D1/R2、PostgreSQL/COS 的访问配置。
+部署不创建新表；正式服务升级需应用下方日期数据迁移。保持原认证及存储访问配置。
 `?mode=account` 可显式进入正式账号模式；`?mode=demo` 返回测试空间。
 正式启用账户前移除页面的开发标记，再回归正式身份、上传、私密读取与双账号联调。
 发布前检查：免登录入口、角色切换、本地保存及刷新、清空、拒绝真实 API 请求；
@@ -186,3 +186,18 @@ node tencent/provision.js link owner@example.test verified-old-subject
 旧浏览器预览库缺少的新字段在读取时使用空值，无需清库。
 正式上线需用两个专用测试成员验证计划权限、同日心情共享、换绑隔离与并发版本冲突。
 静态预览只在同源浏览器 IndexedDB 中保存，不会连接真实账号服务。
+
+### 日期数据迁移与验收
+
+新版只有 `/api/room/dates` 接口。旧单纪念日 API 已删除，日期统一为私密设置。
+正式服务升级前先停止写入、备份数据库，然后应用 D1 的 0002 数据迁移。
+PostgreSQL 既有库或从旧 D1 导入后的库执行：
+
+```sh
+psql -X -v ON_ERROR_STOP=1 -1 -f tencent/migrate-dates.sql
+```
+
+迁移保留原名称、月日及纪念日类型，原始旧数据行仅作存档，不再读取或写入。
+确认旧纪念日已出现在新版私密列表后发布；迁移脚本可重复执行，不覆盖已编辑记录。
+浏览器 IndexedDB 在升级到 v2 时一次性移动旧记录，无需清库。
+验收包含纪念日删除与降级类型拒绝、闰日、跨日/跨年、并发、权限及数据迁移。

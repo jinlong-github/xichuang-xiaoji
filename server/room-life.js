@@ -1,17 +1,9 @@
-import { bodyJson, json, reject } from "./http.js";
+import { bodyJson, json, reject, validateDomain } from "./http.js";
 import { requirePermissions } from "./grants.js";
 import { currentPair, samePair, sharedRecord, expectRevision, saveShared } from "./shared-room.js";
 import { subjectHash } from "./room-records.js";
 import { changePlans, planPermission, planView, changeMood, moodView } from "../demo/life-model.js";
 import { beijingDay } from "../demo/story-time.js";
-
-function validate(action) {
-  try { return action(); }
-  catch (error) {
-    if ([400, 409].includes(error.status)) reject(error.status, error.message);
-    throw error;
-  }
-}
 
 export async function routePlans(request, env, access) {
   const key = "room.plans";
@@ -20,11 +12,11 @@ export async function routePlans(request, env, access) {
   }
   if (request.method !== "PUT") reject(405, "不支持此操作。");
   const input = await bodyJson(request, 4096);
-  const permission = validate(() => planPermission(input.action));
+  const permission = validateDomain(() => planPermission(input.action));
   requirePermissions(access, [permission]);
   const record = await sharedRecord(env, access, key);
   expectRevision(input, record);
-  const items = validate(() => changePlans(record.value?.items || [], input, access.user.slot,
+  const items = validateDomain(() => changePlans(record.value?.items || [], input, access.user.slot,
     Date.now(), crypto.randomUUID()));
   const saved = await saveShared(request, env, access, {
     key, value: { items }, expected: record.revision, permission
@@ -67,7 +59,7 @@ export async function routeMood(request, env, access) {
   const input = await bodyJson(request, 4096);
   expectRevision(input, own);
   if (input.pairVersion !== pairVersion) reject(409, "成员身份已变化，请同步后重试。");
-  const next = validate(() => changeMood(entries(own, pair), input, today));
+  const next = validateDomain(() => changeMood(entries(own, pair), input, today));
   state.own = await saveShared(request, env, access, {
     key: moodKey(pair.seat), value: { pair: pair.ids, entries: next },
     expected: own.revision

@@ -27,6 +27,3 @@ export function beijingDay(instant = new Date()) {
   return new Date(+instant + beijingOffset).toISOString().slice(0, 10);
 }
 
-export const encounterAnniversary = {
-  name: "相遇纪念日", month: Number(encounterAt.slice(5, 7)), day: Number(encounterAt.slice(8, 10))
-};

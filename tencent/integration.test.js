@@ -99,6 +99,50 @@ test("PostgreSQL journal uses only a verified local session", async t => {
   assert.equal((await call(env, "/api/session", { headers: admin })).body.authenticated, false);
 });
 
+test("PostgreSQL private dates use the real session and versioned settings", async t => {
+  const env = await environment(t);
+  const headers = await signIn(env, "owner@example.test");
+  await post(env, "/api/session/claim-admin", headers);
+  const path = "/api/room/dates";
+  const input = { action: "add", name: "Our next trip", kind: "trip",
+    repeat: "once", date: "2027-01-01", revision: null };
+  const put = body => call(env, path, { method: "PUT", headers, body });
+  const saved = await put(input);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.dates.items[0].name, input.name);
+  assert.equal((await call(env, path)).status, 401);
+  assert.equal((await put(input)).status, 409);
+  assert.equal((await call(env, "/api/anniversary")).status, 404);
+  const updated = await put({ action: "remove", id: saved.body.dates.items[0].id,
+    revision: saved.body.dates.revision });
+  assert.deepEqual(updated.body.dates.items, []);
+});
+
+test("PostgreSQL migration and mutations preserve anniversary data", async t => {
+  const env = await environment(t);
+  const headers = await signIn(env, "owner@example.test");
+  await post(env, "/api/session/claim-admin", headers);
+  const old = { name: "Original anniversary", month: 11, day: 22 };
+  await env.query("INSERT INTO access_settings VALUES ($1,$2,$3,$4,$5)",
+    ["anniversary", JSON.stringify(old), "old-rev", "admin", 1000]);
+  const sql = await readFile(new URL("migrate-dates.sql", import.meta.url), "utf8");
+  await env.query(sql);
+  const path = "/api/room/dates";
+  const read = async () => (await call(env, path, { headers })).body.dates;
+  const { items: [item], revision } = await read();
+  assert.deepEqual(item, { ...old, id: "legacy-anniversary", kind: "anniversary",
+    repeat: "annual" });
+  const put = body => call(env, path, { method: "PUT", headers, body });
+  assert.equal((await put({ action: "remove", id: item.id, revision })).status, 409);
+  const edit = await put({ ...item, action: "edit", name: "Updated", revision });
+  assert.equal(edit.status, 200);
+  await env.query(sql);
+  assert.deepEqual((await read()).items, edit.body.dates.items);
+  const saved = await env.query("SELECT value_json FROM access_settings WHERE key=$1",
+    ["anniversary"]);
+  assert.deepEqual(JSON.parse(saved.rows[0].value_json), old);
+});
+
 test("login rejects cross-site submissions, expires tokens and limits guesses", async t => {
   const env = await environment(t);
   const body = { email: "owner@example.test", password: "test-password" };

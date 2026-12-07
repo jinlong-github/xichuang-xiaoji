@@ -3,7 +3,6 @@ import { claimAdmin, session } from "./identity.js";
 import { acceptInvite, inviteUser, listUsers, revokeUser, updateUser } from "./users.js";
 import { deleteNote, listNotes, putNote } from "./notes.js";
 import { readPhoto } from "./photos.js";
-import { getAnniversary, setAnniversary } from "./settings.js";
 import { updatePermissions } from "./user-permissions.js";
 import { routeRoom } from "./room.js";
 
@@ -33,10 +32,6 @@ async function dispatch(request, env, access, path) {
   }
   const photo = /^\/api\/photos\/([\w-]+)$/.exec(path);
   if (photo && ["GET", "HEAD"].includes(method)) return readPhoto(request, env, access, photo[1]);
-  if (path === "/api/anniversary" && method === "GET") return getAnniversary(env);
-  if (path === "/api/anniversary" && ["PUT", "DELETE"].includes(method)) {
-    return setAnniversary(request, env, access);
-  }
   return json({ error: "接口不存在或不支持此操作。" }, 404);
 }
 

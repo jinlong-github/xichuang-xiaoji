@@ -9,6 +9,14 @@ export function reject(status, message) {
   throw new ApiError(status, message);
 }
 
+export function validateDomain(action) {
+  try { return action(); }
+  catch (error) {
+    if ([400, 409].includes(error.status)) reject(error.status, error.message);
+    throw error;
+  }
+}
+
 export function json(value, status = 200) {
   return new Response(JSON.stringify(value), {
     status,

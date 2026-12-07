@@ -106,7 +106,8 @@ export const account = {
   "管理照片": "Manage photos",
   "上传、替换或移除小记配图": "Upload, replace or remove photos",
   "修改纪念日": "Manage anniversaries",
-  "设置、修改或清除共同纪念日": "Set, update or clear the shared anniversary",
+  "新增、修改纪念日与特别日子；纪念日不可删除":
+    "Manage dates. Anniversaries cannot be deleted.",
   "公开与撤回": "Manage visibility",
   "发布、修改已公开内容或撤回公开；还需相应的小记操作权限":
     "Publish, edit or unpublish public entries with the corresponding editing " +

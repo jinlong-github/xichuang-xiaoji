@@ -158,28 +158,6 @@ test("deleting a note atomically withdraws photo references and removes stored f
   assert.equal(env.objects.size, 0);
 });
 
-test("anniversary changes require membership, valid dates, and the current revision", async () => {
-  const env = await authorized();
-  const value = { name: "相遇纪念日", month: 11, day: 22 };
-  const before = await call(env, "/api/anniversary");
-  assert.deepEqual(before.body, { value: null, revision: null });
-  assert.equal((await call(env, "/api/anniversary",
-    { user: "stranger", method: "PUT", body: { value } })).status, 403);
-  const saved = await call(env, "/api/anniversary",
-    { user: "longlong", method: "PUT", body: { value } });
-  assert.equal(saved.status, 200);
-  assert.deepEqual((await call(env, "/api/anniversary")).body.value, value);
-  assert.equal((await call(env, "/api/anniversary",
-    { user: "jingjing", method: "PUT", body: { value } })).status, 409);
-  const invalid = { ...value, month: 2, day: 30 };
-  assert.equal((await call(env, "/api/anniversary", { user: "jingjing", method: "PUT",
-    body: { value: invalid, revision: saved.body.revision } })).status, 400);
-  const removed = await call(env, "/api/anniversary", { user: "admin", method: "DELETE",
-    body: { revision: saved.body.revision } });
-  assert.equal(removed.status, 200);
-  assert.equal(removed.body.value, null);
-});
-
 test("storage failures deny access and private metadata is never cached", async () => {
   const unavailable = await call({}, "/api/session");
   assert.equal(unavailable.status, 503);
