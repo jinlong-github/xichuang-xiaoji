@@ -5,12 +5,16 @@ import { originalPhotoURL, setSamplePhoto } from "./sample-photo.js";
 import { voiceHeadings } from "./sample-data.js";
 import { plateDate, memoryDate } from "./album-date.js";
 import { drawNote } from "./journal-view.js";
+import { orderedAssets, photoCount } from "./gallery-model.js";
+import { mountAlbumFilter } from "./album-filter.js";
+import { lifeLabel } from "./life-ui.js";
 
 const dialog = document.querySelector("#reader");
 const reader = document.querySelector("#reader-content");
 const readerUrls = [];
 const albumUrls = [];
-let albumEntries = [], albumPage = 0;
+let albumPage = 0, albumFilter;
+let activePhoto;
 
 const readerSize = "(max-width: 46rem) 90vw, 41rem";
 const sheetSize = "(max-width: 51.99rem) 92vw, (max-width: 70rem) 41vw, 28rem";
@@ -25,7 +29,7 @@ function node(tag, value, className) {
   return el;
 }
 
-function photo(note, size = readerSize, lazy = false, urls = readerUrls) {
+function photo(note, size = readerSize, lazy = false, urls = readerUrls, index = 0) {
   const el = node("img");
   el.alt = note.alt || note.title + "的配图";
   if (!note.voices) el.dataset.englishAlt = note.alt || "Photo: " + note.title;
@@ -34,7 +38,7 @@ function photo(note, size = readerSize, lazy = false, urls = readerUrls) {
   if (lazy) el.loading = "lazy";
   if (note.photo) setSamplePhoto(el, note.photo, size);
   else {
-    const asset = note.assets[0];
+    const asset = orderedAssets(note)[index];
     if (lazy) el.src = previewPhotoURL(asset, urls);
     else {
       el.src = asset.blob ? URL.createObjectURL(asset.blob) : asset.url;
@@ -87,6 +91,7 @@ function storyCopy(note) {
 }
 
 export function openNote(note) {
+  activePhoto = undefined;
   readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   if (!note.voices) {
     reader.replaceChildren();
@@ -101,38 +106,70 @@ export function openNote(note) {
 }
 
 export function closeReader() {
+  activePhoto = undefined;
   if (dialog.open) dialog.close();
   readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   reader.replaceChildren();
 }
 
-function openPhoto(note) {
-  readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
-  const fullSize = node("a", "打开原图", "button secondary");
-  const asset = note.assets?.[0];
-  fullSize.href = note.photo ? originalPhotoURL(note.photo) : asset.url;
+function originalLink(note, index) {
+  const link = lifeLabel("a", "button secondary", "打开原图", "Open original");
+  const asset = orderedAssets(note)[index];
+  link.href = note.photo ? originalPhotoURL(note.photo) : asset.url;
   if (asset?.blob) {
-    fullSize.href = URL.createObjectURL(asset.blob);
-    readerUrls.push(fullSize.href);
+    link.href = URL.createObjectURL(asset.blob);
+    readerUrls.push(link.href);
   }
-  fullSize.target = "_blank";
-  fullSize.rel = "noopener";
+  link.target = "_blank";
+  link.rel = "noopener";
+  return link;
+}
+
+function photoNavigation(note, index) {
+  const count = photoCount(note);
+  const controls = node("div", "", "photo-navigation");
+  if (count < 2) return controls;
+  const previous = lifeLabel("button", "text-button", "上一张", "Previous");
+  const next = lifeLabel("button", "text-button", "下一张", "Next");
+  previous.type = next.type = "button";
+  previous.dataset.photoStep = "-1";
+  next.dataset.photoStep = "1";
+  previous.disabled = index === 0;
+  next.disabled = index + 1 >= count;
+  previous.onclick = () => openPhoto(note, index - 1, true);
+  next.onclick = () => openPhoto(note, index + 1, true);
+  const status = node("span", (index + 1) + " / " + count);
+  status.dataset.photoPosition = "";
+  status.setAttribute("aria-live", "polite");
+  status.setAttribute("translate", "no");
+  controls.append(previous, status, next);
+  return controls;
+}
+
+function openPhoto(note, index = 0, moving = false) {
+  if (index < 0 || index >= photoCount(note)) return;
+  readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
+  activePhoto = { note, index };
   const heading = node("h2", note.place || note.title);
   if (!note.voices) original(heading);
   const links = node("div", "", "row");
-  links.append(fullSize, action("读当天的小记", () => openNote(note), "button"));
+  links.append(originalLink(note, index), action("读当天的小记", () => openNote(note), "button"));
   const caption = node("div", "", "photo-caption");
   const label = note.voices ? " · 虚构配图" : note.published ? " · 公开记录" : " · 私密记录";
   caption.append(node("p", memoryDate(note) + label, "dateline"), heading, links);
-  reader.replaceChildren(photo(note), caption);
+  reader.replaceChildren(photo(note, readerSize, false, readerUrls, index),
+    photoNavigation(note, index), caption);
   const subject = note.place || note.title;
   showReader(subject + "的照片", "photo", note.voices ? undefined : "Photo: " + subject);
+  if (moving) {
+    reader.querySelector("[data-photo-step]:not(:disabled)")?.focus({ preventScroll: true });
+  }
 }
 
 function drawAlbum() {
   albumUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   const gallery = node("div", "", "album-grid");
-  const view = memoryPage(albumEntries, albumPage);
+  const view = memoryPage(albumFilter.visible(), albumPage);
   albumPage = view.page;
   view.items.forEach(note => {
     const button = action("", () => openPhoto(note), "album-card");
@@ -140,11 +177,15 @@ function drawAlbum() {
     const name = node("span", note.place || note.title, "album-title");
     text.append(note.voices ? name : original(name),
       node("span", memoryDate(note), "dateline"));
+    if (photoCount(note) > 1) text.append(lifeLabel("span", "album-photo-count",
+      photoCount(note) + " 张照片", photoCount(note) + " photos"));
     button.append(photo(note, albumSize, true, albumUrls), text);
     button.setAttribute("aria-label", "查看" + (note.place || note.title) + "的照片");
     if (!note.voices) button.dataset.englishLabel = "View photo: " + (note.place || note.title);
     gallery.append(button);
   });
+  if (!view.total) gallery.append(lifeLabel("p", "empty", "没有符合条件的照片。",
+    "No matching photos."));
   replacePage(document.querySelector("#album"), gallery, view, page => {
     albumPage = page;
     drawAlbum();
@@ -152,9 +193,30 @@ function drawAlbum() {
 }
 
 export function renderAlbum(notes) {
-  albumEntries = notes.filter(note => note.photo || note.assets?.length);
+  albumFilter ||= mountAlbumFilter(document.querySelector("#album"), reset => {
+    if (reset) albumPage = 0;
+    drawAlbum();
+  });
+  albumFilter.set(notes);
   drawAlbum();
 }
+
+window.addEventListener("journal:language", () => {
+  if (!albumFilter) return;
+  albumFilter.language();
+  drawAlbum();
+  if (activePhoto && dialog.open && dialog.dataset.view === "photo") {
+    openPhoto(activePhoto.note, activePhoto.index);
+  }
+});
+
+dialog.addEventListener("keydown", event => {
+  if (!activePhoto || dialog.dataset.view !== "photo" ||
+    !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  event.preventDefault();
+  openPhoto(activePhoto.note, activePhoto.index + (event.key === "ArrowLeft" ? -1 : 1), true);
+});
 
 
 dialog.querySelector(".reader-close").addEventListener("click", () => dialog.close());
@@ -167,6 +229,7 @@ dialog.addEventListener("click", event => {
 
 dialog.addEventListener("close", () => {
   if (dialog.open) return;
+  activePhoto = undefined;
   reader.replaceChildren();
   delete dialog.dataset.englishLabel;
   dialog.setAttribute("aria-label", "阅读回忆");

@@ -1,30 +1,9 @@
-import { element, drawNote } from "./journal-view.js";
-import { openNote, closeReader } from "./paper-ui.js";
+import { element } from "./journal-view.js";
+import { openNote } from "./paper-ui.js";
 import { setSamplePhoto } from "./sample-photo.js";
 import { previewPhotoURL } from "./photo-variant.js";
-import { accessState, canReadPrivate } from "./access.js";
 
-const localUrls = [];
-const dialog = document.querySelector("#reader");
-let readerIdentity = accessState().user?.id;
-let readerPrivateAccess = canReadPrivate();
-dialog.addEventListener("close", () => {
-  localUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
-});
-
-export function openMemory(note) {
-  if (note.voices) return openNote(note);
-  localUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
-  const content = document.querySelector("#reader-content");
-  content.replaceChildren();
-  drawNote(content, note, localUrls);
-  dialog.dataset.view = "personal";
-  dialog.dataset.englishLabel = note.title;
-  dialog.setAttribute("aria-label", note.title);
-  if (!dialog.open) dialog.showModal();
-  dialog.scrollTop = 0;
-  dialog.querySelector(".reader-close").focus({ preventScroll: true });
-}
+export function openMemory(note) { openNote(note); }
 
 export function memoryExcerpt(note) {
   if (note.excerpt) return note.excerpt;
@@ -56,12 +35,3 @@ export function memoryImage(note, urls, lazy = true) {
   return picture;
 }
 
-window.addEventListener("access:changed", () => {
-  const identity = accessState().user?.id;
-  const readable = canReadPrivate();
-  if (identity === readerIdentity && readable === readerPrivateAccess) return;
-  readerIdentity = identity;
-  readerPrivateAccess = readable;
-  localUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
-  closeReader();
-});
