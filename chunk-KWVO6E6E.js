@@ -1,4 +1,4 @@
-import{a as E,d as O,e as I,f as R,g as U}from"./chunk-BFTGLG4C.js";import{b as $,c as h,d as B,e as T,g as A}from"./chunk-FASXAKYT.js";import{a as f,b as D}from"./chunk-5O5HSOZO.js";import{e as k}from"./chunk-ANLDYE23.js";import{a as q,b as x}from"./chunk-RC47HMSQ.js";var m='<path d="M0 12C-34-9-12-31 0-16 12-31 34-9 0 12Z"/>',F={album:`
+import{a as E,d as O,e as I,f as R,g as U}from"./chunk-BFTGLG4C.js";import{b as $,c as h,d as B,e as T,g as A}from"./chunk-AKIV4AS5.js";import{a as f,b as D}from"./chunk-5O5HSOZO.js";import{e as k}from"./chunk-ANLDYE23.js";import{a as q,b as x}from"./chunk-RC47HMSQ.js";var m='<path d="M0 12C-34-9-12-31 0-16 12-31 34-9 0 12Z"/>',F={album:`
     <g transform="translate(20 14) rotate(-13 53 42)">
       <rect width="92" height="78" rx="8" fill="var(--sweet-alt)"/>
       <rect x="7" y="7" width="78" height="53" rx="4" fill="#e6bec2"/>
