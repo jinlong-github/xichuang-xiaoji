@@ -90,6 +90,29 @@ async function checkAlbum(page) {
   assert.equal(await card.count(), 0);
 }
 
+async function checkBilingualAlbum(page) {
+  const search = page.locator("[data-album-search]");
+  const source = page.locator("[data-album-source]");
+  const year = page.locator("[data-album-year]");
+  await source.selectOption("sample");
+  await year.selectOption("");
+  await search.fill("ＳＵＮＳＥＴ Beach");
+  const title = page.locator(".album-card .album-title");
+  await page.waitForFunction(() =>
+    document.querySelector(".album-card .album-title")?.textContent === "日落海岸");
+  await page.locator(".display-trigger").click();
+  await page.locator('select[name="language"]').selectOption("en");
+  await page.waitForFunction(() =>
+    document.querySelector(".album-card .album-title")?.textContent === "Sunset Beach");
+  assert.equal(await source.inputValue(), "sample");
+  assert.equal(await search.inputValue(), "ＳＵＮＳＥＴ Beach");
+  assert.equal(await page.locator("[data-album-count]").textContent(), "1 memory · 1 photo");
+  await search.fill("日落海岸");
+  await title.waitFor();
+  assert.equal(await title.count(), 1);
+  await page.locator('select[name="language"]').selectOption("zh-CN");
+}
+
 async function checkReview(page) {
   await route(page, "day", '[data-date-id="encounter"]');
   await page.locator('[data-date-id="encounter"] [data-date-action="review"]').click();
@@ -127,6 +150,7 @@ export async function checkGallery(browser, url) {
     const before = await upload(page, files);
     await edit(page, before, third);
     await checkAlbum(page);
+    await checkBilingualAlbum(page);
     await checkReview(page);
     assert.deepEqual(errors, []);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
