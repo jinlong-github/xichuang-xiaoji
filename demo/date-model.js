@@ -31,7 +31,7 @@ export function validMonthDay(month, day) {
     validDay("2000-" + String(month).padStart(2, "0") + "-" + String(day).padStart(2, "0"));
 }
 
-export function legacyDayValue(value) {
+function annualFields(value) {
   if (!validMonthDay(value?.month, value?.day)) problem(400, "这个月份没有这一天。");
   return { name: nameValue(value.name), month: value.month, day: value.day };
 }
@@ -40,7 +40,7 @@ function dateFields(input) {
   const name = nameValue(input.name);
   if (!dateKinds.some(kind => kind.id === input.kind)) problem(400, "请选择有效的日期类型。");
   if (input.repeat === "annual") {
-    return { ...legacyDayValue(input), kind: input.kind, repeat: "annual" };
+    return { ...annualFields(input), kind: input.kind, repeat: "annual" };
   }
   if (input.repeat !== "once" || !validDay(input.date)) problem(400, "请选择有效的日期。");
   return { name, kind: input.kind, repeat: "once", date: input.date };
@@ -52,7 +52,11 @@ export function changeDates(items, input, id) {
     return [...items, { ...dateFields(input), id }];
   }
   if (!["edit", "remove"].includes(input.action)) problem(400, "请选择有效的日期操作。");
-  if (!items.some(item => item.id === input.id)) problem(409, "日期已变化，请同步后重试。");
+  const old = items.find(item => item.id === input.id);
+  if (!old) problem(409, "日期已变化，请同步后重试。");
+  if (old.kind === "anniversary" && (input.action === "remove" || input.kind !== "anniversary")) {
+    problem(409, "纪念日必须保留，可修改但不可删除或改为其他类型。");
+  }
   if (input.action === "remove") return items.filter(item => item.id !== input.id);
   const next = { ...dateFields(input), id: input.id };
   return items.map(item => item.id === next.id ? next : item);
