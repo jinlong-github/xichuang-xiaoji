@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { encounterAt } from "../demo/participants.js";
-import { storyMoment, beijingDay, encounterAnniversary } from "../demo/story-time.js";
+import { storyMoment, beijingDay } from "../demo/story-time.js";
 import { notes } from "../demo/sample-data.js";
 import { createMarkdown, findNotes, parseNote } from "../demo/markdown.js";
 import { stageOf } from "../demo/journey-data.js";
@@ -21,7 +21,6 @@ test("simulated memories progress from the encounter through daily life", () => 
     if (index) assert.ok(note.occurredAt > chronological[index - 1].occurredAt);
   }
   assert.ok(storyMoment("room").occurredAt > chronological.at(-1).occurredAt);
-  assert.deepEqual(encounterAnniversary, {name: "相遇纪念日", month: 11, day: 22});
 });
 
 test("rainy walk precedes tea on the same day regardless of input order", () => {

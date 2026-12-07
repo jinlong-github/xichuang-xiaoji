@@ -5,7 +5,7 @@ import { mountWorkspaces } from "./workspace.js";
 import { mountSidebar } from "./sidebar.js";
 import { mountDashboard, renderDashboardMemories } from "./dashboard.js";
 import { participants, encounterAt } from "./participants.js";
-import { renderDay, syncDayPermissions } from "./activities.js";
+import { mountDateBoard } from "./date-board.js";
 import { mountGames } from "./games.js";
 import { mountJournal } from "./journal.js";
 import { findNotes } from "./markdown.js";
@@ -102,7 +102,6 @@ function showView(moveFocus = false) {
   refreshWorkspaces?.();
   syncNavigation(anchor || active.dataset.page);
   if (active.dataset.page === "game") mountGames(game, gameContext);
-  if (active.dataset.page === "day") renderDay(document.querySelector("#countdown"));
   if (active.dataset.page === "account") renderAccount(document.querySelector("#account-panel"));
   if (anchor) {
     const section = document.getElementById(anchor);
@@ -219,7 +218,6 @@ function updateAccess() {
   }
   refreshDesk?.syncPermissions();
   refreshWorkspaces?.();
-  syncDayPermissions(document.querySelector("#countdown"));
   if (requestedView() === "room") mountRoom(document.querySelector("#room-demo"));
 }
 
@@ -263,6 +261,8 @@ async function start() {
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
   mountCompanion(document.querySelector("#companions"));
   mountLife(document.querySelector("#life-space"), document.querySelector("#life-home"));
+  mountDateBoard(document.querySelector("#countdown"),
+    document.querySelector("[data-date-home-link]"));
   mountOnlineGames(document.querySelector("#online-games"));
   renderPlanet = mountPlanet(document.querySelector("#planet"), openNote);
   renderMemories(notes);

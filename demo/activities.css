@@ -1,103 +1,16 @@
-.activity-layout,
 .activity-round {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: clamp(1rem, 2.5vw, 1.8rem);
-  align-items: stretch;
+  align-items: center;
 }
-
-.activity-calendar,
-.activity-round,
-.activity-invitation,
-.activity-picker,
-.activity-form {
+.activity-round, .activity-invitation, .activity-picker {
   padding: clamp(1.25rem, 3.5vw, 2.7rem);
   border-radius: 1.5rem;
 }
-
-.activity-calendar {
-  position: relative;
-  display: grid;
-  align-content: center;
-  min-height: 22rem;
-  overflow: hidden;
-  text-align: center;
-  background:
-    radial-gradient(ellipse at 50% 51%, var(--surface) 0, transparent 64%),
-    linear-gradient(145deg, var(--tint), var(--sweet-alt), var(--sweet-lilac));
-  border-color: var(--line);
-  box-shadow: var(--shadow);
+.activity-game-controls h3, .activity-invitation h3, .activity-picker h3 {
+  color: var(--ink); font-size: clamp(1.25rem, 2.5vw, 1.55rem); line-height: 1.5;
 }
-
-.activity-calendar::before {
-  content: "♡";
-  position: absolute; right: -.7rem; top: -3rem;
-  color: color-mix(in srgb, var(--accent) 13%, transparent);
-  font: 16rem/1 var(--serif); transform: rotate(-14deg); pointer-events: none;
-}
-
-.activity-calendar > * {
-  position: relative;
-  margin: .3rem 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.activity-calendar h3 { color: var(--accent-deep); font: 700 1.35rem/1.6 var(--serif); }
-.activity-calendar::after {
-  content: "";
-  position: absolute;
-  inset: .65rem;
-  border: 1px dashed color-mix(in srgb, var(--accent) 35%, var(--line));
-  border-radius: 1.1rem;
-  pointer-events: none;
-}
-.activity-calendar > .muted { color: var(--muted); font-size: .9375rem; }
-
-.activity-number {
-  color: var(--accent);
-  font-family: var(--sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 1rem;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: .3rem;
-  padding-block: 1rem;
-}
-
-.activity-form h3, .activity-game-controls h3, .activity-invitation h3, .activity-picker h3 {
-  color: var(--ink);
-  font-size: clamp(1.25rem, 2.5vw, 1.55rem);
-  line-height: 1.5;
-}
-
-.activity-number strong {
-  font-size: clamp(3.5rem, 9vw, 7rem);
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.activity-number .activity-today {
-  font-size: clamp(2rem, 6vw, 4.5rem);
-}
-
-.activity-form [role="status"]:empty {
-  display: none;
-}
-
-.activity-dates {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .9rem;
-}
-
-.activity-dates input {
-  min-width: 0;
-  width: 100%;
-}
-
 .activity-invitation > button,
 .activity-game-controls > button {
   justify-self: start;
@@ -143,39 +56,21 @@
   background: var(--paper);
 }
 
-.activity-round {
-  align-items: center;
-}
 
-.activity-game-controls, .activity-form { min-width: 0; overflow-wrap: anywhere; }
-.activity-guess input, .activity-form input {
-  min-width: 0;
-  min-height: 2.75rem;
-  font-size: max(1rem, 16px);
-}
-.activity-layout .button, #game .button { min-height: 2.75rem; }
-.activity-guess, .activity-form .field { grid-template-columns: minmax(0, 1fr); }
-.activity-form .field { font-size: .9375rem; color: var(--ink); }
-.activity-form .muted, .activity-game-controls .muted { font-size: 1rem; line-height: 1.8; }
-.activity-guess input:focus-visible, .activity-form input:focus-visible {
-  border-color: var(--accent);
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.activity-game-controls { min-width: 0; overflow-wrap: anywhere; }
+.activity-guess input { min-width: 0; min-height: 2.75rem; font-size: max(1rem, 16px); }
+#game .button { min-height: 2.75rem; }
+.activity-guess { grid-template-columns: minmax(0, 1fr); }
+.activity-game-controls .muted { font-size: 1rem; line-height: 1.8; }
+.activity-guess input:focus-visible {
+  border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 2px;
   background: #fff;
 }
-
 @media (hover: hover) {
   .activity-thumb:hover { border-color: var(--accent); box-shadow: var(--shadow); }
   html[data-motion="on"] .activity-thumb:hover { transform: translateY(-3px); }
 }
-
-@media (max-width: 42rem) {
-  .activity-layout,
-  .activity-round {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .activity-calendar { min-height: 18rem; }
-}
+@media (max-width: 42rem) { .activity-round { grid-template-columns: minmax(0, 1fr); } }
 html[data-motion="off"] .activity-thumb { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   .activity-thumb { transition: none; }
