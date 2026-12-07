@@ -5,6 +5,7 @@ import { extname, resolve, sep } from "node:path";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import { checkPackedData } from "./packed-data-browser.mjs";
 import { checkCoupleWorkflows } from "./couple-workflow-browser.mjs";
+import { checkMailbox } from "./mail-browser.mjs";
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
@@ -79,6 +80,7 @@ try {
   assert.ok(packed.code < baseline.code * .4, JSON.stringify({ baseline, packed }));
   await checkPackedData(browser, url);
   await checkCoupleWorkflows(browser, url);
+  await checkMailbox(browser, url);
   console.log("PASS: bundled release, deferred styles, simulated weak network and large data");
 } finally {
   await browser.close();

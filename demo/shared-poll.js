@@ -10,7 +10,9 @@ export function createSharedPoller(host, doc, timers = browserTimers) {
     timer = null;
   };
   const start = () => {
-    if (!doc.hidden && timer == null) timer = timers.set(() => sync(false), 4000);
+    if (channels.size && !doc.hidden && timer == null) {
+      timer = timers.set(() => sync(false), 4000);
+    }
   };
   const resume = () => { start(); sync(true); };
   host.addEventListener("access:changed", () => sync(true));

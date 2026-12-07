@@ -280,3 +280,33 @@ test("PostgreSQL daily answers keep the pair private and reveal only mutual repl
   assert.equal(history.body.history[0].other, "Second reply");
   assert.equal((await call(env, path, { user: "admin" })).status, 403);
 });
+
+test("PostgreSQL read receipts and replies preserve original sender identity", async t => {
+  const env = await environment(t);
+  const original = fixture();
+  env.resolveIdentity = original.resolveIdentity;
+  t.after(() => original.DB.database.close());
+  await claim(env);
+  const { member } = await import("../tests/access-fixtures.mjs");
+  await member(env, "longlong");
+  await member(env, "jingjing");
+  const path = "/api/room/letters";
+  const first = await call(env, path, { user: "longlong", method: "POST",
+    body: { title: "Hello", message: "Private letter" } });
+  assert.equal(first.status, 201);
+  const letter = first.body.letter;
+  const read = await call(env, path + "/" + letter.id, { user: "jingjing", method: "PATCH",
+    body: { action: "read", revision: letter.revision } });
+  assert.equal(read.status, 200);
+  const sent = await call(env, path, { user: "longlong" });
+  assert.equal(sent.body.letters[0].direction, "sent");
+  assert.equal(sent.body.letters[0].readAt, read.body.letter.readAt);
+  assert.equal(sent.body.letters[0].updatedAt, letter.updatedAt);
+  const reply = await call(env, path, { user: "jingjing", method: "POST",
+    body: { title: "Re: Hello", message: "Reply", replyTo: letter.id } });
+  assert.equal(reply.status, 201);
+  assert.equal(reply.body.letter.replyTo, letter.id);
+  const removed = await call(env, path + "/" + letter.id, { user: "longlong", method: "DELETE",
+    body: { revision: read.body.letter.revision } });
+  assert.equal(removed.status, 200);
+});

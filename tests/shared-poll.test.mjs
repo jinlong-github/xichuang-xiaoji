@@ -36,3 +36,19 @@ test("shared panels use one interval and stop periodic work while hidden", () =>
   host.dispatchEvent(new Event("pageshow"));
   assert.equal(starts, 3);
 });
+
+test("disposed panels leave the shared poller and stop its idle timer", () => {
+  const host = new EventTarget();
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  let calls = 0, stopped = 0;
+  const poller = createSharedPoller(host, doc, {
+    set: () => 1, clear: () => { stopped++; }
+  });
+  const dispose = poller.register({ sync: () => calls++, render() {} });
+  assert.equal(calls, 1);
+  dispose();
+  host.dispatchEvent(new Event("focus"));
+  host.dispatchEvent(new Event("pageshow"));
+  assert.equal(calls, 1);
+  assert.equal(stopped, 1);
+});

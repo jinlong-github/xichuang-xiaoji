@@ -51,6 +51,10 @@ export function previewLetters(data, id, method, body, slot, now) {
   if (!id && method === "GET") return { letters: data.letters.map(item => letterView(item, slot)) };
   if (!id && method === "POST") {
     if (data.letters.length >= 500) fail(409, "情书数量已达上限。");
+    if (body.replyTo !== undefined && (typeof body.replyTo !== "string" ||
+      !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(body.replyTo))) {
+      fail(400, "回信对象无效。");
+    }
     const reply = body.replyTo === undefined ? null :
       data.letters.find(item => item.id === body.replyTo && item.to === slot);
     if (body.replyTo !== undefined && !reply) fail(409, "原信已撤回，请重新确认收件人。");

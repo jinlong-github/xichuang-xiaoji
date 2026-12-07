@@ -129,6 +129,7 @@ async function mutate(state, operation) {
 
 function saveWish(state, wish) {
   state.wishes = [wish, ...state.wishes.filter(item => item.id !== wish.id)];
+  state.wishPage = 0;
 }
 
 function resetWish(state) {
@@ -251,6 +252,7 @@ export function mountSharedRoom(root, plan) {
   if (!canReadPrivate()) { disposeSharedRoom(root); roomNotice(root); return; }
   const old = controllers.get(root);
   if (old && current(old)) { syncControls(old); return; }
+  old?.unsubscribe?.();
   const { id: identity, slot } = accessState().user;
   const view = makeRoomView(root, slot);
   const state = { root, view, identity, slot, wishes: [], letters: [], editing: null, plan,
