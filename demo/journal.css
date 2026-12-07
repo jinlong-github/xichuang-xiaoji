@@ -208,3 +208,14 @@
 [data-raw-editor] textarea { min-height: 20rem; font-family: ui-monospace, monospace; }
 
 #journal [data-structured] { display: grid; gap: 1rem; }
+
+.desk-photo-retain { display: grid; gap: .35rem; min-width: 0; }
+.desk-photo-retain label { display: flex; align-items: center; gap: .5rem; font-size: .8rem;
+  overflow-wrap: anywhere; }
+.desk-photo-retain input { width: auto; flex: none; accent-color: var(--accent); }
+.desk-extra-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem; margin-block: 1rem; }
+.desk-extra-photos figure { margin: 0; min-width: 0; }
+.desk-extra-photos img { display: block; width: 100%; height: auto; border-radius: .7rem;
+  max-height: 40vh; object-fit: contain; }
+@media (max-width: 34rem) { .desk-extra-photos { grid-template-columns: 1fr; } }

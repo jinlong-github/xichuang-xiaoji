@@ -4,6 +4,7 @@ import { previewMode } from "./preview-mode.js";
 import { memoryHeadings, participants } from "./participants.js";
 import { pictureParts, resolveImagePath } from "./markdown.js";
 import { plateDate } from "./album-date.js";
+import { orderedAssets } from "./gallery-model.js";
 import { journeyStages, stageOf, withoutStageTags } from "./journey-data.js";
 
 function stageOptions() {
@@ -80,10 +81,12 @@ export function makeForm() {
     </div>
     <label>${memoryHeadings[0]}<textarea name="mine" rows="3"></textarea></label>
     <label>${memoryHeadings[1]}<textarea name="yours" rows="3"></textarea></label>
-    <label>配图（选填，可在编辑时替换）<input type="file" name="photo"
+    <label>追加照片（选填，最多 8 张）<input type="file" name="photo" multiple
       accept=".jpg,.jpeg,.png,.gif,.webp,.avif"></label>
+    <p class="desk-help">单张最多 8 MiB，本次新照片合计最多 18 MiB。</p>
     <p class="desk-help">支持 JPEG、PNG、GIF、WebP、AVIF。HEIC 照片请先导出为 JPEG。</p>
     <p class="desk-help" data-photo></p>
+    <div class="desk-photo-retain" data-photo-retain hidden></div>
     </div>
     <label data-raw-editor hidden>原始 Markdown
       <textarea name="source" rows="14" spellcheck="false"></textarea>
@@ -189,7 +192,8 @@ export function drawNote(container, note, urls) {
   const sheet = element("div", undefined, "desk-sheet");
   const writing = element("div", undefined, "desk-writing");
   const draft = note.id.startsWith("draft:") && Boolean(note.fields?.mine || note.fields?.yours);
-  const original = draft && note.assets[0];
+  const assets = orderedAssets(note);
+  const original = draft && assets[0];
   writing.append(journalHeading(note, !original));
   if (original) {
     const figure = element("figure", undefined, "desk-photo");
@@ -202,6 +206,15 @@ export function drawNote(container, note, urls) {
   if (draft) {
     draftVoice(writing, note.fields.mine, 0, note, urls);
     draftVoice(writing, note.fields.yours, 1, note, urls);
+    if (assets.length > 1) {
+      const gallery = element("div", undefined, "desk-extra-photos");
+      for (const asset of assets.slice(1)) {
+        const figure = element("figure");
+        placePicture(figure, { ref: asset.path, alt: note.title }, note, urls);
+        gallery.append(figure);
+      }
+      writing.append(gallery);
+    }
   } else {
     importedBody(writing, note, urls);
   }

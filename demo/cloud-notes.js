@@ -1,12 +1,15 @@
 import { parseNote } from "./markdown.js";
 import { makeThumbnail } from "./thumbnail.js";
+import { orderedAssets } from "./gallery-model.js";
 import { previewMode, previewSlot } from "./preview-mode.js";
 import { accessState, apiFetch } from "./access.js";
 import { requireCollectionAccess, requireNoteAction } from "./journal-permissions.js";
 
 function cloudRecord(record) {
   const parsed = parseNote(record.path, record.source);
-  return { ...parsed, ...record, assets: record.assets || [] };
+  const note = { ...parsed, ...record, assets: record.assets || [] };
+  note.assets = orderedAssets(note);
+  return note;
 }
 
 let pendingList;
@@ -66,7 +69,7 @@ async function uploadForm(note, revision) {
   const form = new FormData();
   const assets = [];
   let budget = 18 * 1024 * 1024 - note.assets.reduce((sum, asset) =>
-    sum + (asset.blob?.size || 0), 0);
+    sum + (asset.id && revision !== undefined ? 0 : asset.blob?.size || 0), 0);
   for (const [index, asset] of note.assets.entries()) {
     if (asset.id && revision !== undefined) {
       assets.push({ path: asset.path, id: asset.id });

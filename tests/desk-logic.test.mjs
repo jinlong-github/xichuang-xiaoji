@@ -11,7 +11,9 @@ function desk(t, persist = async () => {}) {
   const controls = new Map();
   const form = {
     elements,
+    querySelectorAll(key) { return key === "[data-keep-photo]" ? (form.keepPhotos || []) : []; },
     querySelector(key) {
+      if (key === "[data-photo-retain]") return null;
       if (!controls.has(key)) controls.set(key, {});
       return controls.get(key);
     },
@@ -33,6 +35,7 @@ function desk(t, persist = async () => {}) {
   return {
     editor, panel, elements, commits, messages, rights,
     control: key => form.querySelector(key),
+    keepPhotos(values) { form.keepPhotos = values; form.oninput(); },
     input(key, value) { elements[key].value = value; form.oninput(); },
     submit() { return form.onsubmit({ preventDefault() {} }); }
   };
@@ -326,4 +329,26 @@ test("plan memory prompts prefill date and place without overwriting an unsaved 
   assert.equal(d.elements.title.value, "一起看海");
   assert.equal(d.elements.mine.value, "留下真实的回忆");
   assert.equal(d.commits.length, 0);
+});
+
+test("adding photos retains previous attachments and removes only unchecked ones", async t => {
+  const d = desk(t);
+  const old = existing("v1", "一起看海");
+  old.assets = [{ id: "one", path: "photos/original.jpg" },
+    { id: "two", path: "photos/old.png" }];
+  d.editor.open(old);
+  d.keepPhotos([{ value: old.assets[0].path, checked: false },
+    { value: old.assets[1].path, checked: true }]);
+  d.elements.photo.files = [
+    new File(["a"], "a.jpg", { type: "image/jpeg" }),
+    new File(["b"], "b.jpg", { type: "image/jpeg" })
+  ];
+  d.input("mine", "新照片");
+  await d.submit();
+  const saved = d.commits[0].note;
+  assert.deepEqual(saved.assets.map(asset => asset.path),
+    ["photos/old.png", "photos/original-2.jpg", "photos/original-3.jpg"]);
+  assert.equal(saved.assets[0], old.assets[1]);
+  assert.equal(saved.photos.length, 3);
+  assert.equal(old.assets.length, 2);
 });

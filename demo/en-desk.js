@@ -2,7 +2,7 @@ export const desk = {
   "请至少写下一段回忆": "Write at least one memory first.",
   "请选择支持的照片格式": "Choose a supported photo format.",
   "写一篇小记": "Write an entry",
-  "已保存一张配图。未选择新文件时沿用原图。": "This entry has a photo. Leave the file field empty to keep it.",
+  "已有配图默认保留，取消勾选后保存即可移除。": "Saved photos are kept. Uncheck to remove on save.",
   "放弃表单中尚未保存的修改？": "Discard your unsaved changes?",
   "保存未完成，表单仍保留。": "Could not save. Your draft is still here.",
   "已保存提交时的内容，之后的修改仍在表单里，可再次保存。":
@@ -31,7 +31,9 @@ export const desk = {
   "日期": "Date",
   "地点（选填）": "Place (optional)",
   "标签（用逗号分隔）": "Tags (comma-separated)",
-  "配图（选填，可在编辑时替换）": "Photo (optional; choose a file to replace it)",
+  "追加照片（选填，最多 8 张）": "Add photos (optional, up to 8)",
+  "单张最多 8 MiB，本次新照片合计最多 18 MiB。": "8 MiB each; 18 MiB total new uploads.",
+  "本次新照片总量不能超过 18 MiB。": "New photos must total at most 18 MiB.",
   "支持 JPEG、PNG、GIF、WebP、AVIF。HEIC 照片请先导出为 JPEG。":
     "JPEG, PNG, GIF, WebP and AVIF are supported. Convert HEIC photos to JPEG " +
     "first.",

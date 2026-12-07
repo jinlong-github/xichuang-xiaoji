@@ -1,7 +1,8 @@
 import { uiMessage } from "./language.js";
 import { memoryHeadings } from "./participants.js";
 import { createMarkdown, parseNote } from "./markdown.js";
-import { download, localPhotoBlob } from "./note-files.js";
+import { download } from "./note-files.js";
+import { readPhotos, showRetainedPhotos } from "./photo-editor.js";
 import { stageOf, tagsForStage, withoutStageTags } from "./journey-data.js";
 import { beijingDay } from "./story-time.js";
 import { can } from "./access.js";
@@ -49,16 +50,8 @@ function readDraft(form, previous) {
   const paragraphs = ["# " + fields.title];
   if (fields.mine) paragraphs.push("## " + memoryHeadings[0], fields.mine);
   if (fields.yours) paragraphs.push("## " + memoryHeadings[1], fields.yours);
-  let assets = previous?.assets || [];
-  const photo = form.elements.photo?.files?.[0] || input.get("photo");
-  if (photo?.name) {
-    const blob = localPhotoBlob(photo);
-    if (!blob) throw new Error("请选择支持的照片格式");
-    const ext = photo.name.split(".").pop().toLowerCase();
-    const path = "photos/original." + ext;
-    assets = [{ path, blob }];
-  }
-  if (assets.length) paragraphs.push("![小记配图](" + assets[0].path + ")");
+  const assets = readPhotos(form, previous, input);
+  for (const asset of assets) paragraphs.push("![小记配图](" + asset.path + ")");
   const source = createMarkdown({ ...fields, tags, body: paragraphs.join("\n\n") });
   const id = previous?.id ?? "draft:" + localId();
   const path = fields.date + "-" + id.slice(6) + ".md";
@@ -75,7 +68,7 @@ function describeForm(form, note) {
   if (form.elements.title) form.elements.title.required = !imported;
   form.querySelector("h2").textContent = note?.id ? "编辑小记" : "写一篇小记";
   form.querySelector("[data-photo]").textContent = note?.assets?.length ?
-    "已保存一张配图。未选择新文件时沿用原图。" : "";
+    "已有配图默认保留，取消勾选后保存即可移除。" : "";
 }
 
 function currentPermissions(state) {
@@ -91,7 +84,11 @@ function syncEditorPermissions(state) {
   const { form, session, allows } = state;
   const missing = currentPermissions(state).find(key => !allows(key));
   form.querySelector("[type=submit]").disabled = Boolean(state.saving || missing);
-  if (form.elements.photo) form.elements.photo.disabled = !allows("photosManage");
+  const photoLocked = state.saving || !allows("photosManage");
+  if (form.elements.photo) form.elements.photo.disabled = photoLocked;
+  for (const control of form.querySelectorAll("[data-keep-photo]")) {
+    control.disabled = photoLocked;
+  }
   if (form.elements.published) {
     const field = form.elements.published;
     const mayWithdraw = field.checked && !session?.note?.published;
@@ -117,6 +114,7 @@ function openEditor(state, note) {
     if (form.elements.published) form.elements.published.checked = Boolean(note?.published);
     if (form.elements.source) form.elements.source.value = note?.source || "";
     state.session = { note, changes: 0 };
+    showRetainedPhotos(form, note);
   }
   state.panel.hidden = false;
   describeForm(form, state.session.note);
@@ -159,6 +157,7 @@ async function saveEditor(state, event) {
   try {
     note = readDraft(form, session.note);
     requireNoteAction("put", session.note, note, state.allows);
+    syncEditorPermissions(state);
     await state.persist(note, session.note?.revision);
   } catch (error) {
     state.notify("保存未完成，表单仍保留。" + error.message);
@@ -171,6 +170,8 @@ async function saveEditor(state, event) {
   const newerInput = sameEditor && session.changes !== changes;
   if (newerInput) {
     session.note = note;
+    if (form.elements.photo) form.elements.photo.value = "";
+    showRetainedPhotos(form, note);
     describeForm(form, note);
     syncEditorPermissions(state);
   } else if (sameEditor) {
