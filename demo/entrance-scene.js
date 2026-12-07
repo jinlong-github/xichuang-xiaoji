@@ -2,7 +2,7 @@ const sceneMarkup = `
 <div class="entrance-ambient"></div>
 <svg class="entrance-art" viewBox="0 0 1122 1402" aria-hidden="true" focusable="false">
   <defs>
-    <image id="entrance-asset-film" href="assets/entrance-cinematic.png"
+    <image id="entrance-asset-film" href="assets/entrance-cinematic.webp"
       x="0" y="0" width="1122" height="1402" preserveAspectRatio="xMidYMid meet"/>
     <radialGradient id="entrance-asset-reveal-light">
       <stop offset=".62" stop-color="#fff"/>

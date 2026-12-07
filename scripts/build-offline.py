@@ -125,7 +125,7 @@ def offline_gallery():
 
 def embed_scene_art(source):
     art = {
-        "assets/entrance-cinematic.png": "image/png",
+        "assets/entrance-cinematic.webp": "image/webp",
         "assets/couple-portrait.webp": "image/webp",
         "assets/room-photo.webp": "image/webp",
         "assets/pet-photo.webp": "image/webp",

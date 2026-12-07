@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 export async function seedLegacyDate(page, url) {
-  await page.goto(url + "assets/entrance-cinematic.png");
+  await page.goto(url + "assets/pet-photo.webp");
   await page.evaluate(async () => {
     const { emptyPreview } = await import("/preview-store.js");
     const data = emptyPreview();

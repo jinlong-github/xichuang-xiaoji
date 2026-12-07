@@ -223,3 +223,7 @@ no-store；腾讯云静态资源使用 ETag 条件请求与 HEAD 长度，未变
 腾讯云 HTTP 响应使用 Node 流式转发及背压，不再通过 arrayBuffer 复制整个响应；
 保留 HEAD、304、独立 Cookie 和私密资源 no-store 语义。底层 COS SDK 仍可能缓冲原图，
 未声称已实现对象存储到客户端的端到端零拷贝。
+
+开场源图保存在 artwork，网页仅发布 WebP。使用 `node scripts/encode-entrance.mjs --write`
+重新生成；完整回归验证实际已提交的 WebP，要求原始尺寸与透明度不变、PSNR ≥ 38 dB、
+文件 ≤ 250000 字节。生成使用锁定依赖中的 sharp，不增加线上图像处理服务。

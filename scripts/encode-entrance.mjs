@@ -2,11 +2,15 @@ import sharp from "sharp";
 import { readFile, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 
-const source = new URL("../demo/assets/entrance-cinematic.png", import.meta.url);
+const source = new URL("../artwork/entrance-cinematic.png", import.meta.url);
+const destination = new URL("../demo/assets/entrance-cinematic.webp", import.meta.url);
 const input = await readFile(source);
-const encoded = await sharp(input).webp({
+const regenerate = process.argv.includes("--write");
+const encoded = regenerate ? await sharp(input).webp({
   quality: 88, effort: 6, alphaQuality: 100, smartSubsample: true
-}).toBuffer();
+}).toBuffer() : await readFile(destination);
+const metadata = await sharp(encoded).metadata();
+if (metadata.format !== "webp") throw Error("Expected a WebP runtime asset");
 
 async function pixels(bytes) {
   return sharp(bytes).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -32,12 +36,5 @@ const psnr = compare(before, after);
 const digest = createHash("sha256").update(encoded).digest("hex");
 console.log("ENTRANCE_METRICS " + JSON.stringify({ source: input.length, bytes: encoded.length,
   width: after.info.width, height: after.info.height, psnr, digest }));
-if (encoded.length >= input.length * .35 || psnr < 32) throw Error("Asset budget not met");
-if (!process.argv[2]) throw Error("Provide the destination WebP path");
-await writeFile(process.argv[2], encoded);
-if (process.argv.includes("--handoff")) {
-  const base64 = encoded.toString("base64");
-  for (let i = 0; i < base64.length; i += 4096) {
-    console.log("ENTRANCE_CHUNK " + i + " " + base64.slice(i, i + 4096));
-  }
-}
+if (encoded.length > 250000 || psnr < 38) throw Error("Asset budget not met");
+if (regenerate) await writeFile(destination, encoded);

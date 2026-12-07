@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-const filmPath = "/assets/entrance-cinematic.png";
+const filmPath = "/assets/entrance-cinematic.webp";
 
 async function openDirect(page, url, route) {
   const requests = [];
@@ -11,7 +11,7 @@ async function openDirect(page, url, route) {
   await page.locator('[data-page="' + route + '"]').waitFor();
   await page.waitForLoadState("load");
   page.off("request", record);
-  assert.equal(requests.filter(path => path === filmPath).length, 0);
+  assert.equal(requests.filter(path => path.includes("/assets/entrance-cinematic.")).length, 0);
   assert.equal(await page.locator("#love-entrance").count(), 0);
   const report = await page.evaluate(() => {
     const entries = performance.getEntriesByType("resource");
@@ -25,17 +25,21 @@ async function openDirect(page, url, route) {
   console.log("STARTUP " + route + " " + JSON.stringify(report));
 }
 
-export async function checkStartupPerformance(browser, url) {
+async function freshPage(browser, check) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  try {
-    const account = await context.newPage();
+  try { await check(await context.newPage()); }
+  finally { await context.close(); }
+}
+
+export async function checkStartupPerformance(browser, url) {
+  await freshPage(browser, async account => {
     await openDirect(account, url, "account");
     const lazy = ["chapter", "timeline", "online-games", "companions", "life-space", "planet"];
     for (const id of lazy) {
       assert.equal(await account.locator("#" + id + " > *").count(), 0, id);
     }
-    await account.close();
-    const page = await context.newPage();
+  });
+  await freshPage(browser, async page => {
     await openDirect(page, url, "album");
     await page.locator(".album-card").first().waitFor();
     await page.evaluate(() => { location.hash = "home"; });
@@ -43,10 +47,10 @@ export async function checkStartupPerformance(browser, url) {
     const response = page.waitForResponse(value => new URL(value.url()).pathname === filmPath);
     await page.locator("#entrance-replay").click();
     await page.locator("#love-entrance[open]").waitFor();
-    const bytes = (await (await response).body()).length;
-    assert.ok(bytes > 0);
+    const asset = await response;
+    assert.equal(asset.headers()["content-type"], "image/webp");
+    const bytes = (await asset.body()).length;
+    assert.ok(bytes > 0 && bytes <= 250000);
     console.log("PASS: direct routes skip cinematic asset; explicit replay loads " + bytes + " B");
-  } finally {
-    await context.close();
-  }
+  });
 }

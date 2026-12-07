@@ -18,8 +18,7 @@ function run(command, args) {
 }
 
 try {
-  run(process.execPath,
-    ["scripts/encode-entrance.mjs", join(folder, "entrance.webp"), "--handoff"]);
+  run(process.execPath, ["scripts/encode-entrance.mjs"]);
   run(process.execPath, [npm, "test"]);
   run(process.execPath, [npm, "run", "test:tencent"]);
   run(python, ["scripts/build-offline.py", join(folder, "index.html")]);

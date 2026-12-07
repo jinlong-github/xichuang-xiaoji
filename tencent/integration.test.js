@@ -47,19 +47,21 @@ function post(env, path, headers, body = {}) {
   return call(env, path, { method: "POST", headers, body });
 }
 
-test("static site serves cinematic PNG bytes and preserves GET/HEAD behavior", async () => {
+test("static site serves cinematic WebP bytes and preserves GET/HEAD behavior", async () => {
   const serve = await staticSite();
-  const path = "/assets/entrance-cinematic.png";
+  const path = "/assets/entrance-cinematic.webp";
   const expected = await readFile(new URL("../demo" + path, import.meta.url));
   const image = await serve(path, "GET");
   assert.equal(image.status, 200);
-  assert.equal(image.headers.get("Content-Type"), "image/png");
+  assert.equal(image.headers.get("Content-Type"), "image/webp");
   assert.equal(image.headers.get("X-Content-Type-Options"), "nosniff");
-  assert.deepEqual([...expected.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.equal(expected.subarray(0, 4).toString(), "RIFF");
+  assert.equal(expected.subarray(8, 12).toString(), "WEBP");
+  assert.ok(expected.length <= 250000);
   assert.deepEqual(Buffer.from(await image.arrayBuffer()), expected);
   const head = await serve(path, "HEAD");
   assert.equal(head.status, 200);
-  assert.equal(head.headers.get("Content-Type"), "image/png");
+  assert.equal(head.headers.get("Content-Type"), "image/webp");
   assert.equal((await head.arrayBuffer()).byteLength, 0);
   assert.equal(head.headers.get("Content-Length"), String(expected.length));
   const tag = image.headers.get("ETag");
@@ -83,6 +85,7 @@ test("static site serves cinematic PNG bytes and preserves GET/HEAD behavior", a
   assert.equal(css.headers.get("Content-Type"), "text/css; charset=utf-8");
   assert.equal((await serve(path, "POST")).status, 404);
   assert.equal((await serve("/assets/missing.png", "GET")).status, 404);
+  assert.equal((await serve("/assets/entrance-cinematic.png", "GET")).status, 404);
   assert.equal((await serve("/../README.md", "GET")).status, 404);
 });
 
