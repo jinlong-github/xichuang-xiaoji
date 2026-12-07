@@ -40,8 +40,8 @@ export function mountPreviewBanner() {
 }
 
 async function clearPreview(button, status) {
-  if (!window.confirm(phrase("清空本浏览器的全部开发测试数据？正式网站的数据不会改变。",
-    "Clear all preview data in this browser? Account data will not change."))) return;
+  if (!window.confirm(phrase("清空本浏览器的其他测试数据？纪念日保留，正式网站不受影响。",
+    "Clear other preview data? Anniversaries and account data will remain."))) return;
   button.disabled = true;
   try {
     await resetPreview();
@@ -75,7 +75,7 @@ export function renderPreviewSettings(root) {
       测试数据不会发送至正式接口；正式登录、账号和权限接口仍保留。</p>
     <div class="room-actions">
       <button type="button" class="button secondary" data-reset-preview
-        data-english-text="Clear preview data">清空测试数据</button>
+        data-english-text="Clear other test data">清空其他测试数据</button>
       ${accountLink}
     </div>
     <p role="status" data-preview-status></p>

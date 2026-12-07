@@ -1,6 +1,9 @@
 export const lifeHomeMarkup = `<div class="life-home-title">
-  <p class="section-kicker" translate="no">LITTLE THINGS TO LOOK FORWARD TO</p>
-  <h2 data-english-text="Our little daily life">我们的小日常</h2>
+  <div><p class="section-kicker" translate="no">LITTLE THINGS TO LOOK FORWARD TO</p>
+    <h2 data-english-text="Our little daily life">我们的小日常</h2></div>
+  <a class="date-home-link" href="#day" data-date-home-link>
+    <span aria-hidden="true">♡</span><strong data-date-home translate="no">—</strong>
+    <span aria-hidden="true">›</span></a>
 </div>
 <div class="life-home-grid">
   <a class="life-home-card" href="#room?tab=life">

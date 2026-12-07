@@ -1,0 +1,59 @@
+.date-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: .6rem; flex-wrap: wrap; margin-bottom: 1rem; color: var(--muted); font-size: .85rem;
+}
+.date-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.date-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center; gap: .65rem; min-width: 0; padding: .85rem;
+  border: 1px solid var(--line); border-radius: 1rem;
+  background: var(--surface); box-shadow: var(--shadow);
+}
+.date-card[data-days="0"] { border-color: var(--accent); background: var(--sweet); }
+.date-icon {
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+  border-radius: .8rem; background: var(--sweet); color: var(--accent); font-size: 1.5rem;
+}
+.date-card[data-date-kind="birthday"] .date-icon { background: var(--sweet-alt); }
+.date-card[data-date-kind="trip"] .date-icon { background: var(--sweet-mint); }
+.date-card[data-date-kind="anniversary"] .date-icon { background: var(--sweet-lilac); }
+.date-copy { display: grid; gap: .2rem; min-width: 0; overflow-wrap: anywhere; }
+.date-copy h3 { font: 700 1.05rem/1.45 var(--serif); }
+.date-category, .date-detail { color: var(--muted); font-size: .75rem; }
+.date-detail { display: flex; flex-wrap: wrap; gap: .4rem; font-variant-numeric: tabular-nums; }
+.date-count {
+  color: var(--accent-deep); font-size: 1rem; text-align: end;
+  font-variant-numeric: tabular-nums; overflow-wrap: anywhere;
+}
+.date-actions { grid-column: 2 / -1; justify-content: flex-end; }
+.date-actions .text-button { font-size: .75rem; }
+.date-editor { margin-bottom: 1rem; max-width: 46rem; }
+.date-editor h2 { color: var(--accent-deep); font-size: 1.15rem; }
+.date-editor-main {
+  display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  gap: .65rem; align-items: end;
+}
+.date-editor-main[data-date-annual] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.date-editor-main[data-date-annual] p { grid-column: 1 / -1; }
+.date-editor select {
+  width: 100%; min-width: 0; padding: .6rem .65rem; border: 1px solid var(--line);
+  border-radius: .75rem; background: var(--paper); color: var(--ink);
+}
+.date-history { margin-top: 1rem; }
+.date-history summary { color: var(--muted); cursor: pointer; padding-block: .5rem; }
+.date-history .date-grid { margin-top: .45rem; }
+.life-home-title { display: flex; flex-wrap: wrap; align-items: end;
+  justify-content: space-between; gap: .5rem; }
+.date-home-link {
+  color: var(--accent-deep); font-size: .8rem; text-decoration: none;
+  display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; overflow-wrap: anywhere;
+}
+.date-home-link > strong { font-weight: 650; }
+@media (max-width: 55rem) { .date-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 34rem) {
+  .date-card { gap: .45rem; padding: .65rem; grid-template-columns: auto minmax(0, 1fr) auto; }
+  .date-icon { width: 2rem; height: 2rem; font-size: 1.2rem; }
+  .date-count { font-size: .85rem; max-width: 6.2rem; }
+  .date-editor-main { grid-template-columns: minmax(0, 1fr); }
+  .date-editor-main[data-date-annual] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
