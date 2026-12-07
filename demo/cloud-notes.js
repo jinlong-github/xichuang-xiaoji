@@ -1,6 +1,6 @@
 import { parseNote } from "./markdown.js";
 import { previewMode, previewSlot } from "./preview-mode.js";
-import { accessState, apiFetch, canReadPrivate } from "./access.js";
+import { accessState, apiFetch } from "./access.js";
 import { requireCollectionAccess, requireNoteAction } from "./journal-permissions.js";
 
 function cloudRecord(record) {

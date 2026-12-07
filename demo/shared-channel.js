@@ -1,4 +1,7 @@
 import { accessState, apiFetch, can, canReadPrivate } from "./access.js";
+import { createSharedPoller } from "./shared-poll.js";
+
+let poller;
 
 function identity(partnerOnly) {
   const user = accessState().user;
@@ -12,8 +15,9 @@ function visible(root) {
 }
 
 export function sharedText(node, cn, en) {
-  node.setAttribute("translate", "no");
-  node.textContent = document.documentElement.lang === "en" ? en : cn;
+  if (node.getAttribute("translate") !== "no") node.setAttribute("translate", "no");
+  const next = document.documentElement.lang === "en" ? en : cn;
+  if (node.textContent !== next) node.textContent = next;
 }
 
 export function sharedStamp(value) {
@@ -94,22 +98,18 @@ async function request(state, change) {
 
 export function mountSharedChannel(config) {
   const state = { config, identity: null, version: 0, busy: false, fresh: false,
-    data: null, message: null };
-  const sync = () => {
-    if (updateIdentity(state) && visible(config.root)) request(state);
+    data: null, message: null, lastPoll: null };
+  const sync = force => {
+    if (!updateIdentity(state) || !visible(config.root) || state.busy) return;
+    const now = Date.now();
+    if (!force && state.lastPoll != null && now - state.lastPoll < (config.pollMs || 4000)) {
+      return;
+    }
+    state.lastPoll = now;
+    request(state);
   };
-  const rerender = () => paint(state);
-  let timer;
-  const start = () => { if (timer == null) timer = setInterval(sync, 4000); sync(); };
-  const stop = () => { clearInterval(timer); timer = null; };
-  window.addEventListener("access:changed", sync);
-  window.addEventListener("focus", sync);
-  window.addEventListener("pageshow", start);
-  window.addEventListener("pagehide", stop);
-  window.addEventListener("journal:view", sync);
-  window.addEventListener("journal:language", rerender);
-  document.addEventListener("visibilitychange", sync);
   paint(state);
-  start();
-  return { sync, put: change => request(state, change) };
+  poller ||= createSharedPoller(window, document);
+  poller.register({ sync, render: () => paint(state) });
+  return { sync: () => sync(true), put: change => request(state, change) };
 }

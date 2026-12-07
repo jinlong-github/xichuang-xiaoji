@@ -1,0 +1,38 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createSharedPoller } from "../demo/shared-poll.js";
+
+test("shared panels use one interval and stop periodic work while hidden", () => {
+  const host = new EventTarget();
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  let callback, starts = 0, stops = 0;
+  const poller = createSharedPoller(host, doc, {
+    set(fn, ms) { assert.equal(ms, 4000); callback = fn; return ++starts; },
+    clear() { stops++; callback = null; }
+  });
+  const calls = [], paint = [];
+  for (let i = 0; i < 12; i++) {
+    poller.register({ sync: force => calls.push([i, force]), render: () => paint.push(i) });
+  }
+  assert.equal(starts, 1);
+  assert.equal(calls.length, 12);
+  callback();
+  assert.equal(calls.filter(([, force]) => !force).length, 12);
+  doc.hidden = true;
+  doc.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(stops, 1);
+  assert.equal(callback, null);
+  host.dispatchEvent(new Event("access:changed"));
+  assert.equal(calls.filter(([, force]) => force).length, 24);
+  doc.hidden = false;
+  doc.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(starts, 2);
+  host.dispatchEvent(new Event("focus"));
+  host.dispatchEvent(new Event("journal:language"));
+  assert.equal(paint.length, 12);
+  assert.equal(calls.filter(([, force]) => force).length, 48);
+  host.dispatchEvent(new Event("pagehide"));
+  assert.equal(stops, 2);
+  host.dispatchEvent(new Event("pageshow"));
+  assert.equal(starts, 3);
+});

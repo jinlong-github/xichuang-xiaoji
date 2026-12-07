@@ -87,10 +87,15 @@ export function mountDashboard() {
   root.innerHTML = dashboardMarkup;
   root.dataset.mounted = "true";
   const pet = root.querySelector(".dashboard-pet");
-  mountSharedChannel({ root: pet, path: "/api/room/pet", field: "pet", render: data => {
-    pet.querySelector("[data-dashboard-pet-level]").textContent = data?.level ?? "—";
-    const progress = pet.querySelector("progress");
-    progress.max = [3, 10, 20, 20][(data?.level || 1) - 1];
-    progress.value = Math.min(data?.count || 0, progress.max);
-  } });
+  mountSharedChannel({ root: pet, path: "/api/room/pet", field: "pet", pollMs: 12000,
+    render: data => {
+      const level = pet.querySelector("[data-dashboard-pet-level]");
+      const next = String(data?.level ?? "—");
+      if (level.textContent !== next) level.textContent = next;
+      const progress = pet.querySelector("progress");
+      const max = [3, 10, 20, 20][(data?.level || 1) - 1];
+      if (progress.max !== max) progress.max = max;
+      const value = Math.min(data?.count || 0, max);
+      if (progress.value !== value) progress.value = value;
+    } });
 }

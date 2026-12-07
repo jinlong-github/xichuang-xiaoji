@@ -240,7 +240,7 @@ function bindNavigation() {
     await refreshAccess();
     if (!deskPage.hidden && canReadPrivate()) refreshDesk?.();
     if (requestedView() === "room") mountRoom(document.querySelector("#room-demo"));
-    if (["planet", "album"].includes(requestedView())) refreshContent();
+    refreshContent();
     refreshCollection?.();
   });
   window.addEventListener("journal:changed", () => {
