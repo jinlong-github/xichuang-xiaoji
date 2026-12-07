@@ -38,6 +38,7 @@ function dateCard(item, actions) {
     button.dataset.dateAction = key;
     controls.append(button);
   };
+  add("回顾回忆", "Revisit memories", "review", () => actions.review(item));
   if (item.days >= 0) add("安排计划", "Make a plan", "plan", () => actions.plan(datePlan(item)));
   if (!item.fixed) {
     add("编辑", "Edit", "edit", () => actions.edit(item));
@@ -47,7 +48,7 @@ function dateCard(item, actions) {
   return card;
 }
 
-function allDates(data, today) {
+export function allDates(data, today) {
   return orderedDates([...encounterDates(today), ...(data?.items || [])], today);
 }
 
@@ -65,8 +66,9 @@ export function syncDateActions(root, meta) {
   const allowed = lifeAllowed(meta, "anniversaryManage");
   root.querySelector("[data-date-add]").disabled = !allowed;
   for (const button of root.querySelectorAll("[data-date-action]")) {
-    button.disabled = button.dataset.dateAction === "plan" ? !lifeAllowed(meta, "notesCreate") :
-      !allowed;
+    const action = button.dataset.dateAction;
+    button.disabled = action === "review" ? !meta.member || !meta.fresh :
+      action === "plan" ? !lifeAllowed(meta, "notesCreate") : !allowed;
   }
 }
 

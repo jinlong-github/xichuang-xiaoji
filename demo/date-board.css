@@ -57,3 +57,12 @@
   .date-editor-main { grid-template-columns: minmax(0, 1fr); }
   .date-editor-main[data-date-annual] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+.date-review { margin-bottom: 1rem; }
+.date-review h2 { font-size: 1.05rem; overflow-wrap: anywhere; }
+.date-memory-list { display: grid; gap: .25rem; }
+.date-memory-row { display: flex; align-items: baseline; gap: .6rem; width: 100%;
+  text-align: start; padding: .55rem; border: 0; border-bottom: 1px solid var(--line);
+  background: transparent; color: var(--ink); overflow-wrap: anywhere; }
+.date-memory-row time { color: var(--muted); flex-shrink: 0; font-size: .8rem; }
+.date-memory-row span { min-width: 0; }

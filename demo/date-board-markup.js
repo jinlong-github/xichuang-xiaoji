@@ -44,6 +44,15 @@ export const dateBoardMarkup = `<div class="date-toolbar">
   </div>
   <p class="life-hint" data-date-conflict translate="no"></p>
 </form>
+<section data-date-review class="date-review room-card" hidden>
+  <div class="room-item-header">
+    <h2 data-review-title translate="no"></h2>
+    <button type="button" class="text-button" data-review-close
+      data-english-text="Close memories">关闭回顾</button>
+  </div>
+  <p class="life-hint" data-review-count role="status" translate="no"></p>
+  <div data-review-list></div>
+</section>
 <div data-date-upcoming class="date-grid"></div>
 <details class="date-history" data-date-history hidden>
   <summary data-english-text="Past dates">已经过去的日子</summary>

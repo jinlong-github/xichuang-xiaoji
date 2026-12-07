@@ -4,6 +4,8 @@ import { mountSharedChannel, sharedText } from "./shared-channel.js";
 import { lifeAllowed, lifeNotice, lifePhrase } from "./life-ui.js";
 import { dateBoardMarkup } from "./date-board-markup.js";
 import { renderDateCards, syncDateActions, paintDateHome } from "./date-board-view.js";
+import { allDates } from "./date-board-view.js";
+import { mountDateMemories } from "./date-memories.js";
 
 const permission = "anniversaryManage";
 const path = "/api/room/dates";
@@ -69,6 +71,7 @@ function paint(state, data, meta) {
     state.renderKey = key;
     renderDateCards(state.root, state, state.actions);
   }
+  state.review.update(allDates(data, state.today), state.today, meta.member && meta.fresh);
   syncDateActions(state.root, meta);
   syncForm(state);
   lifeNotice(state.root.querySelector("[data-date-status]"), meta,
@@ -110,6 +113,9 @@ function bindEditor(state) {
   form.addEventListener("input", () => form.elements.day.setCustomValidity(""));
   form.addEventListener("submit", event => submit(state, event));
   state.actions = {
+    review: item => {
+      if (state.meta.member && state.meta.fresh) state.review.select(item, state.today);
+    },
     plan: prompt => {
       if (lifeAllowed(state.meta, "notesCreate")) state.plan(prompt);
     },
@@ -123,9 +129,11 @@ function bindEditor(state) {
   };
 }
 
-export function mountDateBoard(root, home, plan) {
+export function mountDateBoard(root, home, plan, open) {
   root.innerHTML = dateBoardMarkup;
-  const state = { root, form: root.querySelector("[data-date-form]"), today: beijingDay(), plan };
+  const review = mountDateMemories(root.querySelector("[data-date-review]"), open);
+  const state = { root, form: root.querySelector("[data-date-form]"), today: beijingDay(),
+    plan, review };
   bindEditor(state);
   state.channel = mountSharedChannel({ root, path, field: "dates", permission,
     render: (data, meta) => paint(state, data, meta) });
@@ -150,4 +158,5 @@ export function mountDateBoard(root, home, plan) {
   window.addEventListener("pageshow", start);
   window.addEventListener("pagehide", stop);
   start();
+  return notes => review.entries(notes);
 }

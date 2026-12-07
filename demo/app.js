@@ -51,8 +51,10 @@ let pendingPersonal = false;
 let refreshDecor;
 let refreshWorkspaces;
 let renderPlanet;
+let renderDateMemories;
 const memoryViews = createMemoryViews({
-  home: renderDashboardMemories, album: renderAlbum, planet: entries => {
+  home: renderDashboardMemories, album: renderAlbum, day: entries => renderDateMemories?.(entries),
+  planet: entries => {
     renderPlanet ||= mountPlanet(document.querySelector("#planet"), openNote);
     renderPlanet(entries);
   }
@@ -329,8 +331,8 @@ async function start() {
   refreshDecor = mountDecorStudio(document.querySelector("#decor-studio"), homeWorld);
   mountTogether(document.querySelector("#together-today"), title => writeMemory("daily", title));
   mountLifeHome(document.querySelector("#life-home"));
-  mountDateBoard(document.querySelector("#countdown"),
-    document.querySelector("[data-date-home-link]"), openPlan);
+  renderDateMemories = mountDateBoard(document.querySelector("#countdown"),
+    document.querySelector("[data-date-home-link]"), openPlan, openNote);
   memoryViews.set(findNotes(notes));
   showView();
   await initAccess();
