@@ -1,7 +1,7 @@
 import { accessState } from "./access.js";
 import { sharedText } from "./shared-channel.js";
 import { previewMode } from "./preview-mode.js";
-import { gameSignInLink, onlineGameLink } from "./game-link.js";
+import { gameAccountHash, gameSignInLink, onlineGameLink } from "./game-link.js";
 
 function chooseFromLink(select) {
   const [page, query] = location.hash.slice(1).split("?");
@@ -47,11 +47,14 @@ export function setupOnlineLobby(root, select) {
     login.hidden = offline || document.documentElement.dataset.staticPreview === "true";
     if (!login.hidden) {
       login.href = preview ? url().href : signIn ?
-        gameSignInLink(select.value, document.documentElement.dataset.authProvider) : "#account";
+        gameSignInLink(select.value, document.documentElement.dataset.authProvider) :
+        session.authenticated && !user?.slot && !session.error ? gameAccountHash(select.value) : "#account";
       login.target = !preview && signIn ? "_top" : "_self";
       if (preview) sharedText(login, "前往账号站联机", "Open the account site");
       else if (signIn) sharedText(login, "登录并返回这局游戏", "Sign in and return to this game");
-      else sharedText(login, "检查账户或绑定邀请", "Check your account or accept an invitation");
+      else if (session.authenticated && !user?.slot && !session.error) {
+        sharedText(login, "接受邀请后返回棋局", "Accept an invitation, then return to the game");
+      } else sharedText(login, "检查账户或绑定邀请", "Check your account or accept an invitation");
     }
     buttons.hidden = offline || preview || !partner;
   };
