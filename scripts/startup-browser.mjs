@@ -31,7 +31,47 @@ async function freshPage(browser, check) {
   finally { await context.close(); }
 }
 
+async function checkCover(page, width) {
+  const dialog = page.locator("#love-entrance[open][data-phase=ready]");
+  await dialog.waitFor();
+  const result = await dialog.evaluate(element => {
+    const field = element.querySelector(".entrance-heartfield");
+    const enter = element.querySelector(".entrance-enter");
+    const canvas = element.querySelector(".entrance-flow");
+    const tile = field.querySelector("pattern");
+    const { width, height } = field.getBoundingClientRect();
+    return { width, height, innerHeight, hearts: tile.querySelectorAll("use").length,
+      solid: tile.querySelectorAll(".entrance-heart-solid").length,
+      animations: element.getAnimations({ subtree: true }).length, canvasArea: canvas.width *
+        canvas.height, focused: enter === document.activeElement };
+  });
+  assert.ok(result.width >= width && result.height >= result.innerHeight);
+  assert.ok(result.hearts >= 16 && result.solid >= 5);
+  assert.equal(result.animations, 0);
+  assert.ok(result.canvasArea <= 300 * 150);
+  assert.equal(result.focused, true);
+  await dialog.locator(".entrance-enter").press("Enter");
+  await dialog.waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#main").evaluate(main => main === document.activeElement), true);
+}
+
+export async function checkNeonEntrance(browser, url) {
+  for (const [width, height, action] of [[320, 640, "reduced"], [390, 844, "settle"],
+    [1440, 900, "skip"]]) {
+    const context = await browser.newContext({ viewport: { width, height },
+      reducedMotion: action === "reduced" ? "reduce" : "no-preference" });
+    try {
+      const page = await context.newPage();
+      await page.goto(url + "?mode=demo");
+      if (action === "skip") await page.getByRole("button", { name: "跳过动画" }).click();
+      await checkCover(page, width);
+    } finally { await context.close(); }
+  }
+  console.log("PASS: 320/390/1440 neon hearts, reduced motion, settled cover and keyboard entry");
+}
+
 export async function checkStartupPerformance(browser, url) {
+  await checkNeonEntrance(browser, url);
   await freshPage(browser, async account => {
     await openDirect(account, url, "account");
     const lazy = ["chapter", "timeline", "online-games", "companions", "life-space", "planet"];

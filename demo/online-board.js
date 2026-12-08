@@ -10,7 +10,7 @@ export function matchCanPlay(match, kind, meta) {
 }
 
 export function gameStatus(match, kind) {
-  if (!match?.ready) return ["等待对方上线账号", "Waiting for partner account"];
+  if (!match?.ready) return ["等待对方绑定账号", "Waiting for your partner to link their account"];
   if (!match.game) return ["开启一局异地棋局吧", "Start a game together"];
   const { board, resigned, finished } = match.game;
   if (finished) {

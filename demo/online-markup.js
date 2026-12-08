@@ -37,5 +37,16 @@ export const onlineMarkup = `<div class="room-card online-lobby">
   <p class="room-description" data-match-description
     data-english-text="Separate devices, one shared board. Autosync.">
     两台设备共用一局棋。longlong 先手，jingjing 后手，离开后仍可继续。</p>
+  <p class="muted" data-online-entry hidden>
+    <a href="#account" data-online-login data-english-text="Open account site for online play">
+      前往账号站联机</a>
+  </p>
+  <div data-online-actions hidden>
+    <button class="button" type="button" data-online-share
+      data-english-text="Copy game link">复制对局链接</button>
+    <span data-share-status role="status"></span>
+    <input data-online-link type="url" readonly hidden aria-label="对局链接"
+      data-english-label="Game link">
+  </div>
   ${match("gomoku")}${match("junqi")}
 </div>`;

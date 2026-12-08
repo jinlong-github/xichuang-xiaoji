@@ -75,13 +75,13 @@ test("motion off opens a static gate and requires an explicit immediate Enter", 
   assert.equal(context.dialog.dataset.still, "true");
   t.mock.timers.tick(60000);
   assertGate(context, "ready");
-  assert.deepEqual(context.flow.calls.starts, [true]);
+  assert.deepEqual(context.flow.calls.starts, []);
   click(context);
   assertReleased(context);
   assert.equal(context.main.focuses.length, 1);
 });
 
-test("changing motion preserves the gate and resumes ambience from ready", t => {
+test("changing motion settles without restarting ambient rendering", t => {
   const context = fixture(t);
   context.controller.play();
   motion(context, "off");
@@ -116,7 +116,7 @@ for (const reason of ["visibility", "pagehide"]) {
     if (reason === "visibility") context.document.dispatchEvent(new Event("visibilitychange"));
     else context.window.dispatchEvent(new Event("pageshow"));
     assertGate(context, "ready");
-    assert.equal(context.flow.calls.starts.at(-1), false);
+    assert.deepEqual(context.flow.calls.starts, [false]);
     assert.equal(context.opener.focuses.length, 0);
     assert.equal(context.flow.calls.phases.filter(phase => phase === "hearts").length, 1);
   });
@@ -184,7 +184,7 @@ for (const cleanup of ["native-close", "finish"]) {
   test(cleanup + " safely releases the page and cancels all later phase callbacks", t => {
     const context = fixture(t);
     context.controller.play();
-    t.mock.timers.tick(4000);
+    t.mock.timers.tick(700);
     assert.equal(context.dialog.dataset.copyChanging, "true");
     const title = context.dialog.nodes.h2.textContent;
     if (cleanup === "native-close") context.dialog.close();
@@ -220,7 +220,7 @@ test("manual entry restores its opener and replay starts without the old leaving
 test("dispose is idempotent, releases the lock, and prevents work after reconnection", t => {
   const context = fixture(t);
   context.controller.play();
-  t.mock.timers.tick(4000);
+  t.mock.timers.tick(700);
   assert.equal(context.dialog.dataset.copyChanging, "true");
   context.controller.dispose();
   context.controller.dispose();

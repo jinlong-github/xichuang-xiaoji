@@ -11,14 +11,15 @@
   <title>我们的时光集 · longlong &amp; jingjing</title>
   <style>
     #entrance-loading { display: none; }
-    html[data-entrance-boot="waiting"] { background: #080a15; }
+    html[data-entrance-boot="waiting"] { background: #0c061b; }
     html[data-entrance-boot="waiting"] body > :not(#entrance-loading):not(#love-entrance) {
       visibility: hidden;
     }
     html[data-entrance-boot="waiting"] #entrance-loading[open] {
       display: grid; position: fixed; inset: 0; z-index: 100; margin: 0;
       padding: 2rem; place-content: center; gap: 2rem; text-align: center;
-      color: #f0dfe6; background: #080a15; font-family: system-ui, sans-serif;
+      color: #ffeaf7; font-family: system-ui, sans-serif;
+      background: radial-gradient(ellipse at 50% 65%, #602355, #261237 44%, #0c061b 74%);
     }
     html:has(#entrance-loading[open])[data-entrance-boot="waiting"] { overflow: hidden; }
     html[data-entrance-boot="waiting"]:has(#entrance-loading:not([open]))
@@ -387,16 +388,15 @@
             aria-controls="game-local-panel" data-workspace-choice="local">
             <span data-english-text="Same screen">同屏一起玩</span></button>
           <button type="button" id="game-online-tab" role="tab" aria-selected="false"
-            tabindex="-1" aria-controls="game-online-panel" data-workspace-choice="online"
-            data-requires-private>
-            <span data-english-text="Partner match">双人对局</span></button>
+            tabindex="-1" aria-controls="game-online-panel" data-workspace-choice="online">
+            <span data-english-text="Play online">异地联机</span></button>
         </div>
         <section id="game-local-panel" role="tabpanel" aria-labelledby="game-local-tab"
           data-workspace-panel="local">
           <div id="game"></div>
         </section>
         <section id="game-online-panel" role="tabpanel" aria-labelledby="game-online-tab"
-          data-workspace-panel="online" hidden data-requires-private>
+          data-workspace-panel="online" hidden>
           <div id="online-games"></div>
         </section>
       </div>

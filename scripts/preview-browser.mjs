@@ -224,3 +224,5 @@ try {
   await browser.close();
   await new Promise(resolve => server.close(resolve));
 }
+
+await import("./online-browser.mjs");

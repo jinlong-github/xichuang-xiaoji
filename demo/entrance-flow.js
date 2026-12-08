@@ -11,7 +11,6 @@ const phases = {
     detail: 1, speed: .55, water: .76 },
   ready: { ring: .17, streams: .018, drops: .2, meeting: .025, dust: .65,
     detail: 0, speed: .32, water: .64 },
-  dissolve: openingStyle,
   reveal: { ring: .025, streams: 0, drops: 0, meeting: 0, dust: .12,
     detail: 0, speed: .45, water: 0 }
 };
@@ -246,7 +245,7 @@ function drawHeartDrop(state, path, progress, size, time, opacity, opening = 0) 
 
 function styleAt(state) {
   const target = phases[state.phase];
-  const duration = state.phase === "dissolve" ? 4 : state.phase === "reveal" ? .6 : 1.2;
+  const duration = state.phase === "reveal" ? .6 : .68;
   const blend = ease((state.elapsed - state.changedAt) / duration);
   return Object.fromEntries(Object.keys(target).map(key =>
     [key, mix(state.previous[key], target[key], blend)]));
