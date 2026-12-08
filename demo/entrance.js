@@ -1,12 +1,15 @@
 import { makeEntranceScene } from "./entrance-scene.js";
 import { createHeartFlow } from "./entrance-flow.js";
 
-const beats = [[700, "hands"], [1650, "together"], [4200, "ready"]];
+const beats = [[2200, "meet"], [4700, "hands"], [7400, "together"],
+  [10300, "finale"], [12400, "ready"]];
 const copy = {
   hearts: ["万千心动，都奔向你。", "在所有可能里，我们选择了彼此。"],
-  hands: ["先牵住你。", "再让整个世界，慢慢亮起。"],
-  together: ["幸好，是你。", "人海很大，我的世界刚好有你。"],
-  ready: ["幸好，是你。", "人海很大，我的世界刚好有你。"]
+  meet: ["两道光，刚好相遇。", "从不同的地方出发，在同一刻认出了彼此。"],
+  hands: ["先牵住你。", "指尖碰到的那一刻，世界安静了一点。"],
+  together: ["幸好，是你。", "日子那么长，我想把每一页都写上你。"],
+  finale: ["西窗小记", "把往后的每一天，写成我们的故事。"],
+  ready: ["西窗小记", "把往后的每一天，写成我们的故事。"]
 };
 
 export function shouldPlayEntrance(hash) {

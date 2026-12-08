@@ -55,6 +55,29 @@ async function checkCover(page, width) {
   assert.equal(await page.locator("#main").evaluate(main => main === document.activeElement), true);
 }
 
+const scenes = [
+  ["hearts", "万千心动，都奔向你。", ".entrance-heartfield", "entrance-heartfield-in"],
+  ["meet", "两道光，刚好相遇。", ".entrance-duet-left", "entrance-lights-meet"],
+  ["hands", "先牵住你。", ".entrance-film-window", "entrance-hands-open"],
+  ["together", "幸好，是你。", ".entrance-film-camera", "entrance-camera-open"],
+  ["finale", "西窗小记", ".entrance-title-seal", "entrance-title-seal"]
+];
+
+async function checkFilm(page) {
+  const started = await page.locator("#love-entrance[open]").evaluate(() => performance.now());
+  for (const [phase, title, layer, animation] of scenes) {
+    const dialog = page.locator('#love-entrance[open][data-phase="' + phase + '"]');
+    await dialog.getByRole("heading", { name: title, exact: true }).waitFor();
+    const name = await dialog.locator(layer).evaluate(node => getComputedStyle(node).animationName);
+    assert.equal(name, animation, phase + " should have a distinct visual beat");
+    assert.ok(await dialog.locator(".entrance-enter").isEnabled(), phase + " must allow entry");
+  }
+  await page.locator("#love-entrance[open][data-phase=ready]").waitFor();
+  const elapsed = await page.evaluate(start => performance.now() - start, started);
+  assert.ok(elapsed >= 10000 && elapsed <= 15000, "foreground film time: " + elapsed + "ms");
+  console.log("ENTRANCE_FILM_MS " + Math.round(elapsed));
+}
+
 export async function checkNeonEntrance(browser, url) {
   for (const [width, height, action] of [[320, 640, "reduced"], [390, 844, "settle"],
     [1440, 900, "skip"]]) {
@@ -63,11 +86,12 @@ export async function checkNeonEntrance(browser, url) {
     try {
       const page = await context.newPage();
       await page.goto(url + "?mode=demo");
+      if (action === "settle") await checkFilm(page);
       if (action === "skip") await page.getByRole("button", { name: "跳过动画" }).click();
       await checkCover(page, width);
     } finally { await context.close(); }
   }
-  console.log("PASS: 320/390/1440 neon hearts, reduced motion, settled cover and keyboard entry");
+  console.log("PASS: 320/390/1440 five visual beats, reduced motion, settled cover and keyboard entry");
 }
 
 export async function checkStartupPerformance(browser, url) {

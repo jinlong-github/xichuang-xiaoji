@@ -119,7 +119,7 @@ test("repeated starts and ready ambience share one loop; stop cancels future dra
   assert.ok(state.draws > 0);
   assert.equal(frames.pending.size, 1);
   flow.start();
-  for (const phase of ["hearts", "hands", "together", "reveal", "ready"]) flow.setPhase(phase);
+  for (const phase of ["hearts", "meet", "hands", "together", "finale", "reveal", "ready"]) flow.setPhase(phase);
   assert.equal(frames.pending.size, 1);
   const readyDraws = state.draws;
   for (let frame = 0; frame < 5; frame++) frames.advance();
@@ -237,7 +237,7 @@ test("replaying the trailer retains only one frame and one resize listener", t =
   for (let round = 0; round < 3; round++) {
     flow.setPhase("hearts");
     flow.start();
-    for (const [phase, duration] of [["hands", 700], ["together", 950], ["reveal", 2550]]) {
+    for (const [phase, duration] of [["meet", 2200], ["hands", 2500], ["together", 2700], ["finale", 2900], ["reveal", 2100]]) {
       frames.advance(duration);
       flow.setPhase(phase);
       assert.equal(frames.pending.size, 1);

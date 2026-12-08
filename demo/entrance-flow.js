@@ -1,14 +1,18 @@
 import { paintWater, ringVisibility, streamVisibility } from "./entrance-water.js";
 
 const tau = Math.PI * 2;
-const openingStyle = { ring: .52, streams: .9, drops: .56, meeting: .4, dust: .35,
-  detail: 1, speed: .85, water: .44 };
+const openingStyle = { ring: .54, streams: .16, drops: .46, meeting: .12, dust: .55,
+  detail: .7, speed: .7, water: .25 };
 const phases = {
   hearts: openingStyle,
+  meet: { ring: .46, streams: 1.1, drops: .62, meeting: .72, dust: .35,
+    detail: 1, speed: 1, water: .4 },
   hands: { ring: .4, streams: 1, drops: .6, meeting: .9, dust: .5,
     detail: 1, speed: .85, water: .65 },
   together: { ring: .21, streams: .12, drops: .3, meeting: .15, dust: .85,
     detail: 1, speed: .55, water: .76 },
+  finale: { ring: .22, streams: .015, drops: .15, meeting: .06, dust: .72,
+    detail: .12, speed: .32, water: .5 },
   ready: { ring: .17, streams: .018, drops: .2, meeting: .025, dust: .65,
     detail: 0, speed: .32, water: .64 },
   reveal: { ring: .025, streams: 0, drops: 0, meeting: 0, dust: .12,
