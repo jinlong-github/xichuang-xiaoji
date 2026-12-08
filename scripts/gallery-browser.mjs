@@ -72,6 +72,21 @@ async function checkPhotoDetails(page, card) {
   assert.equal(await card.locator(".album-place").textContent(), "QA coast");
   assert.match(await card.locator(".dateline").textContent(), /2026-11-22/);
   assert.match(await card.getAttribute("aria-label"), /QA gallery memory/);
+  await page.evaluate(() => {
+    const create = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    const blobs = new Map();
+    window.galleryTestBlobs = blobs;
+    URL.createObjectURL = blob => {
+      const url = create(blob);
+      blobs.set(url, blob);
+      return url;
+    };
+    URL.revokeObjectURL = url => {
+      blobs.delete(url);
+      revoke(url);
+    };
+  });
   await card.click();
   const reader = page.locator("#reader[open]");
   await reader.waitFor();
@@ -80,8 +95,8 @@ async function checkPhotoDetails(page, card) {
   assert.match(await reader.locator(".photo-caption .dateline").textContent(), /2026-11-22/);
   assert.match(await reader.getAttribute("aria-label"), /QA gallery memory/);
   const bytes = await reader.locator(".photo-caption a").evaluate(async link => {
-    const response = await fetch(link.href);
-    const digest = await crypto.subtle.digest("SHA-256", await response.arrayBuffer());
+    const original = window.galleryTestBlobs.get(link.href);
+    const digest = await crypto.subtle.digest("SHA-256", await original.arrayBuffer());
     return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
   });
   assert.equal(bytes, (await storedAssets(page))[0].hash);
@@ -187,9 +202,9 @@ async function checkComposition(page) {
     composition("compositionend");
     const cancelled = [count(), redraws()];
     composition("compositionstart");
-    field.value = "Sunset";
+    field.value = "Sunset Beach";
     composition("compositionend");
-    input("ＳＵＮＳＥＴ");
+    input("ＳＵＮＳＥＴ BEACH");
     const equivalent = [count(), redraws()];
     input("");
     const cleared = [count(), redraws()];
