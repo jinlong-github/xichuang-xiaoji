@@ -52,6 +52,8 @@ test("development preview is opt-in by page; mode cannot change within a documen
   assert.equal(previewMode(), false);
   globalThis.document = { documentElement: { dataset: { devPreview: "true" } } };
   assert.equal(previewMode(), true);
+  globalThis.document = { documentElement: { dataset: { accountRelease: "true" } } };
+  assert.equal(previewMode(), false, "stale demo choice and forced query cannot affect production");
   globalThis.location.search = "?mode=account";
   globalThis.document = { documentElement: {
     dataset: { devPreview: "true", staticPreview: "true" }

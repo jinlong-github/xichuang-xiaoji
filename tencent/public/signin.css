@@ -1,0 +1,22 @@
+:root { color-scheme: light; font: 100%/1.55 system-ui, sans-serif; color: #402838; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center;
+  background: radial-gradient(ellipse at 12% 10%, #ffdcea, transparent 58%),
+    radial-gradient(ellipse at 92% 88%, #eedbff, transparent 58%), #fff6fa;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom)); }
+.signin-card { width: min(100%, 27rem); padding: clamp(1.15rem, 5vw, 2.25rem);
+  background: #fffdfd; border: 1px solid #edcedf; border-radius: 1.5rem;
+  box-shadow: 0 1.2rem 3rem #b87caa26; }
+.signin-brand { color: #8b3766; letter-spacing: .1em; }
+h1 { margin: .45rem 0 .35rem; font: 600 clamp(1.6rem, 6vw, 2.1rem)/1.3 Georgia, serif; }
+p { margin: .4rem 0 1rem; color: #674858; }
+.signin-game { padding: .45rem .7rem; color: #5c3471; background: #f5eafa; border-radius: .6rem; }
+form, label { display: grid; gap: .5rem; }
+form { gap: .9rem; }
+input, button { width: 100%; min-height: 2.75rem; padding: .55rem .7rem; border-radius: .6rem;
+  border: 1px solid #a77391; background: #fff; color: inherit; font: inherit; }
+button { border-color: transparent; color: #fff; background: #8d2d6a; cursor: pointer; }
+button:disabled { opacity: .69; cursor: wait; }
+a { color: #7c3166; display: inline-flex; align-items: center; min-height: 2.75rem; }
+:focus-visible { outline: 3px solid #692e84; outline-offset: 3px; }
+[role="status"] { margin: -.35rem 0 0; color: #842b59; }

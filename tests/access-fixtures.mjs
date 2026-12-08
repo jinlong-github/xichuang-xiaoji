@@ -25,10 +25,11 @@ class Query {
 }
 
 class TestDatabase {
-  constructor() {
-    this.database = new DatabaseSync(":memory:");
+  constructor({ file = ":memory:", initialize = true } = {}) {
+    this.database = new DatabaseSync(file);
     this.pending = Promise.resolve();
     this.database.exec("PRAGMA foreign_keys=ON");
+    if (!initialize) return;
     const directory = new URL("../drizzle/", import.meta.url);
     for (const file of readdirSync(directory).filter(name => name.endsWith(".sql")).sort()) {
       this.database.exec(readFileSync(new URL(file, directory), "utf8"));
@@ -56,10 +57,10 @@ class TestDatabase {
   }
 }
 
-export function fixture() {
+export function fixture(options) {
   const objects = new Map();
   return { resolveIdentity: req => peopleByRequest.get(req),
-    DB: new TestDatabase(), ACCESS_ADMIN_EMAIL: "owner@example.test", objects,
+    DB: new TestDatabase(options), ACCESS_ADMIN_EMAIL: "owner@example.test", objects,
     BUCKET: {
       async put(key, bytes) { objects.set(key, new Uint8Array(bytes)); },
       async get(key) { return objects.has(key) ? { body: objects.get(key) } : null; },

@@ -13,6 +13,7 @@ function remember(key, value) {
 }
 
 function chooseMode(location, data) {
+  if (data?.accountRelease === "true") return false;
   if (data?.devPreview !== "true" || data.offline === "true" ||
     location?.protocol === "file:") return false;
   if (data.staticPreview === "true") return true;
