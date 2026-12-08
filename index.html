@@ -8,20 +8,21 @@
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none';">
-  <meta name="preview-source" content="e0d1f0cf80e93bcb5fd99b819fa0e8d02962a670">
+  <meta name="preview-source" content="869125a6a54018bcde938b026d62e2744097ef71">
   <meta name="theme-color" content="#fff6f9">
   <meta name="description" content="longlong 和 jingjing 的恋爱时光集，记录相遇到相爱的每一天。">
   <title>我们的时光集 · longlong &amp; jingjing</title>
   <style>
     #entrance-loading { display: none; }
-    html[data-entrance-boot="waiting"] { background: #080a15; }
+    html[data-entrance-boot="waiting"] { background: #0c061b; }
     html[data-entrance-boot="waiting"] body > :not(#entrance-loading):not(#love-entrance) {
       visibility: hidden;
     }
     html[data-entrance-boot="waiting"] #entrance-loading[open] {
       display: grid; position: fixed; inset: 0; z-index: 100; margin: 0;
       padding: 2rem; place-content: center; gap: 2rem; text-align: center;
-      color: #f0dfe6; background: #080a15; font-family: system-ui, sans-serif;
+      color: #ffeaf7; font-family: system-ui, sans-serif;
+      background: radial-gradient(ellipse at 50% 65%, #602355, #261237 44%, #0c061b 74%);
     }
     html:has(#entrance-loading[open])[data-entrance-boot="waiting"] { overflow: hidden; }
     html[data-entrance-boot="waiting"]:has(#entrance-loading:not([open]))
@@ -30,7 +31,7 @@
     }
   </style>
   <script src="boot-b8dd0e06fa1261eb.js"></script>
-  <link rel="stylesheet" href="style-88b56fddc5d1321a.css">
+  <link rel="stylesheet" href="style-e8c612ccd311d50e.css">
   <link rel="stylesheet" data-feature-style="game" data-href="game-a8aa5795c74f056a.css">
   
   
@@ -391,16 +392,15 @@
             aria-controls="game-local-panel" data-workspace-choice="local">
             <span data-english-text="Same screen">同屏一起玩</span></button>
           <button type="button" id="game-online-tab" role="tab" aria-selected="false"
-            tabindex="-1" aria-controls="game-online-panel" data-workspace-choice="online"
-            data-requires-private>
-            <span data-english-text="Partner match">双人对局</span></button>
+            tabindex="-1" aria-controls="game-online-panel" data-workspace-choice="online">
+            <span data-english-text="Play online">异地联机</span></button>
         </div>
         <section id="game-local-panel" role="tabpanel" aria-labelledby="game-local-tab"
           data-workspace-panel="local">
           <div id="game"></div>
         </section>
         <section id="game-online-panel" role="tabpanel" aria-labelledby="game-online-tab"
-          data-workspace-panel="online" hidden data-requires-private>
+          data-workspace-panel="online" hidden>
           <div id="online-games"></div>
         </section>
       </div>
@@ -492,6 +492,6 @@
       aria-label="关闭阅读"><span aria-hidden="true">×</span> 关闭</button></div>
     <div id="reader-content" class="reader-body"></div>
   </dialog>
-  <script type="module" src="site-D5UFNHME.js"></script>
+  <script type="module" src="site-NNPKG6XH.js"></script>
 </body>
 </html>

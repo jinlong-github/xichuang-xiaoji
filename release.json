@@ -1,22 +1,22 @@
 {
-  "entry": "site-D5UFNHME.js",
+  "entry": "site-NNPKG6XH.js",
   "boot": "boot-b8dd0e06fa1261eb.js",
   "chunks": [
-    "chunk-NMBFAASG.js",
-    "site-D5UFNHME.js",
+    "chunk-RR6VLN4U.js",
+    "site-NNPKG6XH.js",
     "chunk-MSA5CWSE.js",
     "chunk-OKSYBUET.js",
     "chunk-75Q7J5OY.js",
     "chunk-EKJH4PKD.js",
-    "chunk-JMZS3XPX.js",
+    "chunk-FMNQ4LRZ.js",
     "chunk-OQ6NOMMI.js",
     "chunk-P7RLESHL.js",
     "chunk-BFTGLG4C.js",
-    "chunk-EYDHXJY4.js",
-    "chunk-FO5SQQ7U.js",
-    "chunk-JKF2CP7Z.js",
+    "chunk-4Z5K3HDW.js",
+    "chunk-KX5YRGQR.js",
+    "chunk-3UWDPJZ4.js",
     "chunk-RYA2GLKH.js",
-    "chunk-UIOIUQFT.js",
+    "chunk-X24BBCVR.js",
     "chunk-YROKGMPJ.js",
     "chunk-5O5HSOZO.js",
     "chunk-24EVUURI.js",
@@ -27,7 +27,7 @@
     "chunk-RC47HMSQ.js"
   ],
   "styles": [
-    "style-88b56fddc5d1321a.css",
+    "style-e8c612ccd311d50e.css",
     "game-a8aa5795c74f056a.css"
   ]
 }
