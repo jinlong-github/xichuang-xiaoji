@@ -184,7 +184,7 @@ for (const cleanup of ["native-close", "finish"]) {
   test(cleanup + " safely releases the page and cancels all later phase callbacks", t => {
     const context = fixture(t);
     context.controller.play();
-    t.mock.timers.tick(700);
+    t.mock.timers.tick(2200);
     assert.equal(context.dialog.dataset.copyChanging, "true");
     const title = context.dialog.nodes.h2.textContent;
     if (cleanup === "native-close") context.dialog.close();
@@ -220,7 +220,7 @@ test("manual entry restores its opener and replay starts without the old leaving
 test("dispose is idempotent, releases the lock, and prevents work after reconnection", t => {
   const context = fixture(t);
   context.controller.play();
-  t.mock.timers.tick(700);
+  t.mock.timers.tick(2200);
   assert.equal(context.dialog.dataset.copyChanging, "true");
   context.controller.dispose();
   context.controller.dispose();

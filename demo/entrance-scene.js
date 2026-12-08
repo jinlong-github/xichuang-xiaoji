@@ -40,6 +40,29 @@ const portalMarkup = `
   <path class="entrance-portal-line" stroke="url(#entrance-asset-neon)" d="${heartPath}"/>
 </svg>`;
 
+const duetMarkup = `
+<svg class="entrance-duet" viewBox="0 0 600 270" focusable="false">
+  <defs>
+    <linearGradient id="entrance-asset-duet" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop stop-color="#ff59b8"/><stop offset=".48" stop-color="#ffdbed"/>
+      <stop offset="1" stop-color="#a88bff"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke="url(#entrance-asset-duet)" stroke-linecap="round">
+    <path class="entrance-duet-left" pathLength="100"
+      d="M12 50 C164 -25 181 218 300 135 C415 56 463 105 580 212"/>
+    <path class="entrance-duet-right" pathLength="100"
+      d="M588 50 C436 -25 419 218 300 135 C185 56 137 105 20 212"/>
+  </g>
+  <g class="entrance-contact">
+    <circle cx="300" cy="135" r="19"/><circle cx="300" cy="135" r="31"/>
+  </g>
+</svg>
+<svg class="entrance-title-seal" viewBox="0 0 180 28" focusable="false">
+  <path d="M2 14h55m66 0h55M73 14h6m22 0h6" stroke="currentColor" fill="none"/>
+  <use href="#entrance-asset-heart" x="81" y="4" width="18" height="20"/>
+</svg>`;
+
 const sceneMarkup = `
 <div class="entrance-ambient"></div>
 <svg class="entrance-art" viewBox="0 0 1122 1402" aria-hidden="true" focusable="false">
@@ -64,6 +87,7 @@ const sceneMarkup = `
   </g>
 </svg>
 ${portalMarkup}
+${duetMarkup}
 <canvas class="entrance-flow" aria-hidden="true"></canvas>
 <div class="entrance-vignette"></div>`;
 
