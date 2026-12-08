@@ -70,3 +70,35 @@ test("a shared channel is visible through either of its connected views", () => 
   board.isConnected = false;
   assert.equal(sharedRootsVisible([board, home], doc), false);
 });
+
+test("active partner waits use one faster timer without speeding unrelated panels", () => {
+  const host = new EventTarget();
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  const active = new Map();
+  let timer = 0, waiting = false, normal = 0, game = 0;
+  const poller = createSharedPoller(host, doc, {
+    set(fn, ms) { active.set(++timer, { fn, ms }); return timer; },
+    clear(id) { active.delete(id); }
+  });
+  poller.register({ sync: force => { if (!force) normal++; }, render() {} });
+  poller.register({ sync: force => { if (!force) game++; }, fast: () => waiting,
+    render() {} });
+  const current = () => {
+    assert.equal(active.size, 1);
+    return active.values().next().value;
+  };
+  assert.equal(current().ms, 4000);
+  waiting = true;
+  poller.refresh();
+  assert.equal(current().ms, 1000);
+  for (let step = 0; step < 3; step++) current().fn();
+  assert.deepEqual([normal, game], [0, 3]);
+  current().fn();
+  assert.deepEqual([normal, game], [1, 4]);
+  waiting = false;
+  poller.refresh();
+  assert.equal(current().ms, 4000);
+  doc.hidden = true;
+  doc.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(active.size, 0);
+});

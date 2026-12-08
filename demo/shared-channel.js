@@ -38,6 +38,7 @@ function paint(state) {
     identity: state.identity,
     editable: !!state.identity && state.fresh && can(config.permission || "notesEdit"),
     message: state.message });
+  if (config.fastWhen) poller?.refresh();
 }
 
 function updateIdentity(state) {
@@ -102,16 +103,18 @@ export function mountSharedChannel(config) {
   const state = { config, identity: null, version: 0, busy: false, fresh: false,
     data: null, message: null, lastPoll: null };
   const roots = [config.root, ...(config.additionalRoots || [])];
+  const fast = () => Boolean(state.identity && state.fresh &&
+    config.fastWhen?.(state.data) && sharedRootsVisible(roots, document));
   const sync = force => {
     if (!updateIdentity(state) || !sharedRootsVisible(roots, document) || state.busy) return;
     const now = Date.now();
-    const pollMs = config.pollMs;
+    const pollMs = fast() ? 1000 : config.fastWhen ? 4000 : config.pollMs;
     if (!force && pollMs && state.lastPoll != null &&
         now - state.lastPoll < pollMs - 100) return;
     state.lastPoll = now;
     request(state);
   };
   paint(state);
-  registerSharedPanel({ sync, render: () => paint(state) });
+  registerSharedPanel({ sync, fast, render: () => paint(state) });
   return { sync: () => sync(true), put: change => request(state, change) };
 }

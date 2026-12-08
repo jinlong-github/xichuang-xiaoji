@@ -7,39 +7,46 @@ const browserTimers = { set: (fn, ms) => setInterval(fn, ms), clear: id => clear
 
 export function createSharedPoller(host, doc, timers = browserTimers) {
   const channels = new Set();
-  let timer = null;
+  let timer = null, interval = 0, elapsed = 0, suspended = false;
   const sync = force => { for (const channel of channels) channel.sync(force); };
   const stop = () => {
     if (timer != null) timers.clear(timer);
     timer = null;
   };
-  const start = () => {
-    if (channels.size && !doc.hidden && timer == null) {
-      timer = timers.set(() => sync(false), 4000);
+  const tick = step => {
+    elapsed += step;
+    if (elapsed >= 4000) { elapsed %= 4000; sync(false); }
+    else for (const channel of channels) {
+      if (channel.fast?.()) channel.sync(false);
     }
+    refresh();
   };
-  const resume = () => { start(); sync(true); };
-  host.addEventListener("access:changed", () => sync(true));
-  host.addEventListener("focus", () => sync(true));
-  host.addEventListener("journal:view", () => sync(true));
+  const refresh = () => {
+    const next = [...channels].some(channel => channel.fast?.()) ? 1000 : 4000;
+    if (doc.hidden || suspended || !channels.size) { stop(); return; }
+    if (timer != null && interval === next) return;
+    stop();
+    interval = next;
+    timer = timers.set(() => tick(next), next);
+  };
+  const syncNow = () => { sync(true); refresh(); };
+  host.addEventListener("access:changed", syncNow);
+  host.addEventListener("focus", syncNow);
+  host.addEventListener("online", syncNow);
+  host.addEventListener("journal:view", syncNow);
   host.addEventListener("journal:language", () => {
     for (const channel of channels) channel.render();
   });
-  host.addEventListener("pageshow", resume);
-  host.addEventListener("pagehide", stop);
-  doc.addEventListener("visibilitychange", () => {
-    if (doc.hidden) stop();
-    else resume();
-  });
+  host.addEventListener("pageshow", () => { suspended = false; syncNow(); });
+  host.addEventListener("pagehide", () => { suspended = true; stop(); });
+  doc.addEventListener("visibilitychange", () => { if (doc.hidden) stop(); else syncNow(); });
   return {
+    refresh,
     register(channel) {
       channels.add(channel);
-      start();
       channel.sync(true);
-      return () => {
-        channels.delete(channel);
-        if (!channels.size) stop();
-      };
+      refresh();
+      return () => { channels.delete(channel); refresh(); };
     }
   };
 }

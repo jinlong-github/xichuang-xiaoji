@@ -214,54 +214,39 @@ test("disposal before the first start removes subscriptions and prevents later w
   assert.equal(canvas.getAttribute("data-ready"), "false");
 });
 
-test("dissolve restores water over four seconds and joins hearts without a position reset", t => {
+test("phase changes retain the running canvas and one frame", t => {
   const { flow, frames, state, canvas } = fixture(t);
-  flow.setPhase("ready");
   flow.start();
   frames.advance(0);
-  const before = state.draws;
-  flow.setPhase("dissolve");
-  assert.equal(state.draws, before);
-  frames.advance(50);
-  const early = state.energy;
-  frames.advance(1950);
-  const middle = state.energy;
-  frames.advance(2000);
-  assert.ok(early < middle, "incoming water fades in instead of appearing at full strength");
-  assert.ok(middle < state.energy, "dissolve continues developing through its fourth second");
-  const seam = state.points.map(point => [...point]);
-  const painted = state.draws;
-  flow.setPhase("hearts");
-  assert.equal(state.draws, painted, "a phase change does not clear or restart the canvas");
+  const points = state.points.map(point => [...point]);
+  const draws = state.draws;
+  flow.setPhase("hands");
+  assert.equal(state.draws, draws);
   frames.host.dispatchEvent(new Event("resize"));
-  assert.deepEqual(state.points, seam, "the next cycle retains the current water positions");
-  assert.equal(canvas.getAttribute("data-ready"), "true");
-  assert.equal(frames.pending.size, 1);
+  assert.deepEqual(state.points, points, "phase transitions retain continuous positions");
+  for (const phase of ["together", "reveal"]) {
+    flow.setPhase(phase);
+    frames.advance(1000);
+    assert.equal(frames.pending.size, 1);
+    assert.equal(canvas.getAttribute("data-ready"), "true");
+  }
 });
 
-test("repeated 28-second cycles retain one frame loop and a fixed set of listeners", t => {
-  const { flow, frames, state, canvas } = fixture(t);
-  const timing = [["hearts", 4], ["hands", 4], ["together", 8], ["ready", 8], ["dissolve", 4]];
-  flow.start();
-  frames.advance(0);
-  const listeners = frames.listenerCount();
-  const first = state.points.map(point => [...point]);
+test("replaying the trailer retains only one frame and one resize listener", t => {
+  const { flow, frames, canvas } = fixture(t);
   for (let round = 0; round < 3; round++) {
-    for (const [phase, seconds] of timing) {
-      const before = state.draws;
+    flow.setPhase("hearts");
+    flow.start();
+    for (const [phase, duration] of [["hands", 700], ["together", 950], ["reveal", 2550]]) {
+      frames.advance(duration);
       flow.setPhase(phase);
-      assert.equal(state.draws, before);
-      for (let second = 0; second < seconds; second++) {
-        frames.advance(1000);
-        assert.equal(frames.pending.size, 1);
-        assert.equal(frames.listenerCount(), listeners);
-        assert.equal(canvas.getAttribute("data-ready"), "true");
-      }
+      assert.equal(frames.pending.size, 1);
+      assert.equal(frames.listenerCount(), 1);
+      assert.equal(canvas.getAttribute("data-ready"), "true");
     }
+    flow.stop();
+    assert.equal(frames.pending.size, 0);
   }
-  assert.notDeepEqual(state.points, first);
-  flow.stop();
-  assert.equal(frames.pending.size, 0);
   flow.dispose();
   assert.equal(frames.listenerCount(), 0);
 });

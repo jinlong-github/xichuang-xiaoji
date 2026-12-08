@@ -1,9 +1,9 @@
 import { mountSharedChannel, sharedText } from "./shared-channel.js";
 import { makeOnlineBoard, drawOnlineBoard, matchCanPlay } from "./online-board.js";
-import { gameStatus, chooseJunqi } from "./online-board.js";
+import { gameStatus, chooseJunqi, matchTurn } from "./online-board.js";
 
 import { onlineMarkup } from "./online-markup.js";
-import { previewMode } from "./preview-mode.js";
+import { setupOnlineLobby } from "./online-lobby.js";
 
 function seatLabel(match, kind) {
   if (!match) return ["登录后开始", "Sign in to play"];
@@ -13,6 +13,15 @@ function seatLabel(match, kind) {
   const team = match.game?.board.camps[match.seat];
   return team ? [name + (team === "red" ? " · 红方" : " · 蓝方"),
     name + (team === "red" ? " · Red" : " · Blue")] : [name, name];
+}
+
+function paintBoard(state) {
+  const { cells, match, kind, selected, meta } = state;
+  const key = JSON.stringify([match?.revision, match?.seat, selected,
+    matchCanPlay(match, kind, meta), document.documentElement.lang]);
+  if (state.paintKey === key) return;
+  state.paintKey = key;
+  drawOnlineBoard(cells, match, kind, selected, meta);
 }
 
 function render(state, match, meta) {
@@ -34,7 +43,7 @@ function render(state, match, meta) {
     Boolean(match.game && !match.game.finished);
   host.querySelector("[data-online-resign]").disabled = !match?.game || match.game.finished ||
     !meta.editable || meta.busy;
-  drawOnlineBoard(state.cells, match, state.kind, state.selected, meta);
+  paintBoard(state);
 }
 
 function choose(state, index) {
@@ -46,7 +55,7 @@ function choose(state, index) {
   const next = chooseJunqi(state.match.game.board, state.selected, index);
   state.selected = next.selected;
   if (next.action) state.channel.put(next.action);
-  else drawOnlineBoard(state.cells, state.match, state.kind, state.selected, state.meta);
+  else paintBoard(state);
 }
 
 function mountMatch(host) {
@@ -54,7 +63,10 @@ function mountMatch(host) {
   state.cells = makeOnlineBoard(host.querySelector(".online-board"), state.kind,
     index => choose(state, index));
   state.channel = mountSharedChannel({ root: host, path: "/api/room/game/" + state.kind,
-    field: "match", partnerOnly: true, render: (match, meta) => render(state, match, meta) });
+    field: "match", partnerOnly: true,
+    fastWhen: match => match?.ready && (!match.game || (!match.game.finished &&
+      matchTurn(match, state.kind) !== match.seat)),
+    render: (match, meta) => render(state, match, meta) });
   host.querySelector("[data-online-start]").addEventListener("click", () =>
     state.channel.put({ action: "start" }));
   host.querySelector("[data-online-resign]").addEventListener("click", () => {
@@ -70,14 +82,10 @@ export function mountOnlineGames(root) {
   if (!root || root.dataset.mounted) return;
   root.dataset.mounted = "true";
   root.innerHTML = onlineMarkup;
-  if (previewMode()) {
-    const description = root.querySelector("[data-match-description]");
-    description.textContent = "切换页首角色，或使用同一浏览器的两个标签页轮流下棋。";
-    description.dataset.englishText = "Switch roles, or play across two tabs in this browser.";
-  }
   const panels = [...root.querySelectorAll("[data-online-kind]")];
   const channels = new Map();
   const select = root.querySelector("select");
+  setupOnlineLobby(root, select);
   const activate = () => {
     for (const panel of panels) {
       panel.hidden = panel.dataset.onlineKind !== select.value;

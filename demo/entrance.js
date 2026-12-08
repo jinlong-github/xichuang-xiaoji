@@ -1,6 +1,7 @@
 import { makeEntranceScene } from "./entrance-scene.js";
 import { createHeartFlow } from "./entrance-flow.js";
 
+const beats = [[700, "hands"], [1650, "together"], [4200, "ready"]];
 const copy = {
   hearts: ["万千心动，都奔向你。", "在所有可能里，我们选择了彼此。"],
   hands: ["先牵住你。", "再让整个世界，慢慢亮起。"],
@@ -28,15 +29,14 @@ function setCopy(state, phase, immediate) {
   if (immediate || state.still || document.hidden) apply();
   else {
     state.dialog.dataset.copyChanging = "true";
-    later(state, 650, apply);
+    later(state, 220, apply);
   }
 }
 
 function setPhase(state, phase, immediate = false) {
-  const previous = state.dialog.dataset.phase;
   state.dialog.dataset.phase = phase;
   state.flow?.setPhase(phase);
-  setCopy(state, phase, immediate || previous === "dissolve");
+  setCopy(state, phase, immediate);
 }
 
 function setMotion(state) {
@@ -50,23 +50,24 @@ function stopTimers(state) {
   state.dialog.removeAttribute("data-copy-changing");
 }
 
-function syncFlow(state, paused = false) {
-  if (paused) {
-    if (state.flowMode !== null) state.flow?.stop();
-    state.flowMode = null;
-  } else if (state.flowMode !== state.still) {
-    state.flow?.start(state.still);
-    state.flowMode = state.still;
-  }
+function startFlow(state) {
+  if (state.drawing) return;
+  state.flow?.start(false);
+  state.drawing = true;
+}
+
+function stopFlow(state) {
+  if (!state.drawing) return;
+  state.flow?.stop();
+  state.drawing = false;
 }
 
 function finishEntrance(state, restoreFocus = true) {
   if (!state.active) return;
   state.active = false;
   state.leaving = false;
-  state.suspended = false;
   stopTimers(state);
-  syncFlow(state, true);
+  stopFlow(state);
   document.documentElement.removeAttribute("data-intro-active");
   state.dialog.removeAttribute("data-leaving");
   if (state.dialog.open) state.dialog.close();
@@ -86,30 +87,23 @@ function later(state, delay, callback) {
   state.timers.add(timer);
 }
 
-function scheduleCycle(state, fromReady = false) {
-  if (!state.active || state.leaving || state.still || state.suspended) return;
-  if (!fromReady) {
-    for (const [delay, phase] of [[4000, "hands"], [8000, "together"], [16000, "ready"]]) {
-      later(state, delay, () => setPhase(state, phase));
-    }
+function scheduleOpening(state) {
+  if (!state.active || state.still) return;
+  startFlow(state);
+  for (const [delay, phase] of beats) {
+    later(state, delay, () => {
+      if (phase === "ready") settleReady(state);
+      else setPhase(state, phase);
+    });
   }
-  later(state, fromReady ? 8000 : 24000, () => setPhase(state, "dissolve"));
-  later(state, fromReady ? 12000 : 28000, () => {
-    if (state.leaving || state.still || state.suspended) return;
-    stopTimers(state);
-    setPhase(state, "hearts", true);
-    scheduleCycle(state);
-  });
 }
 
-function settleReady(state, focus = false, paused = document.hidden) {
+function settleReady(state, focus = false) {
   if (!state.active || state.leaving) return;
   stopTimers(state);
-  state.suspended = paused;
   setMotion(state);
   setPhase(state, "ready", true);
-  syncFlow(state, paused);
-  scheduleCycle(state, true);
+  stopFlow(state);
   if (focus && !document.hidden) {
     state.dialog.querySelector(".entrance-enter").focus({ preventScroll: true });
   }
@@ -128,16 +122,12 @@ function enterEntrance(state) {
 
 function pauseEntrance(state) {
   if (state.leaving) finishEntrance(state, false);
-  else settleReady(state, false, true);
-}
-
-function resumeEntrance(state) {
-  if (state.suspended && !document.hidden) settleReady(state);
+  else settleReady(state);
 }
 
 function changeMotion(state) {
   if (state.leaving) finishEntrance(state);
-  else settleReady(state, false, document.hidden || state.suspended);
+  else settleReady(state);
 }
 
 function playEntrance(state, automatic) {
@@ -145,7 +135,6 @@ function playEntrance(state, automatic) {
   if (document.querySelector("dialog[open]")) return false;
   state.returnFocus = automatic ? document.querySelector("#main") : document.activeElement;
   state.leaving = false;
-  state.suspended = false;
   state.dialog.removeAttribute("data-leaving");
   setMotion(state);
   setPhase(state, state.still ? "ready" : "hearts", true);
@@ -154,8 +143,7 @@ function playEntrance(state, automatic) {
   document.documentElement.dataset.introActive = "true";
   state.dialog.querySelector(".entrance-enter").focus({ preventScroll: true });
   announceState();
-  syncFlow(state);
-  scheduleCycle(state);
+  scheduleOpening(state);
   return true;
 }
 
@@ -185,18 +173,15 @@ function listenEntrance(state, events) {
     if (!shouldPlayEntrance(location.hash)) finishEntrance(state, false);
   }, options);
   window.addEventListener("pagehide", () => pauseEntrance(state), options);
-  window.addEventListener("pageshow", () => resumeEntrance(state), options);
   window.addEventListener("journal:motion", () => changeMotion(state), options);
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) pauseEntrance(state);
-    else resumeEntrance(state);
   }, options);
 }
 
 export function createEntranceController(dialog, flow = null) {
   const state = { dialog, flow, active: false, disposed: false, timers: new Set(),
-    returnFocus: null, leaving: false, suspended: false, still: false,
-    copyText: null, flowMode: null };
+    returnFocus: null, leaving: false, still: false, copyText: null, drawing: false };
   const events = new AbortController();
   listenEntrance(state, events);
   return {
@@ -223,11 +208,13 @@ function entranceDialog() {
   dialog.setAttribute("aria-labelledby", "entrance-title");
   dialog.setAttribute("aria-describedby", "entrance-caption entrance-hint");
   dialog.innerHTML = `
-    <button class="entrance-skip" type="button">跳过本轮</button>
+    <button class="entrance-skip" type="button">跳过动画</button>
     <div class="entrance-copy">
       <span class="entrance-eyebrow" translate="no">LONGLONG &amp; JINGJING</span>
       <h2 id="entrance-title">万千心动，都奔向你。</h2>
-      <p id="entrance-caption" class="entrance-caption">在所有可能里，我们选择了彼此。</p>
+      <p id="entrance-caption" class="entrance-caption">
+        在所有可能里，我们选择了彼此。
+      </p>
     </div>
     <button class="entrance-enter" type="button">进入我们的故事</button>
     <p id="entrance-hint" class="entrance-hint">轻点进入，让故事继续。</p>`;

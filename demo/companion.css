@@ -117,3 +117,6 @@
 .online-board .online-cell[data-target="true"] { box-shadow: inset 0 0 0 2px #7ca584; }
 .online-cell[aria-disabled="true"] { cursor: default; }
 .online-feedback { min-height: 1.4em; color: var(--accent); font-size: .85rem; }
+
+[data-online-actions] { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
+[data-online-link] { width: min(100%, 34rem); min-width: 0; }
