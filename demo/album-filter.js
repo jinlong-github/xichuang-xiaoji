@@ -1,4 +1,4 @@
-import { createAlbumIndex } from "./gallery-model.js";
+import { createAlbumIndex, normalizeAlbumQuery } from "./gallery-model.js";
 import { english } from "./language.js";
 import { lifeLabel, lifeNode, lifePhrase } from "./life-ui.js";
 
@@ -36,9 +36,29 @@ function showCount(count, matches, photos) {
   if (count.textContent !== text) count.textContent = text;
 }
 
+function committedSearch(search, draw) {
+  let value = normalizeAlbumQuery(search.value);
+  let composing = false;
+  function commit() {
+    const next = normalizeAlbumQuery(search.value);
+    if (value === next) return;
+    value = next;
+    draw();
+  }
+  search.addEventListener("compositionstart", () => { composing = true; });
+  search.addEventListener("compositionend", () => {
+    composing = false;
+    commit();
+  });
+  search.addEventListener("input", event => {
+    if (!composing && !event.isComposing) commit();
+  });
+  return () => value;
+}
+
 function bindAlbumFilter({ search, year, source, count }, draw) {
   let index = createAlbumIndex([]);
-  search.addEventListener("input", draw);
+  const query = committedSearch(search, draw);
   year.addEventListener("change", draw);
   source.addEventListener("change", draw);
   return {
@@ -47,7 +67,7 @@ function bindAlbumFilter({ search, year, source, count }, draw) {
       fillYears(year, index.years);
     },
     visible() {
-      const { matches, photos } = index.search({ query: search.value, year: year.value,
+      const { matches, photos } = index.search({ query: query(), year: year.value,
         source: source.value });
       showCount(count, matches, photos);
       return matches;
