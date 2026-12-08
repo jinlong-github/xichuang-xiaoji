@@ -144,15 +144,14 @@ node tencent/import-journal.js /private/path/journal.sqlite
 node tencent/provision.js link owner@example.test verified-old-subject
 ```
 
-## 开发阶段发布
+## 试玩和正式入口
 
-当前 `demo/index.html` 启用 `data-dev-preview="true"`，Sites 和腾讯云共用该页面。
-网页默认无需账号，浏览器测试库与服务器数据库、对象存储完全分离。
-部署不创建新表；正式服务升级需应用下方日期数据迁移。保持原认证及存储访问配置。
-`?mode=account` 可显式进入正式账号模式；`?mode=demo` 返回测试空间。
-正式启用账户前移除页面的开发标记，再回归正式身份、上传、私密读取与双账号联调。
-发布前检查：免登录入口、角色切换、本地保存及刷新、清空、拒绝真实 API 请求；
-显式账户模式仍调用真实接口；离线包依旧只读。
+`demo/index.html` 保留本地开发体验。GitHub Pages 只能本地模拟，不访问正式服务。
+Sites 和腾讯云的正式构建自动换成账号入口；`?mode=demo` 和旧浏览器测试设置不起作用。
+无需人工改源码标记。两套数据隔离，浏览器本地资料不会被悄悄上传。
+
+正式发布后先执行[可重复的上线检查](launch-readiness.md)。账号站更新之前，先核验历史数据库
+迁移、对象存储备份和恢复路径；静态预览上线不代表正式服务已更新。
 
 ## 上线与切流验收
 

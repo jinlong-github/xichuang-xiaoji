@@ -6,16 +6,14 @@ longlong 和 jingjing 的照片手账，仓库沿用「西窗小记」名称。
 [打开免登录开发站](https://jinlong-github.github.io/xichuang-xiaoji/)
 · [原 Sites 入口](https://xichuang-xiaoji.charming09.chatgpt.site)
 
-## 开发阶段：默认免登录体验
+## 免登录试玩和正式账号站
 
-当前在线页面默认启用独立的浏览器测试空间，longlong / jingjing 可直接切换；
-日记、图片、愿望、情书、宠物、装饰、纪念日、每日话题、心动信号、棋局、共同计划和心情均可测试。
-数据保存在新的 IndexedDB 测试库，同源同一浏览器的多个标签页共享，不跨设备、不上传。
-正式账号与开发预览隔离；服务端部署可通过 `?mode=account#account` 恢复原登录路径。
-GitHub Pages 静态预览固定本地开发模式，不连接正式接口。
-关闭开发默认入口时移除 `demo/index.html` 的 `data-dev-preview="true"` 即可。
-单文件离线版仍只读。测试库可清空其他记录，保留纪念日，不会迁移到正式服务。
-完整使用和验收见 [使用指南](docs/guide.md) 与 [部署说明](docs/deployment.md)。
+- GitHub Pages 是静态试玩，longlong / jingjing 为模拟角色。日记和照片存在当前浏览器，
+  不上传、不跨设备、不自动迁移到正式账号站；正式账号和游玩入口请以发布验证为准。
+- Sites / 腾讯云正式构建使用真实身份和服务端数据，不会被旧试玩设置或 `?mode=demo` 切换；
+  两位已绑定成员可跨设备对局。两套正式部署的数据也各自独立。
+- 源码本地开发页仍可模拟两个角色，离线单文件只读。详见[使用指南](docs/guide.md)、
+  [部署说明](docs/deployment.md)与[实际发布检查](docs/launch-readiness.md)。
 
 ## 现在可以做什么
 

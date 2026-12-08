@@ -1,21 +1,30 @@
-import { mountAppearance } from "/appearance.js";
+import { onlineGameLink } from "/game-link.js";
 
-mountAppearance();
 const form = document.querySelector("form");
+const returnTo = onlineGameLink(new URLSearchParams(location.search).get("game")) || "/#account";
+const report = form.querySelector("[role=status]");
+document.querySelector(".signin-back").href = returnTo;
+const gameTag = document.querySelector("[data-signin-game]");
+gameTag.hidden = returnTo === "/#account";
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const button = form.querySelector("button");
-  const report = form.querySelector("[role=status]");
   button.disabled = true;
   report.textContent = "正在登录…";
   try {
     const response = await fetch("/api/login", { method: "POST", credentials: "same-origin",
-      redirect: "error", headers: { "Content-Type": "application/json" },
+      cache: "no-store", redirect: "error", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(Object.fromEntries(new FormData(form))) });
-    if (!response.ok) throw new Error((await response.json()).error);
-    location.replace("/#account");
-  } catch (error) {
-    report.textContent = error.message || "登录未完成，请重试。";
+    const value = await response.json().catch(() => null);
+    if (!response.ok || value?.ok !== true) {
+      report.textContent = response.status === 401 ? "邮箱或密码错误。" :
+        response.status === 429 ? "尝试次数过多，请稍后再试。" : "暂时无法登录，请稍后重试。";
+      return;
+    }
+    location.replace(returnTo);
+  } catch {
+    report.textContent = "连接中断，请检查网络后重试。";
+  } finally {
     button.disabled = false;
   }
 });

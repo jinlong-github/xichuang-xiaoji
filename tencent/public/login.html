@@ -3,27 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>账户登录 · 我们的时光集</title>
-  <link rel="stylesheet" href="/styles.css">
-  <link rel="stylesheet" href="/styles-reader.css">
-  <link rel="stylesheet" href="/access.css">
-  <link rel="stylesheet" href="/appearance.css">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#fff3f7">
+  <title>登录 · 西窗小记</title>
+  <link rel="stylesheet" href="/signin.css">
   <script type="module" src="/login.js"></script>
 </head>
-<body class="signin-page">
-  <div class="display-bar" data-appearance role="group" aria-label="显示设置"></div>
-  <main class="panel account-identity">
-    <h1><span aria-hidden="true">♡ </span>账户登录</h1>
-    <form class="account-form" method="post" action="/api/login">
-      <p><label>邮箱 <input name="email" type="email" autocomplete="username" required></label></p>
-      <p><label>密码
-        <input name="password" type="password" autocomplete="current-password" required>
-      </label></p>
-      <button class="button">登录</button>
+<body>
+  <main class="signin-card">
+    <div class="signin-brand"><span aria-hidden="true">♡</span> 西窗小记</div>
+    <h1>登录你们的时光集</h1>
+    <p>使用为你开通的本站账号。只有已获授权的成员能打开双人内容。</p>
+    <p class="signin-game" data-signin-game hidden>登录成功后会回到你打开的对局。</p>
+    <form method="post" action="/api/login">
+      <label>邮箱 <input name="email" type="email" autocomplete="username" required></label>
+      <label>密码 <input name="password" type="password" autocomplete="current-password"
+        required></label>
+      <button type="submit">登录</button>
       <p role="status"></p>
     </form>
-    <a href="/#account">返回时光集</a>
+    <a class="signin-back" href="/#account">返回时光集</a>
   </main>
 </body>
 </html>

@@ -54,11 +54,11 @@ async function clearPreview(button, status) {
 
 export function renderPreviewSettings(root) {
   const heading = document.querySelector("#account-title");
-  heading.dataset.englishText = "Development preview";
-  heading.textContent = "开发体验设置";
+  heading.dataset.englishText = "Local preview settings";
+  heading.textContent = "本机试玩设置";
   const description = heading.nextElementSibling;
-  description.dataset.englishText = "No real account is required in this mode.";
-  description.textContent = "当前不需要正式账号，所有互动使用独立测试数据。";
+  description.dataset.englishText = "No login. Notes and photos stay in this browser only.";
+  description.textContent = "无需登录。你新增的小记和照片仅保存在当前浏览器，不会跨设备。";
   const accountLink = document.documentElement.dataset.staticPreview === "true" ?
     `<span class="muted"
       data-english-text="Static preview. Account APIs remain in the server build.">

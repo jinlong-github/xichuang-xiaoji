@@ -1,13 +1,7 @@
 import { accessState } from "./access.js";
 import { sharedText } from "./shared-channel.js";
 import { previewMode } from "./preview-mode.js";
-
-function destination(kind) {
-  const url = new URL(location.pathname, location.origin);
-  url.searchParams.set("mode", "account");
-  url.hash = "game?tab=online&kind=" + kind;
-  return url;
-}
+import { gameSignInLink, onlineGameLink } from "./game-link.js";
 
 function chooseFromLink(select) {
   const [page, query] = location.hash.slice(1).split("?");
@@ -43,13 +37,22 @@ export function setupOnlineLobby(root, select) {
   const help = root.querySelector("[data-online-entry]");
   const buttons = root.querySelector("[data-online-actions]");
   const login = root.querySelector("[data-online-login]");
-  const url = () => destination(select.value);
+  const url = () => new URL(onlineGameLink(select.value) || "/#account", location.origin);
   const update = () => {
-    const user = accessState().user;
-    const partner = ["longlong", "jingjing"].includes(user?.slot) && accessState().canReadPrivate;
-    help.hidden = offline || (!preview && partner);
+    const session = accessState();
+    const user = session.user;
+    const partner = ["longlong", "jingjing"].includes(user?.slot) && session.canReadPrivate;
+    const signIn = session.ready && !session.authenticated && !session.error;
+    help.hidden = offline || !session.ready || (!preview && partner);
     login.hidden = offline || document.documentElement.dataset.staticPreview === "true";
-    if (!login.hidden) login.href = preview ? url().href : "#account";
+    if (!login.hidden) {
+      login.href = preview ? url().href : signIn ?
+        gameSignInLink(select.value, document.documentElement.dataset.authProvider) : "#account";
+      login.target = !preview && signIn ? "_top" : "_self";
+      if (preview) sharedText(login, "前往账号站联机", "Open the account site");
+      else if (signIn) sharedText(login, "登录并返回这局游戏", "Sign in and return to this game");
+      else sharedText(login, "检查账户或绑定邀请", "Check your account or accept an invitation");
+    }
     buttons.hidden = offline || preview || !partner;
   };
   if (preview) {
@@ -61,6 +64,7 @@ export function setupOnlineLobby(root, select) {
   window.addEventListener("hashchange", () => chooseFromLink(select));
   select.addEventListener("change", update);
   window.addEventListener("access:changed", update);
+  window.addEventListener("journal:language", update);
   setupShare(root, url);
   update();
 }

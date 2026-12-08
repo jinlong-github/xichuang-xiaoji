@@ -43,10 +43,10 @@ function updateAttributes() {
   }
   const entry = globalThis.document?.querySelector("#account-entry");
   if (entry && previewMode()) {
-    entry.textContent = "开发体验";
-    entry.dataset.englishText = "Preview";
-    entry.setAttribute("aria-label", "开发体验设置");
-    entry.dataset.englishLabel = "Development preview settings";
+    entry.textContent = "本机试玩";
+    entry.dataset.englishText = "Local preview";
+    entry.setAttribute("aria-label", "本机试玩设置");
+    entry.dataset.englishLabel = "Local preview settings";
     return;
   }
   if (entry) entry.textContent = state.canAdmin ? "管理员 · 账户" : state.canReadPrivate ?
