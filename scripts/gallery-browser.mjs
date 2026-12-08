@@ -137,10 +137,13 @@ async function captureScrapbook(page) {
   const card = page.locator(".album-card");
   await card.locator("img").evaluate(img => img.decode());
   await card.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: join(dir, "scrapbook-album-390.png") });
+  await page.locator("[data-album-search]").blur();
+  await page.screenshot({ path: join(dir, "scrapbook-album-390.png"),
+    animations: "disabled" });
   await card.click();
   await page.locator("#reader[open] img").evaluate(img => img.decode());
-  await page.screenshot({ path: join(dir, "scrapbook-reader-390.png") });
+  await page.screenshot({ path: join(dir, "scrapbook-reader-390.png"),
+    animations: "disabled" });
   await page.locator(".reader-close").click();
 }
 
