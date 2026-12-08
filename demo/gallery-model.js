@@ -15,7 +15,7 @@ export function photoCount(note) {
   return note.photo ? 1 : (note.assets || []).length;
 }
 
-function normalize(value) {
+export function normalizeAlbumQuery(value) {
   return String(value ?? "").normalize("NFKC").trim().toLocaleLowerCase();
 }
 
@@ -25,7 +25,7 @@ function searchableFields(note, translateSample) {
     const sample = [note.title, note.place, ...(note.tags || []), note.excerpt, ...note.voices];
     fields.push(...sample.filter(value => typeof value === "string").map(translateSample));
   }
-  return [...new Set(fields.map(normalize).filter(Boolean))];
+  return [...new Set(fields.map(normalizeAlbumQuery).filter(Boolean))];
 }
 
 export function createAlbumIndex(notes, translateSample) {
@@ -40,7 +40,7 @@ export function createAlbumIndex(notes, translateSample) {
   }
   let last;
   function search({ query = "", year = "", source = "all" } = {}) {
-    const term = normalize(query);
+    const term = normalizeAlbumQuery(query);
     if (last?.term === term && last.year === year && last.source === source) return last.result;
     const matches = [];
     let photos = 0;

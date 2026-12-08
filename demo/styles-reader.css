@@ -55,7 +55,8 @@
   object-fit: cover;
   border-radius: 1rem;
 }
-.album-copy { gap: .5rem; padding: .85rem .45rem .6rem; }
+.album-place { color: var(--muted); font: .9rem/1.45 var(--sans); }
+.album-copy { gap: .4rem; padding: .85rem .45rem .6rem; }
 .album-copy::after {
   content: "♡";
   align-self: flex-end;
@@ -137,7 +138,9 @@ dialog#reader[data-view="note"] { width: min(69rem, calc(100% - 2 * var(--side-g
   object-fit: contain;
   border-radius: 1rem;
 }
-.photo-caption h2 { margin: .3rem 0 1rem; }
+.photo-caption h2 { margin: .3rem 0 0; }
+.photo-caption .album-place { display: block; margin-top: .3rem; }
+.photo-caption .row { margin-top: 1rem; }
 .photo-caption { padding-top: 1.3rem; }
 #reader[data-view="note"] .reader-body { padding: 0; }
 .story-sheet {

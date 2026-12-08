@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
+import { join } from "node:path";
 
 async function route(page, name, selector) {
   await page.evaluate(value => { location.hash = value; }, name);
@@ -66,6 +67,46 @@ async function edit(page, previous, file) {
   assert.equal(assets[1].hash, createHash("sha256").update(file.buffer).digest("hex"));
 }
 
+async function checkPhotoDetails(page, card) {
+  assert.equal(await card.locator(".album-title").textContent(), "QA gallery memory");
+  assert.equal(await card.locator(".album-place").textContent(), "QA coast");
+  assert.match(await card.locator(".dateline").textContent(), /2026-11-22/);
+  assert.match(await card.getAttribute("aria-label"), /QA gallery memory/);
+  await page.evaluate(() => {
+    const create = URL.createObjectURL.bind(URL);
+    const revoke = URL.revokeObjectURL.bind(URL);
+    const blobs = new Map();
+    window.galleryTestBlobs = blobs;
+    URL.createObjectURL = blob => {
+      const url = create(blob);
+      blobs.set(url, blob);
+      return url;
+    };
+    URL.revokeObjectURL = url => {
+      blobs.delete(url);
+      revoke(url);
+    };
+  });
+  await card.click();
+  const reader = page.locator("#reader[open]");
+  await reader.waitFor();
+  assert.equal(await reader.locator(".photo-caption h2").textContent(), "QA gallery memory");
+  assert.equal(await reader.locator(".photo-caption .album-place").textContent(), "QA coast");
+  assert.match(await reader.locator(".photo-caption .dateline").textContent(), /2026-11-22/);
+  assert.match(await reader.getAttribute("aria-label"), /QA gallery memory/);
+  const bytes = await reader.locator(".photo-caption a").evaluate(async link => {
+    const original = window.galleryTestBlobs.get(link.href);
+    const digest = await crypto.subtle.digest("SHA-256", await original.arrayBuffer());
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  });
+  assert.equal(bytes, (await storedAssets(page))[0].hash);
+  for (const width of [320, 1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.equal(await reader.evaluate(el => el.scrollWidth <= el.clientWidth + 1), true);
+    assert.equal(await reader.locator(".photo-caption .album-place").isVisible(), true);
+  }
+}
+
 async function checkAlbum(page) {
   await route(page, "album", "[data-album-search]");
   await page.locator("[data-album-source]").selectOption("personal");
@@ -75,8 +116,7 @@ async function checkAlbum(page) {
   await card.waitFor();
   assert.equal(await card.count(), 1);
   assert.equal(await card.locator(".album-photo-count").textContent(), "2 张照片");
-  await card.click();
-  await page.locator("#reader[open]").waitFor();
+  await checkPhotoDetails(page, card);
   const first = await page.locator("#reader-content img").getAttribute("src");
   assert.equal(await page.locator("[data-photo-position]").textContent(), "1 / 2");
   await page.locator('[data-photo-step="1"]').click();
@@ -90,6 +130,23 @@ async function checkAlbum(page) {
   assert.equal(await card.count(), 0);
 }
 
+async function captureScrapbook(page) {
+  const dir = process.env.VISUAL_SCREENSHOT_DIR;
+  if (!dir) return;
+  await mkdir(dir, { recursive: true });
+  const card = page.locator(".album-card");
+  await card.locator("img").evaluate(img => img.decode());
+  await card.scrollIntoViewIfNeeded();
+  await page.locator("[data-album-search]").blur();
+  await page.screenshot({ path: join(dir, "scrapbook-album-390.png"),
+    animations: "disabled" });
+  await card.click();
+  await page.locator("#reader[open] img").evaluate(img => img.decode());
+  await page.screenshot({ path: join(dir, "scrapbook-reader-390.png"),
+    animations: "disabled" });
+  await page.locator(".reader-close").click();
+}
+
 async function checkBilingualAlbum(page) {
   const search = page.locator("[data-album-search]");
   const source = page.locator("[data-album-source]");
@@ -99,11 +156,15 @@ async function checkBilingualAlbum(page) {
   await search.fill("ＳＵＮＳＥＴ Beach");
   const title = page.locator(".album-card .album-title");
   await page.waitForFunction(() =>
-    document.querySelector(".album-card .album-title")?.textContent === "日落海岸");
+    document.querySelector(".album-card .album-title")?.textContent === "晚霞里，刚好牵住你");
+  await captureScrapbook(page);
+  assert.equal(await page.locator(".album-card .album-place").textContent(), "日落海岸");
   await page.locator(".display-trigger").click();
   await page.locator('select[name="language"]').selectOption("en");
-  await page.waitForFunction(() =>
-    document.querySelector(".album-card .album-title")?.textContent === "Sunset Beach");
+  await page.waitForFunction(value =>
+    document.querySelector(".album-card .album-title")?.textContent === value,
+  "Holding your hand at sunset");
+  assert.equal(await page.locator(".album-card .album-place").textContent(), "Sunset Beach");
   assert.equal(await source.inputValue(), "sample");
   assert.equal(await search.inputValue(), "ＳＵＮＳＥＴ Beach");
   assert.equal(await page.locator("[data-album-count]").textContent(), "1 memory · 1 photo");
@@ -111,6 +172,54 @@ async function checkBilingualAlbum(page) {
   await title.waitFor();
   assert.equal(await title.count(), 1);
   await page.locator('select[name="language"]').selectOption("zh-CN");
+}
+
+async function checkComposition(page) {
+  const search = page.locator("[data-album-search]");
+  await search.fill("");
+  const result = await search.evaluate(field => {
+    const root = document.querySelector("#album");
+    const count = () => root.querySelectorAll(".album-card").length;
+    const observer = new MutationObserver(() => {});
+    observer.observe(root, { childList: true });
+    const redraws = () => observer.takeRecords().flatMap(record => [...record.addedNodes])
+      .filter(node => node.matches?.(".album-grid")).length;
+    const composition = type => field.dispatchEvent(new CompositionEvent(type));
+    const input = (text, isComposing = false) => {
+      field.value = text;
+      field.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing }));
+    };
+    const initial = count();
+    const originalCard = root.querySelector(".album-card");
+    composition("compositionstart");
+    input("ri", true);
+    input("riluo", true);
+    const during = [count(), redraws(), originalCard.isConnected];
+    input("日落海岸");
+    composition("compositionend");
+    input("日落海岸");
+    const committed = [count(), redraws()];
+    composition("compositionstart");
+    input("tmp", true);
+    field.value = "日落海岸";
+    composition("compositionend");
+    const cancelled = [count(), redraws()];
+    composition("compositionstart");
+    field.value = "Sunset Beach";
+    composition("compositionend");
+    input("ＳＵＮＳＥＴ BEACH");
+    const equivalent = [count(), redraws()];
+    input("");
+    const cleared = [count(), redraws()];
+    observer.disconnect();
+    return { initial, during, committed, cancelled, equivalent, cleared };
+  });
+  assert.ok(result.initial > 1);
+  assert.deepEqual(result.during, [result.initial, 0, true]);
+  assert.deepEqual(result.committed, [1, 1]);
+  assert.deepEqual(result.cancelled, [1, 0]);
+  assert.deepEqual(result.equivalent, [1, 1]);
+  assert.deepEqual(result.cleared, [result.initial, 1]);
 }
 
 async function checkReview(page) {
@@ -151,10 +260,11 @@ export async function checkGallery(browser, url) {
     await edit(page, before, third);
     await checkAlbum(page);
     await checkBilingualAlbum(page);
+    await checkComposition(page);
     await checkReview(page);
     assert.deepEqual(errors, []);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
       true);
-    console.log("PASS: multi-photo original bytes, selective edit, album filters and date review");
+    console.log("PASS: scrapbook metadata, original bytes, filters, IME events and date review");
   } finally { await context.close(); }
 }

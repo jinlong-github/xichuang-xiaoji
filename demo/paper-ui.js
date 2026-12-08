@@ -146,20 +146,32 @@ function photoNavigation(note, index) {
   return controls;
 }
 
+function photoText(tag, value, className, note) {
+  const label = node(tag, value, className);
+  return note.voices ? label : original(label);
+}
+
+function photoDetails(parent, note) {
+  if (note.place && note.place !== note.title) {
+    parent.append(photoText("span", note.place, "album-place", note));
+  }
+}
+
 function openPhoto(note, index = 0, moving = false) {
   if (index < 0 || index >= photoCount(note)) return;
   readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   activePhoto = { note, index };
-  const heading = node("h2", note.place || note.title);
-  if (!note.voices) original(heading);
+  const heading = photoText("h2", note.title, "", note);
   const links = node("div", "", "row");
   links.append(originalLink(note, index), action("读当天的小记", () => openNote(note), "button"));
   const caption = node("div", "", "photo-caption");
   const label = note.voices ? " · 虚构配图" : note.published ? " · 公开记录" : " · 私密记录";
-  caption.append(node("p", memoryDate(note) + label, "dateline"), heading, links);
+  caption.append(node("p", memoryDate(note) + label, "dateline"), heading);
+  photoDetails(caption, note);
+  caption.append(links);
   reader.replaceChildren(photo(note, readerSize, false, readerUrls, index),
     photoNavigation(note, index), caption);
-  const subject = note.place || note.title;
+  const subject = note.title;
   showReader(subject + "的照片", "photo", note.voices ? undefined : "Photo: " + subject);
   if (moving) {
     reader.querySelector("[data-photo-step]:not(:disabled)")?.focus({ preventScroll: true });
@@ -174,14 +186,14 @@ function drawAlbum() {
   view.items.forEach(note => {
     const button = action("", () => openPhoto(note), "album-card");
     const text = node("span", "", "album-copy");
-    const name = node("span", note.place || note.title, "album-title");
-    text.append(note.voices ? name : original(name),
+    text.append(photoText("span", note.title, "album-title", note),
       node("span", memoryDate(note), "dateline"));
+    photoDetails(text, note);
     if (photoCount(note) > 1) text.append(lifeLabel("span", "album-photo-count",
       photoCount(note) + " 张照片", photoCount(note) + " photos"));
     button.append(photo(note, albumSize, true, albumUrls), text);
-    button.setAttribute("aria-label", "查看" + (note.place || note.title) + "的照片");
-    if (!note.voices) button.dataset.englishLabel = "View photo: " + (note.place || note.title);
+    button.setAttribute("aria-label", "查看" + note.title + "的照片");
+    if (!note.voices) button.dataset.englishLabel = "View photo: " + note.title;
     gallery.append(button);
   });
   if (!view.total) gallery.append(lifeLabel("p", "empty", "没有符合条件的照片。",
