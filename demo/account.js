@@ -2,6 +2,7 @@ import { accessState, apiFetch, refreshAccess, onAccessChange } from "./access.j
 import { permissionCatalog } from "./permissions.js";
 import { node, action, status } from "./account-elements.js";
 import { mountUserManagement } from "./account-users.js";
+import { accountSignInLink, gameAccountHash, gameFromAccountHash, onlineGameHash } from "./game-link.js";
 import { previewMode } from "./preview-mode.js";
 import { renderPreviewSettings } from "./preview-ui.js";
 
@@ -16,21 +17,24 @@ function sitesAuthentication() {
 
 function accountLink(text, kind) {
   const link = node("a", text, "button" + (kind === "signout" ? " secondary" : ""));
-  if (sitesAuthentication()) {
-    link.href = "/" + kind + "-with-chatgpt?return_to=" + encodeURIComponent("/#account");
+  if (kind === "signin") {
+    link.href = accountSignInLink(document.documentElement.dataset.authProvider,
+      gameFromAccountHash(location.hash));
     link.target = "_top";
     return link;
   }
-  if (kind === "signout") return action(text, async () => {
+  if (sitesAuthentication()) {
+    link.href = "/signout-with-chatgpt?return_to=" + encodeURIComponent("/#account");
+    link.target = "_top";
+    return link;
+  }
+  return action(text, async () => {
     try {
       await apiFetch("/api/logout", { method: "POST", body: "{}" });
       location.replace("/#account");
       location.reload();
     } catch (error) { root?.prepend(status(error.message)); }
   }, true);
-  link.href = "/login.html";
-  link.target = "_top";
-  return link;
 }
 
 function readInvitation() {
@@ -41,7 +45,8 @@ function readInvitation() {
     try {
       sessionStorage.setItem(pendingKey, JSON.stringify({ token, until: Date.now() + 1200000 }));
     } catch { /* The invitation can also be pasted after sign-in. */ }
-    history.replaceState(null, "", location.pathname + location.search + "#account");
+    history.replaceState(null, "", location.pathname + location.search +
+      gameAccountHash(gameFromAccountHash(location.hash)));
   }
   if (!pendingToken) {
     try {
@@ -131,13 +136,19 @@ async function acceptInvitation(form, field, report) {
     report.textContent = "请粘贴管理员提供的完整邀请链接或邀请码。";
     return;
   }
+  const originalHash = location.hash;
+  const game = gameFromAccountHash(originalHash);
   const submit = form.querySelector("button");
   submit.disabled = true;
   report.textContent = "正在验证邀请…";
   try {
-    await apiFetch("/api/invites/accept", { method: "POST", body: JSON.stringify({ token }) });
+    const result = await apiFetch("/api/invites/accept", { method: "POST", body: JSON.stringify({ token }) });
     forgetInvitation();
     await refreshAccess();
+    if (game && location.hash === originalHash && result.canReadPrivate === true &&
+        ["longlong", "jingjing"].includes(result.user?.slot)) {
+      location.replace(onlineGameHash(game));
+    }
   } catch (error) {
     report.textContent = error.message;
     submit.disabled = false;
@@ -147,6 +158,9 @@ async function acceptInvitation(form, field, report) {
 function invitationCard(session) {
   const card = node("section", undefined, "panel account-invitation");
   card.append(node("h2", "接受专属邀请"));
+  const game = gameFromAccountHash(location.hash);
+  if (game) card.append(node("p", game === "gomoku" ?
+    "接受邀请后会返回五子棋。" : "接受邀请后会返回军棋。", "muted"));
   if (!session.authenticated) {
     const instruction = sitesAuthentication() ?
       "先使用自己的 ChatGPT 账户登录，再输入管理员发送的邀请。" :

@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { productionEntry } from "../scripts/production-entry.mjs";
-import { gameSignInLink, onlineGameLink } from "../demo/game-link.js";
+import { accountSignInLink, gameAccountHash, gameFromAccountHash, gameSignInLink,
+  loginDestination, onlineGameLink } from "../demo/game-link.js";
 
 test("account release disables local simulation without mutating other entry settings", () => {
   const html = '<html lang="zh-CN"\n  data-dev-preview="true"><main>Story</main></html>';
@@ -21,4 +22,18 @@ test("only defined game destinations survive sign-in and no arbitrary URL is acc
     assert.equal(onlineGameLink(input), null);
     assert.equal(gameSignInLink(input, "sites"), "#account");
   }
+});
+
+test("binding continuation keeps only the requested game on the account route", () => {
+  assert.equal(gameFromAccountHash("#account?invite=secret&game=junqi"), "junqi");
+  assert.equal(gameFromAccountHash("#game?game=junqi"), null);
+  assert.equal(gameFromAccountHash("#account?game=%2F%2Fevil.test"), null);
+  assert.equal(gameAccountHash("gomoku"), "#account?game=gomoku");
+  assert.equal(gameAccountHash("//evil.test"), "#account");
+  assert.equal(accountSignInLink("sites", "junqi"),
+    "/signin-with-chatgpt?return_to=%2F%23account%3Fgame%3Djunqi");
+  assert.equal(accountSignInLink("tencent", "junqi"), "/login.html?bindGame=junqi");
+  assert.equal(loginDestination("?bindGame=junqi&invite=secret"), "/#account?game=junqi");
+  assert.equal(loginDestination("?game=gomoku"), onlineGameLink("gomoku"));
+  assert.equal(loginDestination("?bindGame=https://evil.test&game=//evil.test"), "/#account");
 });

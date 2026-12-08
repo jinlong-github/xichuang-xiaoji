@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { readFile, mkdtemp, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
-import { fixture, claim, member, people } from "../tests/access-fixtures.mjs";
+import { fixture, claim, invite, member, people } from "../tests/access-fixtures.mjs";
 import { handleApi } from "../server/router.js";
 import { buildTencentEntry } from "./build-tencent-entry.mjs";
 import { staticSite } from "../tencent/static.js";
@@ -16,7 +16,8 @@ if (!modulePath) throw new Error("Set PREVIEW_BROWSER_MODULE to Playwright index
 const { chromium } = await import(pathToFileURL(modulePath).href);
 const env = fixture();
 await claim(env);
-for (const role of ["longlong", "jingjing"]) await member(env, role);
+await member(env, "longlong");
+const partnerInvite = await invite(env, "jingjing");
 const password = "only-for-loopback-regression";
 const salt = "local-test-salt";
 const authSchema = new URL("../tencent/login-schema.sql", import.meta.url);
@@ -87,10 +88,44 @@ async function open(seat, width, kind = "gomoku") {
   await page.getByLabel("密码").fill(password);
   await page.getByRole("button", { name: "登录", exact: true }).click();
   await page.waitForURL(link(kind));
+  if (seat === "jingjing") await bindPartner(page, kind);
   await panel(page, kind).locator("[data-online-seat]").getByText(seat, { exact: false }).waitFor();
   const cookie = (await context.cookies()).find(cookie => cookie.name === "__Host-xichuang");
   assert.ok(cookie?.httpOnly && cookie?.secure && cookie?.sameSite === "Lax");
   return { context, page };
+}
+
+async function bindPartner(page, kind) {
+  const bind = page.getByRole("link", { name: "接受邀请后返回棋局" });
+  await bind.waitFor();
+  assert.equal(await bind.getAttribute("href"), "#account?game=" + kind);
+  await bind.click();
+  await page.waitForURL(url => url.hash === "#account?game=" + kind);
+  await page.reload();
+  const field = page.getByLabel("邀请链接或邀请码");
+  const accept = page.getByRole("button", { name: "接受邀请", exact: true });
+  const screenshotDir = process.env.VISUAL_SCREENSHOT_DIR;
+  if (screenshotDir) {
+    await mkdir(screenshotDir, { recursive: true });
+    await page.locator(".account-invitation").screenshot({
+      path: join(screenshotDir, "online-binding-390.png"), animations: "disabled",
+    });
+  }
+  const attempted = page.waitForResponse(response =>
+    response.url().endsWith("/api/invites/accept"));
+  await field.fill("A".repeat(43));
+  await accept.click();
+  assert.equal((await attempted).ok(), false);
+  assert.ok(page.url().endsWith("#account?game=" + kind));
+  // An invitation in the fragment is scrubbed without dropping the intended game.
+  await page.goto(origin + "/#account?game=" + kind + "&invite=" + partnerInvite);
+  await page.waitForFunction(token => document.querySelector('[name="invitation"]')?.value === token,
+    partnerInvite);
+  assert.ok(page.url().endsWith("#account?game=" + kind));
+  await accept.click();
+  await page.waitForURL(url => url.hash === "#game?tab=online&kind=" + kind);
+  assert.equal(await page.locator(".online-toolbar select").inputValue(), kind);
+  assert.equal(await page.evaluate(() => sessionStorage.getItem("xichuang-pending-invite")), null);
 }
 
 async function cell(page, kind, value, index) {
@@ -145,18 +180,25 @@ async function playJunqi(a, b) {
 
 try {
   const a = await open("longlong", 1440);
-  const b = await open("jingjing", 390);
+  const b = await open("jingjing", 390, "junqi");
+  await b.page.goto(link("gomoku"));
   const guest = await open(null, 320);
   await guest.page.locator("[data-online-login]:visible").waitFor();
   assert.equal(await guest.page.locator("[data-online-login]").getAttribute("href"),
     "/login.html?game=gomoku");
+  await guest.page.goto(origin + "/#account?game=gomoku");
+  const signInToBind = guest.page.getByRole("link", { name: "登录并继续" });
+  await signInToBind.click();
+  await guest.page.waitForURL("**/login.html?bindGame=gomoku");
+  await guest.page.getByText("登录后接受邀请，即可返回原棋局。").waitFor();
+  assert.equal(await guest.page.locator(".signin-back").getAttribute("href"), "/#account?game=gomoku");
   const denied = await guest.page.request.get(origin + "/api/room/game/gomoku");
   assert.equal(denied.status(), 401);
   await playGomoku(a, b);
   await playJunqi(a, b);
   assert.deepEqual(errors, []);
   console.log("PASS: production bundle, real password sign-in, return to the match, two sessions,");
-  console.log("      reload/reconnect, Junqi fog-of-war, and guest denial");
+  console.log("      binding and return, reload/reconnect, Junqi fog-of-war, and guest denial");
 } finally {
   await browser.close();
   await new Promise(resolve => server.close(resolve));

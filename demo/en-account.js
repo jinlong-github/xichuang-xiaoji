@@ -57,6 +57,8 @@ export const account = {
   "请粘贴管理员提供的完整邀请链接或邀请码。": "Paste the invitation link or code from the administrator.",
   "正在验证邀请…": "Checking invitation…",
   "接受专属邀请": "Join with an invitation",
+  "接受邀请后会返回五子棋。": "Accept the invitation to return to Gomoku.",
+  "接受邀请后会返回军棋。": "Accept the invitation to return to Junqi.",
   "邀请已暂存。请先登录，再确认加入。": "Your invitation is saved temporarily. Sign in to accept it.",
   "先使用自己的本站账户登录，再输入管理员发送的邀请。": "Sign in, then enter the invitation from the administrator.",
   "先使用自己的 ChatGPT 账户登录，再输入管理员发送的邀请。":

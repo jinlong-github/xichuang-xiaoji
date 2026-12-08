@@ -1,11 +1,14 @@
-import { onlineGameLink } from "/game-link.js";
+import { loginDestination } from "/game-link.js";
 
 const form = document.querySelector("form");
-const returnTo = onlineGameLink(new URLSearchParams(location.search).get("game")) || "/#account";
+const returnTo = loginDestination(location.search);
 const report = form.querySelector("[role=status]");
 document.querySelector(".signin-back").href = returnTo;
 const gameTag = document.querySelector("[data-signin-game]");
 gameTag.hidden = returnTo === "/#account";
+if (returnTo.startsWith("/#account?game=")) {
+  gameTag.textContent = "登录后接受邀请，即可返回原棋局。";
+}
 form.addEventListener("submit", async event => {
   event.preventDefault();
   const button = form.querySelector("button");
