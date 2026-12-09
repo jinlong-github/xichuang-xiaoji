@@ -178,17 +178,21 @@ function render(state) {
   paintDaily(state);
 }
 
-function syncCollectionAccess(state, refresh) {
-  const identity = accessState().user?.id;
+function syncCollectionAccess(state, refresh, visible) {
+  const user = accessState().user;
   const readable = canReadPrivate();
-  if (state.identity === identity && state.readable === readable) return paintChapter(state);
-  state.identity = identity;
+  if (state.identity === user?.id && state.slot === user?.slot && state.readable === readable) {
+    return paintChapter(state);
+  }
+  state.identity = user?.id;
+  state.slot = user?.slot;
+  state.preferPersonal = false;
   state.readable = readable;
   state.version++;
   state.personal = [];
   state.page = 0;
   render(state);
-  refresh();
+  if (visible()) refresh();
 }
 
 function bindLayout(state) {
@@ -203,12 +207,13 @@ function bindLayout(state) {
   window.addEventListener("journal:language", () => render(state));
 }
 
-export function mountCollection(write) {
+export function mountCollection(write, visible = () => true, preferPersonal = false) {
   const state = {
     layout: "axis", source: readSource(), stage: "encounter", personal: [], urls: [], page: 0,
     chapterUrls: [],
     write, version: 0,
-    preferPersonal: false, identity: accessState().user?.id, readable: canReadPrivate()
+    preferPersonal, identity: accessState().user?.id, slot: accessState().user?.slot,
+    readable: canReadPrivate()
   };
   const selectSource = source => {
     state.source = source;
@@ -252,7 +257,7 @@ export function mountCollection(write) {
   const resetPage = () => { state.page = 0; paintDaily(state); };
   document.querySelector("#search").addEventListener("input", resetPage);
   document.querySelector("#story-order").addEventListener("change", resetPage);
-  window.addEventListener("access:changed", () => syncCollectionAccess(state, refresh));
+  window.addEventListener("access:changed", () => syncCollectionAccess(state, refresh, visible));
   render(state);
   refresh();
   return refresh;
