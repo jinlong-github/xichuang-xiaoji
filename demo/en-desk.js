@@ -41,6 +41,17 @@ export const desk = {
   "保留原文中的照片路径，可以修改标题、日期与正文。": "Keep the photo paths. You can change the title, date and text.",
   "公开这篇小记（公开后游客可浏览文字和照片）": "Publish this entry so visitors can read it and see its photos",
   "保存小记": "Save entry",
+  "查看最新版本": "View latest version",
+  "下载我的草稿和新照片": "Download my draft and new photos",
+  "这篇小记可能已在另一台设备更新。你的修改没有丢失。":
+    "This entry may have changed on another device. Your edits are still here.",
+  "正在读取最新版本…": "Loading the latest version…",
+  "未发现更新的版本，可以重试保存。": "No newer version was found. You can retry saving.",
+  "原小记已不可读取。你的草稿仍可下载。": "The original entry is unavailable. You can still download your draft.",
+  "下方是已保存的最新原文。你的草稿没有被替换。": "The latest saved text is below. Your draft is unchanged.",
+  "暂时读不到最新版本。你的草稿仍可下载。": "Could not load the latest version. You can still download your draft.",
+  "已下载草稿和本次所选照片；旧配图未包含，也没有保存到网站。":
+    "Downloaded the draft and newly chosen photos. Older photos aren't included. Nothing was saved to the site.",
   "下载当前 Markdown": "Download draft as Markdown",
   "收起": "Collapse",
   "未加载配图 ·": "Photo unavailable ·",

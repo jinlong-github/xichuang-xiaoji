@@ -178,6 +178,92 @@ async function playJunqi(a, b) {
   assert.ok(await b.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 }
 
+function zipEntries(bytes) {
+  const entries = [];
+  for (let cursor = 0; bytes.readUInt32LE(cursor) === 0x04034b50;) {
+    const size = bytes.readUInt32LE(cursor + 18);
+    const pathLength = bytes.readUInt16LE(cursor + 26);
+    const extra = bytes.readUInt16LE(cursor + 28);
+    const name = bytes.toString("utf8", cursor + 30, cursor + 30 + pathLength);
+    const start = cursor + 30 + pathLength + extra;
+    entries.push([name, bytes.subarray(start, start + size)]);
+    cursor = start + size;
+  }
+  return entries;
+}
+
+async function checkDraftConflict(a, b) {
+  const title = "Two editor regression";
+  const savedText = "First member saved this";
+  const draftText = "Second member kept this draft";
+  const form = page => page.locator(".desk-form");
+  const edit = async page => {
+    await page.locator('[data-el="list"]').getByText(title, { exact: true }).click();
+    await page.getByRole("button", { name: "编辑", exact: true }).click();
+  };
+  await a.page.goto(origin + "/#desk");
+  await a.page.locator('[data-do="write"]').click();
+  await form(a.page).locator('[name="title"]').fill(title);
+  await form(a.page).locator('[name="mine"]').fill("First revision");
+  await form(a.page).locator('[type="submit"]').click();
+  await a.page.locator('[data-el="list"]').getByText(title, { exact: true }).waitFor();
+  await b.page.goto(origin + "/#desk");
+  await edit(b.page);
+  await edit(a.page);
+  await form(b.page).locator('[name="mine"]').fill(draftText);
+  const photo = Buffer.from(await b.page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 16;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#e883a8";
+    context.fillRect(0, 0, 16, 16);
+    return canvas.toDataURL("image/png").split(",")[1];
+  }), "base64");
+  await form(b.page).locator('[name="photo"]').setInputFiles({
+    name: "memory.png", mimeType: "image/png", buffer: photo,
+  });
+  await form(a.page).locator('[name="mine"]').fill(savedText);
+  const update = a.page.waitForResponse(res => res.request().method() === "PUT" &&
+    new URL(res.url()).pathname.startsWith("/api/notes/"));
+  await form(a.page).locator('[type="submit"]').click();
+  assert.equal((await update).ok(), true);
+  const stale = b.page.waitForResponse(res => res.request().method() === "PUT" &&
+    new URL(res.url()).pathname.startsWith("/api/notes/"));
+  await form(b.page).locator('[type="submit"]').click();
+  assert.equal((await stale).status(), 409);
+  await form(b.page).locator("[data-review-latest]").click();
+  const latest = form(b.page).locator("[data-latest-source]");
+  await latest.waitFor();
+  assert.match(await latest.textContent(), new RegExp(savedText));
+  assert.equal(await form(b.page).locator('[name="mine"]').inputValue(), draftText);
+  assert.ok(await form(b.page).locator('[type="submit"]').isDisabled());
+  const downloading = b.page.waitForEvent("download");
+  await form(b.page).locator("[data-draft-zip]").click();
+  const bytes = await readFile(await (await downloading).path());
+  const entries = zipEntries(bytes);
+  assert.equal(entries.length, 2);
+  assert.match(entries.find(([name]) => name.endsWith(".md"))[1].toString(), new RegExp(draftText));
+  assert.deepEqual(entries.find(([name]) => name.endsWith(".png"))[1], photo);
+  assert.equal(await b.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+  await b.page.setViewportSize({ width: 320, height: 844 });
+  assert.equal(await b.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), true);
+  const screenshotDir = process.env.VISUAL_SCREENSHOT_DIR;
+  if (screenshotDir) {
+    await mkdir(screenshotDir, { recursive: true });
+    await form(b.page).locator("[data-edit-conflict]").screenshot({
+      path: join(screenshotDir, "desk-conflict-320.png"), animations: "disabled",
+    });
+  }
+  const notes = await a.page.evaluate(async () => {
+    const response = await fetch("/api/notes", { cache: "no-store" });
+    if (!response.ok) throw new Error("Could not verify the committed journal entry");
+    return (await response.json()).notes;
+  });
+  const note = notes.find(note => note.source.includes(savedText));
+  assert.ok(note && !note.source.includes(draftText) && note.assets.length === 0);
+  console.log("PASS: concurrent journal editor, preserved draft/photo ZIP, no overwrite, 320/390px");
+}
+
 try {
   const a = await open("longlong", 1440);
   const b = await open("jingjing", 390, "junqi");
@@ -196,6 +282,7 @@ try {
   assert.equal(denied.status(), 401);
   await playGomoku(a, b);
   await playJunqi(a, b);
+  await checkDraftConflict(a, b);
   assert.deepEqual(errors, []);
   console.log("PASS: production bundle, real password sign-in, return to the match, two sessions,");
   console.log("      binding and return, reload/reconnect, Junqi fog-of-war, and guest denial");
