@@ -4,6 +4,7 @@ import { readFile, mkdtemp, mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
+import { createMarkdown } from "../demo/markdown.js";
 import { fixture, claim, invite, member, people } from "../tests/access-fixtures.mjs";
 import { handleApi } from "../server/router.js";
 import { buildTencentEntry } from "./build-tencent-entry.mjs";
@@ -36,10 +37,11 @@ const requests = [];
 let origin;
 
 async function serve(req, res) {
-  const path = new URL(req.url, origin).pathname;
+  const url = new URL(req.url, origin);
+  const path = url.pathname;
   if (path.startsWith("/api/")) {
     requests.push({ path, method: req.method });
-    const input = new Request(origin + path, { method: req.method, headers: req.headers,
+    const input = new Request(url, { method: req.method, headers: req.headers,
       ...(!["GET", "HEAD"].includes(req.method) ? { body: req, duplex: "half" } : {}) });
     const output = await handleApi(input, env);
     res.writeHead(output.status, Object.fromEntries(output.headers));
@@ -264,6 +266,83 @@ async function checkDraftConflict(a, b) {
   console.log("PASS: concurrent journal editor, preserved draft/photo ZIP, no overwrite, 320/390px");
 }
 
+
+async function checkDeferredCatalogue(account) {
+  const insert = env.DB.database.prepare("INSERT INTO access_notes VALUES (?,?,?,?,?,?,?,?,?,?)");
+  const latestTitle = "Catalogue check newest";
+  const now = Date.now();
+  for (let index = 0; index < 200; index++) {
+    const last = index === 199;
+    const title = last ? latestTitle : "Catalogue check " + index;
+    const source = createMarkdown({ title, date: last ? "2026-12-09" : "2024-04-01", body: last ? "![Sample](photos/sample.png)" : "Synthetic." });
+    const { id } = people.longlong;
+    insert.run("draft:catalogue-" + index, "catalogue-" + index + ".md", source, "{}",
+      "seed-" + index, 0, id, id, now + index, now + index);
+  }
+  const image = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+rduIAAAAASUVORK5CYII=", "base64");
+  const key = "notes/catalogue/photo";
+  env.DB.database.prepare("INSERT INTO access_photos (id,note_id,object_key,path,mime,size) VALUES (?,?,?,?,?,?)")
+    .run("catalogue-photo", "draft:catalogue-199", key, "photos/sample.png", "image/png", image.length);
+  await env.BUCKET.put(key, image);
+  assert.equal(env.DB.database.prepare("SELECT count(*) AS total FROM access_notes").get().total, 201);
+
+  const page = await account.context.newPage();
+  const counts = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname === "/api/notes") counts.push(url.search);
+  });
+  const refocus = async () => {
+    const result = page.waitForResponse(res => new URL(res.url()).pathname === "/api/session");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    assert.equal((await result).ok(), true);
+  };
+  try {
+    await page.goto(link("gomoku"));
+    await panel(page, "gomoku").locator("[data-online-seat]").getByText("longlong", { exact: false }).waitFor();
+    await refocus();
+    await page.waitForLoadState("networkidle");
+    assert.equal(await page.locator("#love-entrance").isVisible(), false);
+    const duringGame = counts.length;
+    await page.goto(origin + "/#account");
+    await page.reload();
+    await page.getByRole("link", { name: "退出登录" }).or(page.getByRole("button", { name: "退出登录" })).waitFor();
+    await refocus();
+    await page.waitForLoadState("networkidle");
+    const duringAccount = counts.length - duringGame;
+    const beforeAlbum = counts.length;
+    await page.goto(origin + "/#album");
+    const entry = page.locator('[data-page="album"]').getByText(latestTitle, { exact: true }).first();
+    await entry.waitFor();
+    assert.equal(counts.length - beforeAlbum, 6);
+    assert.ok(counts.slice(beforeAlbum + 1).every(search => search.startsWith("?cursor=")));
+    console.log("CATALOGUE_ROUTE_COUNTS", JSON.stringify({ game: duringGame, account: duringAccount, album: 6 }));
+    assert.equal(duringGame, 0, "Game and focus must not load the catalogue");
+    assert.equal(duringAccount, 0, "Account and focus must not load the catalogue");
+    const homeCatalogue = page.waitForResponse(async response =>
+      new URL(response.url()).pathname === "/api/notes" && response.ok() &&
+      (await response.json()).nextCursor === null);
+    await page.evaluate(() => { location.hash = "home"; });
+    await page.locator('[data-page="home"]').waitFor();
+    await homeCatalogue;
+    await page.evaluate(() => { location.hash = "game?tab=online&kind=gomoku"; });
+    await panel(page, "gomoku").locator("[data-online-seat]").getByText("longlong", { exact: false }).waitFor();
+    const returning = counts.length;
+    await refocus();
+    await page.waitForLoadState("networkidle");
+    assert.equal(counts.length, returning, "Previously mounted home must not reload on game focus");
+    await page.evaluate(() => { location.hash = "account"; });
+    await page.getByRole("button", { name: "退出登录" }).waitFor();
+    await account.context.clearCookies();
+    const changed = page.waitForResponse(res => new URL(res.url()).pathname === "/api/session");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    assert.equal((await (await changed).json()).canReadPrivate, false);
+    await page.waitForFunction(title => !document.querySelector('[data-page="album"]').textContent.includes(title),
+      latestTitle);
+    assert.equal(counts.length, returning, "Clearing identity must not reload a hidden catalogue");
+  } finally { await page.close(); }
+}
+
 try {
   const a = await open("longlong", 1440);
   const b = await open("jingjing", 390, "junqi");
@@ -283,6 +362,7 @@ try {
   await playGomoku(a, b);
   await playJunqi(a, b);
   await checkDraftConflict(a, b);
+  await checkDeferredCatalogue(a);
   assert.deepEqual(errors, []);
   console.log("PASS: production bundle, real password sign-in, return to the match, two sessions,");
   console.log("      binding and return, reload/reconnect, Junqi fog-of-war, and guest denial");

@@ -31,6 +31,7 @@ const links = [...document.querySelectorAll(".masthead [data-view]")];
 const aliases = { timeline: "memory-timeline", journal: "desk", birthday: "day", games: "game" };
 const deskPage = document.querySelector('[data-page="desk"]');
 const game = document.querySelector("#game");
+const homePage = document.querySelector('[data-page="home"]');
 const entranceFeature = lazyModule(() => import("./entrance.js"));
 const journalFeature = lazyModule(() => import("./journal.js"));
 const companionFeature = lazyModule(() => import("./companion.js"));
@@ -60,6 +61,8 @@ const memoryViews = createMemoryViews({
   }
 });
 let contentVersion = 0;
+let contentDirty = true;
+const deferredCatalogue = new Set(["account", "game"]);
 let pendingWrite = false;
 let pendingStage;
 let pendingPrompt;
@@ -111,10 +114,14 @@ function revealNav() {
 
 function showView(moveFocus = false) {
   const name = requestedView();
-  if (name === "main") return;
+  if (name === "main") {
+    if (contentDirty) refreshContent();
+    return;
+  }
   const anchor = ["memory-timeline", "together-today"].includes(name) ? name : null;
   const active = pages.find(page => page.dataset.page === name) || pages[0];
   const enteringDesk = active === deskPage && deskPage.hidden;
+  const enteringHome = active === homePage && homePage.hidden;
   pages.forEach(page => { if (page.hidden !== (page !== active)) page.hidden = page !== active; });
   if (active === deskPage) showDesk(enteringDesk);
   if (active.dataset.page === "home") {
@@ -122,9 +129,10 @@ function showView(moveFocus = false) {
   }
   mountPageArt(active);
   memoryViews.show(active.dataset.page);
-  if (active.dataset.page === "home" && accessState().ready && !refreshCollection) {
-    refreshCollection = mountCollection(writeMemory);
-    if (pendingPersonal) refreshCollection(true);
+  if (active === homePage && accessState().ready) {
+    if (!refreshCollection) {
+      refreshCollection = mountCollection(writeMemory, () => !homePage.hidden, pendingPersonal);
+    } else if (enteringHome || pendingPersonal) refreshCollection(pendingPersonal);
     pendingPersonal = false;
   }
   refreshWorkspaces?.();
@@ -140,7 +148,9 @@ function showView(moveFocus = false) {
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   workspaceChanged();
-  if (moveFocus && active.dataset.page === "planet") refreshContent();
+  const view = active.dataset.page;
+  if (deferredCatalogue.has(view)) contentDirty = true;
+  else if (contentDirty || (moveFocus && view === "planet")) refreshContent();
 }
 
 function syncNavigation(name) {
@@ -253,6 +263,12 @@ function clearUnavailableMemories() {
 }
 
 async function refreshContent() {
+  const view = pages.find(page => !page.hidden)?.dataset.page;
+  if (!accessState().ready || deferredCatalogue.has(view)) {
+    contentDirty = true;
+    return;
+  }
+  contentDirty = false;
   const version = ++contentVersion;
   if (accessState().error) return clearUnavailableMemories();
   try {
@@ -292,9 +308,10 @@ function updateAccess() {
     refreshDesk = undefined;
     deskPage.querySelector("#journal").replaceChildren();
     disposeRoom(document.querySelector("#room-demo"));
+    contentVersion++;
+    contentDirty = true;
     dateMemories?.status("loading");
     memoryViews.clear(findNotes(notes));
-    refreshContent();
     showView();
     return;
   }
@@ -317,10 +334,10 @@ function bindNavigation() {
     if (!deskPage.hidden && canReadPrivate()) refreshDesk?.();
     if (requestedView() === "room") mountVisibleWorkspaces();
     refreshContent();
-    refreshCollection?.();
+    if (!homePage.hidden) refreshCollection?.();
   });
   window.addEventListener("journal:changed", () => {
-    if (refreshCollection) refreshCollection(true);
+    if (!homePage.hidden && refreshCollection) refreshCollection(true);
     else pendingPersonal = true;
     refreshContent();
   });
@@ -352,7 +369,6 @@ async function start() {
   contentSlot = accessState().user?.slot;
   privateAccess = canReadPrivate();
   onAccessChange(updateAccess);
-  refreshContent();
   showView();
 }
 
