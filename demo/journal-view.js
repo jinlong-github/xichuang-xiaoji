@@ -95,9 +95,16 @@ export function makeForm() {
     <label class="desk-publish"><input type="checkbox" name="published">
       ${previewMode() ? "模拟公开（仅当前浏览器，不会发布）" :
         "公开这篇小记（公开后游客可浏览文字和照片）"}</label>
+    <section class="desk-conflict" data-edit-conflict hidden>
+      <p>这篇小记可能已在另一台设备更新。你的修改没有丢失。</p>
+      <button type="button" data-review-latest>查看最新版本</button>
+      <p data-conflict-status role="status"></p>
+      <pre class="desk-latest" data-latest-source hidden translate="no" tabindex="0"></pre>
+    </section>
     <p class="desk-permission-notice" data-permission-notice role="status"></p>
     <div class="desk-actions">
       <button type="submit" class="desk-primary">保存小记</button>
+      <button type="button" data-draft-zip>下载我的草稿和新照片</button>
       <button type="button" data-backup>下载当前 Markdown</button>
       <button type="button" data-cancel>收起</button>
     </div>`;

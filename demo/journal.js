@@ -280,6 +280,8 @@ export function mountJournal(root) {
   const form = makeForm();
   ui.editor.append(form);
   state.editor = bindDraftEditor(form, ui.editor, {
+    active: () => canUseDesk(state),
+    getLatest: async id => (await draftAction("getAll")).find(note => note.id === id),
     persist: (note, revision) => changeDraft(state, "put", note, revision),
     committed: (note, select) => {
       if (!canUseDesk(state)) return;

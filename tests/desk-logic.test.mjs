@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { bindDraftEditor } from "../demo/journal-editor.js";
 
-function desk(t, persist = async () => {}) {
+function desk(t, persist = async () => {}, options = {}) {
   const elements = {};
   const rights = {};
   for (const key of ["title", "date", "time", "place", "mine", "yours", "photo", "tags", "stage"]) {
@@ -30,7 +30,8 @@ function desk(t, persist = async () => {}) {
     persist,
     allows: key => rights[key] !== false,
     committed: (note, select) => commits.push({ note, select }),
-    notify: text => messages.push(text)
+    notify: text => messages.push(text),
+    ...options
   });
   return {
     editor, panel, elements, commits, messages, rights,
@@ -351,4 +352,44 @@ test("adding photos retains previous attachments and removes only unchecked ones
   assert.equal(saved.assets[0], old.assets[1]);
   assert.equal(saved.photos.length, 3);
   assert.equal(old.assets.length, 2);
+});
+
+test("reading a newer version keeps the draft and blocks overwriting the stale revision", async t => {
+  let writes = 0;
+  const fresh = { ...existing("v2", "新标题"), source: "# 对方已存的原文" };
+  const d = desk(t, () => {
+    writes++;
+    throw Object.assign(new Error("更新冲突"), { status: 409 });
+  }, { getLatest: async () => fresh });
+  d.editor.open(existing("v1", "原版"));
+  d.input("mine", "这是我的草稿");
+  await d.submit();
+  assert.equal(d.control("[data-edit-conflict]").hidden, false);
+  await d.control("[data-review-latest]").onclick();
+  assert.equal(d.control("[data-latest-source]").textContent, fresh.source);
+  assert.equal(d.elements.mine.value, "这是我的草稿");
+  assert.equal(d.control("[type=submit]").disabled, true);
+  await d.submit();
+  assert.equal(writes, 1);
+});
+
+test("identity changes during a read or ZIP build suppress the pending output", async t => {
+  let active = true;
+  let finish;
+  let downloads = 0;
+  const d = desk(t, () => {
+    throw Object.assign(new Error("更新冲突"), { status: 409 });
+  }, { active: () => active,
+    getLatest: () => new Promise(resolve => { finish = resolve; }),
+    saveFile: () => downloads++ });
+  d.editor.open(existing("v1", "原版"));
+  d.input("mine", "草稿");
+  await d.submit();
+  const review = d.control("[data-review-latest]").onclick();
+  const zip = d.control("[data-draft-zip]").onclick();
+  active = false;
+  finish({ revision: "v2", source: "不应显示" });
+  await Promise.all([review, zip]);
+  assert.equal(downloads, 0);
+  assert.equal(d.control("[data-latest-source]").textContent, "");
 });

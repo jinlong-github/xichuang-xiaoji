@@ -83,7 +83,11 @@ function currentPermissions(state) {
 function syncEditorPermissions(state) {
   const { form, session, allows } = state;
   const missing = currentPermissions(state).find(key => !allows(key));
-  form.querySelector("[type=submit]").disabled = Boolean(state.saving || missing);
+  form.querySelector("[type=submit]").disabled = Boolean(state.saving || missing || session?.stale);
+  const conflict = form.querySelector("[data-edit-conflict]");
+  conflict.hidden = !session?.conflict;
+  form.querySelector("[data-draft-zip]").disabled = !session || state.saving || Boolean(session.exporting);
+  form.querySelector("[data-review-latest]").disabled = Boolean(session?.reviewing);
   const photoLocked = state.saving || !allows("photosManage");
   if (form.elements.photo) form.elements.photo.disabled = photoLocked;
   for (const control of form.querySelectorAll("[data-keep-photo]")) {
@@ -114,6 +118,7 @@ function openEditor(state, note) {
     if (form.elements.published) form.elements.published.checked = Boolean(note?.published);
     if (form.elements.source) form.elements.source.value = note?.source || "";
     state.session = { note, changes: 0 };
+    clearReview(form);
     showRetainedPhotos(form, note);
   }
   state.panel.hidden = false;
@@ -145,11 +150,75 @@ function openPrompt(state, prompt) {
   form.elements.mine.focus();
 }
 
+async function exportDraft(state) {
+  const { form, session } = state;
+  if (!session || state.saving || session.exporting || !state.active()) return;
+  session.exporting = true;
+  syncEditorPermissions(state);
+  try {
+    const note = readDraft(form, session.note);
+    // Export newly selected files locally; never fetch retained cloud photos for a draft.
+    const assets = note.assets.filter(asset => !asset.id && asset.blob);
+    const { archiveNotes } = await import("./note-archive.js");
+    const archive = await archiveNotes([{ ...note, assets }]);
+    if (state.session !== session || !state.active()) return;
+    state.saveFile(archive, "西窗小记-我的草稿.zip");
+    state.notify("已下载草稿和本次所选照片；旧配图未包含，也没有保存到网站。");
+  } catch (error) {
+    if (state.session === session && state.active()) state.notify("草稿下载未完成。" + error.message);
+  } finally {
+    session.exporting = false;
+    if (state.session === session) syncEditorPermissions(state);
+  }
+}
+
+function clearReview(form) {
+  const latest = form.querySelector("[data-latest-source]");
+  latest.hidden = true;
+  latest.textContent = "";
+  form.querySelector("[data-conflict-status]").textContent = "";
+}
+
+async function reviewLatest(state) {
+  const { form, session } = state;
+  if (!session?.conflict || session.reviewing || !state.active()) return;
+  const previous = session.note;
+  session.reviewing = true;
+  clearReview(form);
+  const status = form.querySelector("[data-conflict-status]");
+  status.textContent = "正在读取最新版本…";
+  syncEditorPermissions(state);
+  try {
+    const note = await state.getLatest(previous.id);
+    if (state.session !== session || session.note !== previous || !state.active()) return;
+    if (note?.revision === previous.revision) {
+      status.textContent = "未发现更新的版本，可以重试保存。";
+      return;
+    }
+    session.stale = true;
+    if (!note) {
+      status.textContent = "原小记已不可读取。你的草稿仍可下载。";
+      return;
+    }
+    const latest = form.querySelector("[data-latest-source]");
+    latest.textContent = note.source;
+    latest.hidden = false;
+    status.textContent = "下方是已保存的最新原文。你的草稿没有被替换。";
+  } catch {
+    if (state.session === session && session.note === previous && state.active()) {
+      status.textContent = "暂时读不到最新版本。你的草稿仍可下载。";
+    }
+  } finally {
+    session.reviewing = false;
+    if (state.session === session) syncEditorPermissions(state);
+  }
+}
+
 async function saveEditor(state, event) {
   event.preventDefault();
   const { session, form } = state;
   const button = form.querySelector("[type=submit]");
-  if (!session || state.saving) return;
+  if (!session || state.saving || session.stale) return;
   const changes = session.changes;
   state.saving = true;
   button.disabled = true;
@@ -160,6 +229,9 @@ async function saveEditor(state, event) {
     syncEditorPermissions(state);
     await state.persist(note, session.note?.revision);
   } catch (error) {
+    if (state.session === session && session.note?.id && error.status === 409) {
+      session.conflict = true;
+    }
     state.notify("保存未完成，表单仍保留。" + error.message);
     return;
   } finally {
@@ -176,6 +248,7 @@ async function saveEditor(state, event) {
     syncEditorPermissions(state);
   } else if (sameEditor) {
     clearRetainedPhotos(form);
+    clearReview(form);
     state.session = undefined;
     state.panel.hidden = true;
   }
@@ -191,6 +264,8 @@ function removeFromEditor(state, note) {
     // Keep unsaved text and its original photo as a new draft when its source is deleted.
     const raw = !session.note.fields && state.form.elements.source;
     session.note = { assets: session.note.assets, ...(raw ? { raw: true, path: note.path } : {}) };
+    session.conflict = session.stale = false;
+    clearReview(state.form);
     describeForm(state.form, session.note);
     syncEditorPermissions(state);
     return true;
@@ -200,8 +275,11 @@ function removeFromEditor(state, note) {
   state.panel.hidden = true;
 }
 
-export function bindDraftEditor(form, panel, { persist, committed, notify, allows = can }) {
-  const state = { form, panel, persist, committed, notify, allows, saving: false };
+export function bindDraftEditor(form, panel, { persist, committed, notify, allows = can,
+  active = () => true, getLatest, saveFile = download }) {
+  const state = { form, panel, persist, committed, notify, allows, active, getLatest, saveFile, saving: false };
+  form.querySelector("[data-review-latest]").onclick = () => reviewLatest(state);
+  form.querySelector("[data-draft-zip]").onclick = () => exportDraft(state);
   form.onsubmit = event => saveEditor(state, event);
   form.oninput = () => {
     if (state.session) state.session.changes++;
