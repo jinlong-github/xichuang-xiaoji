@@ -114,7 +114,10 @@ function revealNav() {
 
 function showView(moveFocus = false) {
   const name = requestedView();
-  if (name === "main") return;
+  if (name === "main") {
+    if (contentDirty) refreshContent();
+    return;
+  }
   const anchor = ["memory-timeline", "together-today"].includes(name) ? name : null;
   const active = pages.find(page => page.dataset.page === name) || pages[0];
   const enteringDesk = active === deskPage && deskPage.hidden;
