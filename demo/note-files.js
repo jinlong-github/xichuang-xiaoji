@@ -102,8 +102,8 @@ export function openDrafts() {
   });
 }
 
-export function draftAction(action, value, revision, previous) {
-  return cloudNoteAction(action, value, revision, previous);
+export function draftAction(action, value, revision, previous, progress) {
+  return cloudNoteAction(action, value, revision, previous, progress);
 }
 
 export async function readLegacyDrafts() {

@@ -1,3 +1,6 @@
+import { mountRecovery } from "./desk-recovery.js";
+import { timelineIndex } from "./timeline-index.js";
+import { committedSearch } from "./search-input.js";
 import { uiMessage, original } from "./language.js";
 import { previewMode } from "./preview-mode.js";
 import { findNotes } from "./markdown.js";
@@ -21,9 +24,11 @@ function clearJournal(state, root) {
   state.readVersion++;
   state.importVersion++;
   state.urls.splice(0).forEach(url => URL.revokeObjectURL(url));
+  state.index = state.indexDrafts = state.indexFolder = null;
   state.drafts = [];
   state.folder = [];
   state.looseFiles = [];
+  state.recovery.dispose();
   state.editor.dispose();
   if (root.contains(state.ui.status)) root.replaceChildren();
 }
@@ -51,11 +56,11 @@ async function reloadDrafts(state, reportError = true) {
   }
 }
 
-async function changeDraft(state, action, value, revision) {
+async function changeDraft(state, action, value, revision, progress) {
   if (!canUseDesk(state)) throw new Error("当前登录已改变，请重新打开书桌。");
   try {
     const previous = state.drafts.find(note => note.id === value?.id);
-    return await draftAction(action, value, revision, previous);
+    return await draftAction(action, value, revision, previous, progress);
   } catch (error) {
     // Refresh the list after a conflicting write; the editor keeps its unsaved text.
     reloadDrafts(state, false);
@@ -63,16 +68,22 @@ async function changeDraft(state, action, value, revision) {
   }
 }
 
-async function removeNote(state, note) {
+async function removeNote(state, note, recycle = false) {
   requireNoteAction("delete", note);
-  if (!window.confirm(uiMessage("从时光集中删除《" + note.title + "》及其配图？"))) return;
+  const warning = recycle ? "删除后可在本页临时恢复，刷新后失效。继续吗？" :
+    "从时光集中删除《" + note.title + "》及其配图？";
+  if (!window.confirm(uiMessage(warning))) return;
   try {
-    if (state.editor.needsPhotoBackup(note)) {
+    if (recycle && note.assets.reduce((n, a) => n + (a.size || a.blob?.size || 0), 0) >
+        18 * 1024 * 1024) return message(state, "配图过大，请先导出备份。");
+    if (recycle || state.editor.needsPhotoBackup(note)) {
       note.assets = (await downloadNoteAssets(note)).assets;
     }
+    if (!canUseDesk(state)) return;
     await changeDraft(state, "delete", note, note.revision);
     if (!canUseDesk(state)) return;
     state.drafts = state.drafts.filter(draft => draft.id !== note.id);
+    if (recycle) state.recovery.keep(note, true);
     const kept = state.editor.removed(note);
     redraw(state);
     message(state, kept ? "已删除原小记。表单中的修改仍可另存为新小记。" : "已删除这篇小记。");
@@ -101,6 +112,7 @@ async function loadSelection(state, input) {
     state.looseFiles = loose ? files : [];
     state.folder = notes;
     state.ui.search.value = "";
+    state.query.reset();
     state.ui.stage.value = "all";
     state.selected = findNotes(notes)[0]?.id;
     redraw(state);
@@ -120,11 +132,17 @@ function showNote(state, note) {
   controls.append(action("下载 Markdown", () => sourceDownload(note)));
   if (note.id.startsWith("draft:")) {
     if (canNoteAction("put", note)) controls.append(action("编辑", () => state.editor.open(note)));
-    if (canNoteAction("delete", note)) controls.append(action("删除", () => removeNote(state, note)));
+    if (canNoteAction("delete", note)) {
+      if (can("notesCreate")) {
+        controls.append(action("移入临时回收站", () => removeNote(state, note, true)));
+      }
+      controls.append(action("删除", () => removeNote(state, note)));
+    }
   } else if (canNoteAction("put", null, { ...note, published: false })) {
     controls.append(action("存入时光集（私密）", () => importNote(state, note)));
   }
-  const back = action("返回小记目录", () => state.ui.list.querySelector('[aria-current="true"]').focus());
+  const back = action("返回小记目录", () =>
+    state.ui.list.querySelector('[aria-current="true"]').focus());
   back.className = "desk-list-return";
   controls.append(back);
   detail.append(controls);
@@ -151,8 +169,12 @@ function listRow(state, note) {
 function redraw(state) {
   if (!canUseDesk(state)) return;
   const stage = state.ui.stage.value;
-  const notes = findNotes([...state.drafts, ...state.folder], state.ui.search.value)
-    .filter(note => stage === "all" || stageOf(note).id === stage);
+  if (state.indexDrafts !== state.drafts || state.indexFolder !== state.folder) {
+    state.index = timelineIndex([...state.drafts, ...state.folder]);
+    state.indexDrafts = state.drafts;
+    state.indexFolder = state.folder;
+  }
+  const notes = state.index.search({ query: state.query(), stage: stage === "all" ? "" : stage });
   const selectedIndex = notes.findIndex(note => note.id === state.selected);
   const page = selectedIndex < 0 ? 0 : Math.floor(selectedIndex / memoryPageSize);
   const view = memoryPage(notes, page);
@@ -207,8 +229,10 @@ async function importNote(state, note) {
     await reloadDrafts(state);
     message(state, "已存入时光集，当前为私密记录。编辑时可以选择公开。");
     window.dispatchEvent(new CustomEvent("journal:changed"));
+    return true;
   } catch (error) {
     message(state, "导入未完成。" + error.message);
+    return false;
   }
 }
 
@@ -251,7 +275,7 @@ function bind(state, root) {
     get(kind).onclick = () => input.click();
     input.onchange = () => loadSelection(state, input);
   }
-  state.ui.search.oninput = () => redraw(state);
+  state.query = committedSearch(state.ui.search, () => redraw(state));
   state.ui.stage.onchange = () => redraw(state);
 }
 
@@ -266,6 +290,7 @@ function syncPermissions(state, root) {
     accessState().canWrite ?
     "操作按当前授权显示；权限变化会自动同步，未保存内容仍保留。" :
     "当前为只读成员，可以浏览私密记录和下载备份；修改权限由管理员开启。";
+  state.recovery.render();
   state.editor.syncPermissions();
   redraw(state);
 }
@@ -281,14 +306,20 @@ export function mountJournal(root) {
   ui.editor.append(form);
   state.editor = bindDraftEditor(form, ui.editor, {
     active: () => canUseDesk(state),
+    onCache: saved => {
+      if (saved === false) message(state, "暂存不可用，请下载草稿或及时保存。");
+      state.recovery.render();
+    },
     getLatest: async id => (await draftAction("getAll")).find(note => note.id === id),
-    persist: (note, revision) => changeDraft(state, "put", note, revision),
+    persist: (note, revision, progress) => changeDraft(state, "put", note, revision, progress),
     committed: (note, select) => {
       if (!canUseDesk(state)) return;
+      state.recovery.keep(state.drafts.find(draft => draft.id === note.id), false);
       state.drafts = [...state.drafts.filter(draft => draft.id !== note.id), note];
       if (select) {
         state.selected = note.id;
         ui.search.value = "";
+        state.query.reset();
         ui.stage.value = "all";
       }
       redraw(state);
@@ -296,6 +327,7 @@ export function mountJournal(root) {
     },
     notify: text => message(state, text)
   });
+  state.recovery = mountRecovery(ui.editor, state.editor, note => importNote(state, note));
   bind(state, root);
   syncPermissions(state, root);
   const refresh = () => canUseDesk(state) ? reloadDrafts(state) : clearJournal(state, root);

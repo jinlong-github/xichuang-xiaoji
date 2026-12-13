@@ -1,4 +1,14 @@
 export const desk = {
+  "正在提交…": "Submitting…",
+  "正在准备配图…": "Preparing photos…",
+  "连接中断，请先检查目录是否已保存，再决定是否重试。":
+    "Connection lost. Check the list for your saved entry before retrying.",
+  "正在保存小记和配图…": "Saving your entry and photos…",
+  "已恢复文字，请重新选择新照片并确认后保存。": "Text restored. Select new photos again before saving.",
+  "移入临时回收站": "Move to temporary trash",
+  "删除后可在本页临时恢复，刷新后失效。继续吗？": "Recoverable only until reload. Continue?",
+  "暂存不可用，请下载草稿或及时保存。": "Draft storage unavailable. Download or save your entry.",
+  "配图过大，请先导出备份。": "Photos too large. Export a backup first.",
   "请至少写下一段回忆": "Write at least one memory first.",
   "请选择支持的照片格式": "Choose a supported photo format.",
   "写一篇小记": "Write an entry",
@@ -51,7 +61,7 @@ export const desk = {
   "下方是已保存的最新原文。你的草稿没有被替换。": "The latest saved text is below. Your draft is unchanged.",
   "暂时读不到最新版本。你的草稿仍可下载。": "Could not load the latest version. You can still download your draft.",
   "已下载草稿和本次所选照片；旧配图未包含，也没有保存到网站。":
-    "Downloaded the draft and newly chosen photos. Older photos aren't included. Nothing was saved to the site.",
+    "Downloaded the draft and newly chosen photos. No older photos or site changes.",
   "下载当前 Markdown": "Download draft as Markdown",
   "收起": "Collapse",
   "未加载配图 ·": "Photo unavailable ·",

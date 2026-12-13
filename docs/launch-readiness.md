@@ -50,3 +50,22 @@ node scripts/verify-backup.mjs /private/rehearsal.sqlite /private/rehearsal-file
 可用 [Core Web Vitals](https://web.dev/articles/defining-core-web-vitals-thresholds) 的良好阈值
 （LCP ≤ 2.5 秒、INP ≤ 200 毫秒、CLS ≤ 0.1）作为初始检查目标，样本不足就标成未测。
 保留约 12 秒的恋爱开场和满屏爱心；主要操作不等动画，带路由的链接不插播。
+
+## 私人双人站发布验收
+
+正式环境沿用两位受邀成员和管理员，不提供开放注册。游客、未绑定者与停用者只能读取
+示例、已公开的小记和对应配图，不能写入或访问双人空间数据。Pages 只用于本机试玩。
+
+- 腾讯云镜像与本地使用同一正式构建入口。CI 用无生产凭据的容器检查首页、强制试玩
+  参数、登录依赖和匿名会话。容器测试不能证明云端角色和数据库配置正确。
+- 运行 `node --test tests/restore-rehearsal.test.mjs tests/production-safety.test.mjs`，
+  验证旧库副本迁移、照片摘要、访客权限、清理失败与过期版本保护。
+  测试使用合成数据。生产库和对象仍需独立备份与恢复演练。
+- 管理员可在账户页点击「重试照片清理」。删除和替换时，待删除对象与小记变更在同一事务
+  登记。成功写入或手动重试处理最多两组到期任务。失败后等待 30 秒，逐步退避至 1 小时。
+  没有新写入时需手动触发。事务提交结果不确定时保留新文件，待人工核对引用。
+- 日志检索 `photo_cleanup_retry`、`photo_cleanup_unavailable`、
+  `photo_cleanup_enqueue_failed` 和 `journal_api_internal_error`。建议配置失败告警，
+  重试连续失败或登记失败时核查桶授权和对象清单，勿批量删除未经核对的对象。
+- 目录请求使用紧凑响应，客户端从原文还原派生字段，仍逐页读取完整目录。
+  共享面板读取失败后延迟重试，最长 60 秒，恢复网络或聚焦时主动刷新。

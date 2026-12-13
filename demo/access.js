@@ -1,3 +1,4 @@
+import { draftFor } from "./draft-cache.js";
 import { permissionMask, permissionsFromMask, permissionLabel } from "./permissions.js";
 import { previewMode, previewSlot } from "./preview-mode.js";
 
@@ -56,6 +57,7 @@ function updateAttributes() {
 
 function applyAccess(value) {
   if (JSON.stringify(state) === JSON.stringify(value)) return;
+  if (!value.error) draftFor(value.canReadPrivate ? value.user : null);
   state = Object.freeze(value);
   updateAttributes();
   listeners.forEach(callback => callback(state));

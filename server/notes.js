@@ -1,3 +1,4 @@
+import { enqueuePhotos, discardUploads, drainPhotos } from "./photo-cleanup.js";
 import { parseNote } from "../demo/markdown.js";
 import { orderedAssets } from "../demo/gallery-model.js";
 import { notePageSize, noteCursor, parseNoteCursor } from "../demo/note-page.js";
@@ -10,11 +11,12 @@ import { notePermissions, removalPolicy } from "./note-policy.js";
 
 const writer = "EXISTS (SELECT 1 FROM access_users WHERE subject=? AND enabled=1)";
 
-function outputNote(row, photos) {
-  const note = { ...parseNote(row.path, row.source), id: row.id, path: row.path,
+function outputNote(row, photos, compact) {
+  const parsed = compact ? { source: row.source } : parseNote(row.path, row.source);
+  const note = { ...parsed, id: row.id, path: row.path,
     fields: JSON.parse(row.fields_json), revision: row.revision, published: Boolean(row.published),
     assets: photos };
-  note.assets = orderedAssets(note);
+  if (!compact) note.assets = orderedAssets(note);
   return note;
 }
 
@@ -48,7 +50,9 @@ export async function listNotes(request, env, access) {
   const nextCursor = rows.length > notePageSize ? noteCursor(page.at(-1)) : null;
   if (!page.length) return json({ notes: [], nextCursor });
   const grouped = await visiblePhotoGroups(env, subject, page);
-  return json({ notes: page.map(row => outputNote(row, grouped.get(row.id) || [])), nextCursor });
+  const compact = request.headers.get("X-Journal-Format") === "compact";
+  const notes = page.map(row => outputNote(row, grouped.get(row.id) || [], compact));
+  return json({ notes, nextCursor });
 }
 
 function noteWrite(env, data, access) {
@@ -88,23 +92,25 @@ function noteAudit(env, data, access) {
 }
 
 async function persistNote(env, data, access) {
+  const kept = new Set(data.rows.map(row => row.id));
+  const retired = data.previous.filter(row => !kept.has(row.id));
+  const guard = "EXISTS (SELECT 1 FROM access_notes WHERE id=? AND revision=?)";
+  const jobs = enqueuePhotos(env.DB, retired.flatMap(photoKeys), guard, [data.id, data.revision]);
   const saved = await savePhotos(env, data.rows);
   let result;
   try {
     result = await env.DB.batch([noteWrite(env, data, access),
-      ...photoWrites(env, data), noteAudit(env, data, access)]);
+      ...jobs, ...photoWrites(env, data), noteAudit(env, data, access)]);
   } catch (error) {
     // A lost COMMIT acknowledgement can leave the new rows durably committed.
-    if (!error.commitUncertain) await Promise.allSettled(saved.map(key => env.BUCKET.delete(key)));
+    if (!error.commitUncertain) await discardUploads(env, saved);
     throw error;
   }
   if (!result[0].meta.changes) {
-    await Promise.allSettled(saved.map(key => env.BUCKET.delete(key)));
+    await discardUploads(env, saved);
     return false;
   }
-  const kept = new Set(data.rows.map(row => row.id));
-  const retired = data.previous.filter(row => !kept.has(row.id));
-  await Promise.allSettled(retired.flatMap(photoKeys).map(key => env.BUCKET.delete(key)));
+  await drainPhotos(env);
   return true;
 }
 
@@ -140,14 +146,18 @@ export async function deleteNote(request, env, access, identifier) {
   requirePermissions(access, policy.keys);
   const sql = "DELETE FROM access_notes WHERE id=? AND revision=? AND " +
     permissionGuard(policy.keys);
+  const guard = "EXISTS (SELECT 1 FROM access_notes WHERE id=? AND revision=? AND " +
+    permissionGuard(policy.keys) + ")";
+  const jobs = enqueuePhotos(env.DB, policy.photos.flatMap(photoKeys), guard,
+    [id, expected, access.user.id]);
   const result = await env.DB.batch([
-    removalAudit(env, id, expected, access.user.id, policy.keys),
+    ...jobs, removalAudit(env, id, expected, access.user.id, policy.keys),
     statement(env.DB, sql, id, expected, access.user.id)
   ]);
-  if (!result[1].meta.changes) {
+  if (!result.at(-1).meta.changes) {
     requirePermissions(await session(request, env), policy.keys);
     reject(409, "小记已更新或已删除，请刷新后重试。");
   }
-  await Promise.allSettled(policy.photos.flatMap(photoKeys).map(key => env.BUCKET.delete(key)));
+  await drainPhotos(env);
   return json({ deleted: id });
 }

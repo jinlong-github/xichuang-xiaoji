@@ -1,3 +1,4 @@
+import { discardUploads } from "./photo-cleanup.js";
 import { json, reject, statement } from "./http.js";
 import { thumbnailLimit, validThumbnail } from "../demo/photo-variant.js";
 
@@ -73,7 +74,7 @@ export async function savePhotos(env, rows) {
       }
     }
   } catch (error) {
-    await Promise.allSettled(saved.map(key => env.BUCKET.delete(key)));
+    await discardUploads(env, saved);
     throw error;
   }
   return saved;

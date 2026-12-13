@@ -50,6 +50,7 @@ function updateIdentity(state) {
     state.fresh = false;
     state.data = null;
     state.message = null;
+    state.failures = 0;
     state.lastPoll = null;
     paint(state);
   }
@@ -82,12 +83,14 @@ async function request(state, change) {
     }
     state.data = data;
     if (Number.isFinite(result.now)) state.data = { ...data, now: result.now };
+    state.failures = 0;
     state.fresh = true;
     state.message = change ? ["已同步。", "Saved together."] : null;
     return true;
   } catch (error) {
     if (!current(state, version)) return;
     state.fresh = false;
+    if (!change) state.failures = Math.min(state.failures + 1, 5);
     if (error.status === 401 || error.status === 403) state.data = null;
     state.message = feedback(error);
     return false;
@@ -101,14 +104,15 @@ async function request(state, change) {
 
 export function mountSharedChannel(config) {
   const state = { config, identity: null, version: 0, busy: false, fresh: false,
-    data: null, message: null, lastPoll: null };
+    data: null, message: null, lastPoll: null, failures: 0 };
   const roots = [config.root, ...(config.additionalRoots || [])];
   const fast = () => Boolean(state.identity && state.fresh &&
     config.fastWhen?.(state.data) && sharedRootsVisible(roots, document));
   const sync = force => {
     if (!updateIdentity(state) || !sharedRootsVisible(roots, document) || state.busy) return;
     const now = Date.now();
-    const pollMs = fast() ? 1000 : config.fastWhen ? 4000 : config.pollMs;
+    const backoff = state.failures ? Math.min(60000, 4000 * 2 ** state.failures) : 0;
+    const pollMs = Math.max(backoff, fast() ? 1000 : config.fastWhen ? 4000 : config.pollMs || 0);
     if (!force && pollMs && state.lastPoll != null &&
         now - state.lastPoll < pollMs - 100) return;
     state.lastPoll = now;
