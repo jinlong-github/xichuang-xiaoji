@@ -5,7 +5,7 @@ import { memoryImage, memoryExcerpt, openMemory } from "./memory-ui.js";
 import { original } from "./language.js";
 import { timelineMonths } from "./timeline-model.js";
 
-function memoryText(note, tag, text, className) {
+export function memoryText(note, tag, text, className) {
   const value = element(tag, text, className);
   return note.voices ? value : original(value);
 }

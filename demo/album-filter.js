@@ -1,4 +1,5 @@
-import { createAlbumIndex, normalizeAlbumQuery } from "./gallery-model.js";
+import { committedSearch } from "./search-input.js";
+import { createAlbumIndex } from "./gallery-model.js";
 import { english } from "./language.js";
 import { lifeLabel, lifeNode, lifePhrase } from "./life-ui.js";
 
@@ -34,26 +35,6 @@ function showCount(count, matches, photos) {
   const text = lifePhrase(matches.length + " 段回忆 · " + photos + " 张照片",
     memories + " · " + images);
   if (count.textContent !== text) count.textContent = text;
-}
-
-function committedSearch(search, draw) {
-  let value = normalizeAlbumQuery(search.value);
-  let composing = false;
-  function commit() {
-    const next = normalizeAlbumQuery(search.value);
-    if (value === next) return;
-    value = next;
-    draw();
-  }
-  search.addEventListener("compositionstart", () => { composing = true; });
-  search.addEventListener("compositionend", () => {
-    composing = false;
-    commit();
-  });
-  search.addEventListener("input", event => {
-    if (!composing && !event.isComposing) commit();
-  });
-  return () => value;
 }
 
 function bindAlbumFilter({ search, year, source, count }, draw) {

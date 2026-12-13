@@ -20,12 +20,21 @@ export function normalizeAlbumQuery(value) {
 }
 
 function searchableFields(note, translateSample) {
-  const fields = [note.title, note.date, note.place, ...(note.tags || []), note.body, note.excerpt];
+  const fields = [note.title, note.date, note.time, note.place, ...(note.tags || []),
+    note.body, note.excerpt, ...(note.voices || [])];
   if (note.voices && translateSample) {
     const sample = [note.title, note.place, ...(note.tags || []), note.excerpt, ...note.voices];
     fields.push(...sample.filter(value => typeof value === "string").map(translateSample));
   }
-  return [...new Set(fields.map(normalizeAlbumQuery).filter(Boolean))];
+  // Normalize once per record, with a boundary so queries cannot span two fields.
+  return normalizeAlbumQuery(fields.join("\0"));
+}
+
+export function matchesMemory(entry, term, translateSample) {
+  if (!term) return true;
+  if (term.includes("\0")) return false;
+  entry.text ??= searchableFields(entry.note, translateSample);
+  return entry.text.includes(term);
 }
 
 export function createAlbumIndex(notes, translateSample) {
@@ -46,10 +55,7 @@ export function createAlbumIndex(notes, translateSample) {
     let photos = 0;
     for (const entry of entries) {
       if (year && entry.year !== year || source !== "all" && source !== entry.source) continue;
-      if (term) {
-        entry.fields ??= searchableFields(entry.note, translateSample);
-        if (!entry.fields.some(value => value.includes(term))) continue;
-      }
+      if (!matchesMemory(entry, term, translateSample)) continue;
       matches.push(entry.note);
       photos += entry.photos;
     }
