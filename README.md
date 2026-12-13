@@ -3,8 +3,11 @@
 longlong 和 jingjing 的照片手账，仓库沿用「西窗小记」名称。
 以相遇、相识、相见、相爱和日常串起照片、双方的回忆与纪念日。
 
-[打开免登录开发站](https://jinlong-github.github.io/xichuang-xiaoji/)
-· [原 Sites 入口](https://xichuang-xiaoji.charming09.chatgpt.site)
+[打开正式账号站](https://xichuang-xiaoji.charming09.chatgpt.site/)
+· [免登录试玩](https://jinlong-github.github.io/xichuang-xiaoji/)
+· [使用注意事项](docs/launch-readiness.md#使用注意事项)
+
+正式站仅限受邀成员和管理员管理。**重要照片请另存原图**，临时回收站在刷新后清空。
 
 ## 免登录试玩和正式账号站
 
