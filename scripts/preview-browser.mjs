@@ -91,9 +91,23 @@ async function checkHome(page) {
   console.log("PASS: no-login entry and explicit entrance");
 }
 
+async function checkTextRecovery(page) {
+  const form = page.locator(".desk-form");
+  await page.locator('[data-do="write"]').click();
+  await form.locator('[name="title"]').fill("Unsaved draft");
+  await form.locator('[name="mine"]').fill("Resume without publication");
+  await form.locator('[name="published"]').check();
+  await page.reload();
+  await ready(page);
+  await page.locator(".desk-recovery summary").click();
+  await page.locator(".desk-recovery button").first().click();
+  assert.equal(await form.locator('[name="title"]').inputValue(), "Unsaved draft");
+  assert.equal(await form.locator('[name="published"]').isChecked(), false);
+}
+
 async function checkNotes(page) {
   await route(page, "desk");
-  await page.locator('[data-do="write"]').click();
+  await checkTextRecovery(page);
   const form = page.locator(".desk-form");
   await form.locator('[name="title"]').fill("Preview memory");
   await form.locator('[name="mine"]').fill("A note stored only in this browser.");

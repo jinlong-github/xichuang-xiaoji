@@ -33,7 +33,7 @@ async function readPages(scope) {
   let cursor;
   do {
     const path = "/api/notes" + (cursor ? "?cursor=" + encodeURIComponent(cursor) : "");
-    const result = await apiFetch(path);
+    const result = await apiFetch(path, { headers: { "X-Journal-Format": "compact" } });
     if (!sameScope(scope, readScope())) throw new Error("账户权限已改变，请重新读取小记。");
     for (const note of result.notes) notes.set(note.id, cloudRecord(note));
     cursor = result.nextCursor;
@@ -65,7 +65,7 @@ export async function loadCloudNotes() {
   return structuredClone(values);
 }
 
-async function uploadForm(note, revision) {
+async function uploadForm(note, revision, progress) {
   const form = new FormData();
   const assets = [];
   let budget = 18 * 1024 * 1024 - note.assets.reduce((sum, asset) =>
@@ -79,6 +79,7 @@ async function uploadForm(note, revision) {
     const field = "file" + index;
     form.append(field, asset.blob, asset.path.split("/").pop());
     const descriptor = { path: asset.path, field };
+    progress?.(index, note.assets.length);
     const thumbnail = budget > 0 ? await makeThumbnail(asset.blob) : null;
     if (thumbnail && thumbnail.size <= budget) {
       descriptor.thumbField = "thumb" + index;
@@ -95,7 +96,7 @@ async function uploadForm(note, revision) {
   return form;
 }
 
-async function mutateCloudNote(action, value, revision, previous) {
+async function mutateCloudNote(action, value, revision, previous, progress) {
   requireCollectionAccess();
   const identity = accessState().user.id;
   const id = typeof value === "string" ? value : value.id;
@@ -109,10 +110,12 @@ async function mutateCloudNote(action, value, revision, previous) {
   const before = previous || (revision ? { id, assets: storedAssets } : null);
   requireNoteAction("put", before, value);
   const scope = readScope();
-  const body = await uploadForm(value, revision);
+  const body = await uploadForm(value, revision, progress);
   if (!sameScope(scope, readScope())) throw new Error("账户权限已改变，请重新提交小记。");
   requireNoteAction("put", before, value);
-  const result = await apiFetch(path, { method: "PUT", body });
+  progress?.(value.assets.length, value.assets.length);
+  const signal = AbortSignal.timeout(value.assets.length ? 120000 : 15000);
+  const result = await apiFetch(path, { method: "PUT", body, signal });
   requireCollectionAccess();
   if (identity !== accessState().user.id) throw new Error("登录账号已改变，请重新读取小记。");
   const saved = cloudRecord(result.note);
@@ -124,10 +127,10 @@ async function mutateCloudNote(action, value, revision, previous) {
   return value;
 }
 
-export async function cloudNoteAction(action, value, revision, previous) {
+export async function cloudNoteAction(action, value, revision, previous, progress) {
   if (action === "getAll") return loadCloudNotes();
   invalidateList();
-  try { return await mutateCloudNote(action, value, revision, previous); }
+  try { return await mutateCloudNote(action, value, revision, previous, progress); }
   finally { invalidateList(); }
 }
 

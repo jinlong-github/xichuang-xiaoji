@@ -2,8 +2,10 @@ FROM node:24-bookworm-slim AS assets
 WORKDIR /app
 RUN npm install --no-save --no-package-lock esbuild@0.28.0
 COPY demo/ demo/
-COPY scripts/build-web.mjs scripts/
-RUN node scripts/build-web.mjs dist/site
+COPY package.json ./
+COPY scripts/build-web.mjs scripts/build-tencent-entry.mjs scripts/
+COPY scripts/prepare-tencent.mjs scripts/production-entry.mjs scripts/
+RUN node scripts/prepare-tencent.mjs
 
 FROM node:24-bookworm-slim
 WORKDIR /app

@@ -15,6 +15,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  production-container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Build and start the account image without production credentials
+        run: |
+          docker build -f tencent/Dockerfile -t journal-test .
+          docker run -d --name journal -p 127.0.0.1:19000:9000 \
+            -e PUBLIC_ORIGIN=https://journal.example.test -e PGHOST=127.0.0.1 \
+            -e PGUSER=test -e PGDATABASE=test -e PGPASSWORD=test journal-test
+          trap 'docker logs journal && docker rm -f journal' EXIT
+          node scripts/check-container.mjs
+
   regression:
     runs-on: ubuntu-24.04
     timeout-minutes: 20

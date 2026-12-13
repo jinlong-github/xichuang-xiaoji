@@ -17,5 +17,10 @@ export function committedSearch(search, draw) {
   search.addEventListener("input", event => {
     if (!composing && !event.isComposing) commit();
   });
-  return () => value;
+  const read = () => value;
+  read.reset = () => {
+    composing = false;
+    value = normalizeAlbumQuery(search.value);
+  };
+  return read;
 }

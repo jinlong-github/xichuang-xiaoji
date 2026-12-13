@@ -17,3 +17,6 @@
 !tencent/http-response.js
 !scripts/
 !scripts/build-web.mjs
+!scripts/build-tencent-entry.mjs
+!scripts/production-entry.mjs
+!scripts/prepare-tencent.mjs

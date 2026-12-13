@@ -2,7 +2,9 @@ import { accessState, apiFetch, refreshAccess, onAccessChange } from "./access.j
 import { permissionCatalog } from "./permissions.js";
 import { node, action, status } from "./account-elements.js";
 import { mountUserManagement } from "./account-users.js";
-import { accountSignInLink, gameAccountHash, gameFromAccountHash, onlineGameHash } from "./game-link.js";
+import { clearDraft } from "./draft-cache.js";
+import { accountSignInLink, gameAccountHash } from "./game-link.js";
+import { gameFromAccountHash, onlineGameHash } from "./game-link.js";
 import { previewMode } from "./preview-mode.js";
 import { renderPreviewSettings } from "./preview-ui.js";
 
@@ -24,6 +26,7 @@ function accountLink(text, kind) {
     return link;
   }
   if (sitesAuthentication()) {
+    link.addEventListener("click", clearDraft);
     link.href = "/signout-with-chatgpt?return_to=" + encodeURIComponent("/#account");
     link.target = "_top";
     return link;
@@ -31,6 +34,7 @@ function accountLink(text, kind) {
   return action(text, async () => {
     try {
       await apiFetch("/api/logout", { method: "POST", body: "{}" });
+      clearDraft();
       location.replace("/#account");
       location.reload();
     } catch (error) { root?.prepend(status(error.message)); }
@@ -142,7 +146,8 @@ async function acceptInvitation(form, field, report) {
   submit.disabled = true;
   report.textContent = "正在验证邀请…";
   try {
-    const result = await apiFetch("/api/invites/accept", { method: "POST", body: JSON.stringify({ token }) });
+    const result = await apiFetch("/api/invites/accept",
+      { method: "POST", body: JSON.stringify({ token }) });
     forgetInvitation();
     await refreshAccess();
     if (game && location.hash === originalHash && result.canReadPrivate === true &&
@@ -192,6 +197,23 @@ function invitationCard(session) {
   return card;
 }
 
+function cleanupControl(section) {
+  const report = status();
+  const button = action("重试照片清理", async () => {
+    button.disabled = true;
+    try {
+      const result = await apiFetch("/api/maintenance/photos", { method: "POST", body: "{}" });
+      report.dataset.englishText = "Jobs remaining: " + result.pending;
+      report.textContent = "待处理清理任务 " + result.pending + " 条";
+    } catch (error) {
+      delete report.dataset.englishText;
+      report.textContent = error.message;
+    } finally { button.disabled = false; }
+  }, true);
+  button.dataset.englishText = "Retry photo cleanup";
+  section.append(button, report);
+}
+
 export function renderAccount(container) {
   root = container;
   stopManagement?.();
@@ -216,6 +238,7 @@ export function renderAccount(container) {
     const section = node("section", undefined, "account-administration");
     root.append(section);
     stopManagement = mountUserManagement(section);
+    cleanupControl(section);
   }
 }
 

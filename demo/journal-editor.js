@@ -1,3 +1,4 @@
+import { saveDraft, clearDraft, fillDraft } from "./draft-cache.js";
 import { uiMessage } from "./language.js";
 import { memoryHeadings } from "./participants.js";
 import { createMarkdown, parseNote } from "./markdown.js";
@@ -5,7 +6,7 @@ import { download } from "./note-files.js";
 import { readPhotos, showRetainedPhotos, clearRetainedPhotos } from "./photo-editor.js";
 import { stageOf, tagsForStage, withoutStageTags } from "./journey-data.js";
 import { beijingDay } from "./story-time.js";
-import { can } from "./access.js";
+import { accessState, can } from "./access.js";
 import { noteRequirements, requireNoteAction } from "./journal-permissions.js";
 import { permissionLabel } from "./permissions.js";
 
@@ -86,7 +87,8 @@ function syncEditorPermissions(state) {
   form.querySelector("[type=submit]").disabled = Boolean(state.saving || missing || session?.stale);
   const conflict = form.querySelector("[data-edit-conflict]");
   conflict.hidden = !session?.conflict;
-  form.querySelector("[data-draft-zip]").disabled = !session || state.saving || Boolean(session.exporting);
+  form.querySelector("[data-draft-zip]").disabled =
+    !session || state.saving || Boolean(session.exporting);
   form.querySelector("[data-review-latest]").disabled = Boolean(session?.reviewing);
   const photoLocked = state.saving || !allows("photosManage");
   if (form.elements.photo) form.elements.photo.disabled = photoLocked;
@@ -107,6 +109,7 @@ function openEditor(state, note) {
   const { session, form } = state;
   if (!session || session.note?.id !== note?.id || session.note?.revision !== note?.revision) {
     if (session?.changes && !window.confirm(uiMessage("放弃表单中尚未保存的修改？"))) return;
+    if (session?.changes) clearDraft();
     form.reset();
     for (const [key, value] of Object.entries(note?.fields || {})) {
       form.elements.namedItem(key).value = value;
@@ -124,7 +127,8 @@ function openEditor(state, note) {
   state.panel.hidden = false;
   describeForm(form, state.session.note);
   syncEditorPermissions(state);
-  const target = note?.id && !note.fields && form.elements.source ? "source" : "title";
+  const raw = (note?.id || note?.raw) && !note.fields && form.elements.source;
+  const target = raw ? "source" : "title";
   form.elements[target].focus();
 }
 
@@ -146,6 +150,7 @@ function openPrompt(state, prompt) {
   }
   form.elements.stage.value = "daily";
   state.session.changes++;
+  cacheEditor(state);
   syncEditorPermissions(state);
   form.elements.mine.focus();
 }
@@ -214,6 +219,12 @@ async function reviewLatest(state) {
   }
 }
 
+function reportSave(state, session, done, total) {
+  if (state.session !== session || !state.active()) return;
+  const prefix = uiMessage(done === total ? "正在提交…" : "正在准备配图…");
+  state.notify(prefix + (total ? " " + done + "/" + total : ""));
+}
+
 async function saveEditor(state, event) {
   event.preventDefault();
   const { session, form } = state;
@@ -227,12 +238,16 @@ async function saveEditor(state, event) {
     note = readDraft(form, session.note);
     requireNoteAction("put", session.note, note, state.allows);
     syncEditorPermissions(state);
-    await state.persist(note, session.note?.revision);
+    state.notify(uiMessage("正在保存小记和配图…"));
+    await state.persist(note, session.note?.revision, (done, total) =>
+      reportSave(state, session, done, total));
   } catch (error) {
     if (state.session === session && session.note?.id && error.status === 409) {
       session.conflict = true;
     }
-    state.notify("保存未完成，表单仍保留。" + error.message);
+    const uncertain = ["TypeError", "TimeoutError", "AbortError"].includes(error.name);
+    state.notify(uncertain ? uiMessage("连接中断，请先检查目录是否已保存，再决定是否重试。") :
+      "保存未完成，表单仍保留。" + error.message);
     return;
   } finally {
     state.saving = false;
@@ -247,6 +262,8 @@ async function saveEditor(state, event) {
     describeForm(form, note);
     syncEditorPermissions(state);
   } else if (sameEditor) {
+    if (session.cached) clearDraft();
+    state.onCache?.();
     clearRetainedPhotos(form);
     clearReview(form);
     state.session = undefined;
@@ -275,14 +292,36 @@ function removeFromEditor(state, note) {
   state.panel.hidden = true;
 }
 
+function cacheEditor(state) {
+  if (!state.active() || !state.session || !state.onCache) return;
+  const saved = saveDraft(accessState().user, state.form, state.session.note);
+  state.session.cached = saved;
+  state.onCache(saved);
+}
+
+function restoreText(state, item) {
+  if (state.saving || !state.active() || !state.allows("notesCreate")) return;
+  if (state.session?.changes && !window.confirm(uiMessage("放弃表单中尚未保存的修改？"))) return;
+  state.session = undefined;
+  const raw = item.path ? { raw: true, path: item.path, assets: [] } : undefined;
+  openEditor(state, raw);
+  fillDraft(state.form, item);
+  state.session.changes++;
+  state.session.cached = true;
+  syncEditorPermissions(state);
+  state.notify(uiMessage("已恢复文字，请重新选择新照片并确认后保存。"));
+}
+
 export function bindDraftEditor(form, panel, { persist, committed, notify, allows = can,
-  active = () => true, getLatest, saveFile = download }) {
-  const state = { form, panel, persist, committed, notify, allows, active, getLatest, saveFile, saving: false };
+  active = () => true, getLatest, onCache, saveFile = download }) {
+  const state = { form, panel, persist, committed, notify, allows, active, getLatest, saveFile,
+    onCache, saving: false };
   form.querySelector("[data-review-latest]").onclick = () => reviewLatest(state);
   form.querySelector("[data-draft-zip]").onclick = () => exportDraft(state);
   form.onsubmit = event => saveEditor(state, event);
   form.oninput = () => {
     if (state.session) state.session.changes++;
+    cacheEditor(state);
     syncEditorPermissions(state);
   };
   form.querySelector("[data-cancel]").onclick = () => { panel.hidden = true; };
@@ -295,6 +334,7 @@ export function bindDraftEditor(form, panel, { persist, committed, notify, allow
     }
   };
   return {
+    restore: item => restoreText(state, item),
     open: note => openEditor(state, note), removed: note => removeFromEditor(state, note),
     openPrompt: title => openPrompt(state, title),
     needsPhotoBackup: note => state.session?.note?.id === note.id && state.session.changes > 0,

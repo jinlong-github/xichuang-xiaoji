@@ -1,3 +1,4 @@
+import { maintainPhotos } from "./photo-cleanup.js";
 import { ApiError, json, protectMutation } from "./http.js";
 import { claimAdmin, session } from "./identity.js";
 import { acceptInvite, inviteUser, listUsers, revokeUser, updateUser } from "./users.js";
@@ -8,6 +9,9 @@ import { routeRoom } from "./room.js";
 
 async function dispatch(request, env, access, path) {
   const method = request.method;
+  if (path === "/api/maintenance/photos" && method === "POST") {
+    return maintainPhotos(env, access);
+  }
   if (path === "/api/session" && method === "GET") return json(access);
   if (path === "/api/session/claim-admin" && method === "POST") {
     return claimAdmin(request, env, access);
@@ -50,6 +54,7 @@ export async function handleApi(request, env) {
     return await dispatch(request, env, access, path);
   } catch (error) {
     if (error instanceof ApiError) return json({ error: error.message }, error.status);
+    console.error("journal_api_internal_error");
     return json({ error: "操作未完成，请刷新后重试。" }, 500);
   }
 }
