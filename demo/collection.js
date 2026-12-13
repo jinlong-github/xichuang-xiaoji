@@ -1,9 +1,10 @@
-import { drawTimeline } from "./timeline.js";
+import { drawTimeline, memoryText } from "./timeline.js";
 import { memoryPage, replacePage } from "./pagination.js";
-import { uiMessage, original } from "./language.js";
+import { english } from "./language.js";
 import { notes } from "./sample-data.js";
 import { journeyStages, stageOf } from "./journey-data.js";
-import { findNotes } from "./markdown.js";
+import { timelineIndex } from "./timeline-index.js";
+import { mountTimelineFilter } from "./timeline-filter.js";
 import { draftAction } from "./note-files.js";
 import { element, action } from "./journal-view.js";
 import { memoryImage, memoryExcerpt, openMemory } from "./memory-ui.js";
@@ -32,7 +33,6 @@ function sourceNotes(state) {
 
 function paintTabs(state) {
   const parent = document.querySelector("#journey-tabs");
-  const entries = sourceNotes(state);
   const tabs = journeyStages.map((stage, index) => {
     const button = action("", () => {
       state.stage = stage.id;
@@ -47,7 +47,7 @@ function paintTabs(state) {
     const symbol = element("span", stageSymbols[index], "stage-icon");
     symbol.setAttribute("aria-hidden", "true");
     button.append(symbol, element("span", stage.label, "stage-label"));
-    const count = entries.filter(note => stageOf(note).id === stage.id).length;
+    const count = state.index.chapter(stage.id).length;
     button.append(element("small", count ? count + " 段回忆" : "等你记录"));
     button.addEventListener("keydown", event => {
       if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -65,17 +65,12 @@ function paintTabs(state) {
   parent.replaceChildren(...tabs);
 }
 
-function memoryField(note, tag, text, style) {
-  const item = element(tag, text, style);
-  return note.voices ? item : original(item);
-}
-
 function paintChapter(state) {
   state.chapterUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
   const container = document.querySelector("#chapter");
   const index = journeyStages.findIndex(stage => stage.id === state.stage);
   const stage = journeyStages[index];
-  const matches = findNotes(sourceNotes(state)).filter(note => stageOf(note).id === stage.id);
+  const matches = state.index.chapter(stage.id);
   const note = matches.at(stage.id === "daily" ? 0 : -1);
   container.setAttribute("aria-labelledby", "stage-" + stage.id);
   if (!note) {
@@ -93,12 +88,12 @@ function paintChapter(state) {
   image.append(memoryImage(note, state.chapterUrls, false));
   const copy = element("div", "", "chapter-copy");
   const meta = element("p", memoryDate(note, "."), "chapter-date");
-  meta.append(" · ", memoryField(note, "span", note.place));
+  meta.append(" · ", memoryText(note, "span", note.place));
   const button = action("读这段回忆", () => openMemory(note));
   button.className = "button";
   copy.append(element("span", stage.label, "chapter-stage"), meta);
-  copy.append(memoryField(note, "h3", note.title));
-  copy.append(memoryField(note, "p", memoryExcerpt(note), "chapter-excerpt"), button);
+  copy.append(memoryText(note, "h3", note.title));
+  copy.append(memoryText(note, "p", memoryExcerpt(note), "chapter-excerpt"), button);
   copy.append(element("p", chapterLines[index], "chapter-note"));
   const article = element("article", "", "chapter-card");
   article.append(image, copy);
@@ -109,35 +104,34 @@ function dailyCard(note, state) {
   const item = element("li");
   const button = action("", () => openMemory(note));
   button.className = "moment-card";
-  const picture = element("div", "", "moment-image");
-  picture.append(memoryImage(note, state.urls));
+  if (note.photo || note.assets?.length) {
+    const picture = element("span", "", "moment-image");
+    picture.append(memoryImage(note, state.urls));
+    button.append(picture);
+  } else {
+    button.classList.add("moment-letter");
+  }
   const copy = element("span", "", "moment-copy");
   const date = element("time", memoryDate(note, "."));
   date.dateTime = note.time ? note.date + "T" + note.time + ":00+08:00" : note.date;
   const meta = element("span", "", "moment-meta");
   meta.append(date, element("span", stageOf(note).label));
-  copy.append(meta, memoryField(note, "strong", note.title));
-  copy.append(memoryField(note, "span", memoryExcerpt(note), "moment-text"));
+  copy.append(meta, memoryText(note, "strong", note.title));
+  copy.append(memoryText(note, "span", memoryExcerpt(note), "moment-text"));
   const place = note.place ? "♡ " + note.place : "♡ " + stageOf(note).label;
   const footer = element("span", "", "moment-footer");
-  footer.append(memoryField(note, "span", place, "moment-place"));
+  footer.append(memoryText(note, "span", place, "moment-place"));
   footer.append(element("span", "翻开回忆", "moment-open"));
   copy.append(footer);
-  button.append(picture, copy);
+  button.append(copy);
   item.append(button);
   return item;
 }
 
-function translatedFields(note) {
-  if (!note.voices || document.documentElement.lang !== "en") return [];
-  return [note.title, note.place, note.excerpt, ...note.tags, ...note.voices].map(uiMessage);
-}
-
 function paintDaily(state) {
   state.urls.splice(0).forEach(url => URL.revokeObjectURL(url));
-  const query = document.querySelector("#search").value;
-  const list = findNotes(sourceNotes(state), query, translatedFields);
-  if (document.querySelector("#story-order").value === "oldest") list.reverse();
+  const filters = state.filters.read();
+  const list = state.index.search(filters);
   const timeline = document.querySelector("#timeline");
   const view = memoryPage(list, state.page);
   state.page = view.page;
@@ -145,9 +139,9 @@ function paintDaily(state) {
     drawTimeline(view.items, state.urls, view.start, view.page + 1 < view.pages) :
     element("ul", "", "moment-grid");
   if (state.layout === "cards") output.append(...view.items.map(note => dailyCard(note, state)));
-  const hint = query ? "换一个日期、地名或关键词试试。" : "写下今天，时光就从这里开始。";
+  const hint = filters.active ? "换一个日期、地名或关键词试试。" : "写下今天，时光就从这里开始。";
   const empty = element("div", "", "timeline-empty");
-  empty.append(element("p", query ? "没有找到这段回忆" : "这里还等着第一段回忆"));
+  empty.append(element("p", filters.active ? "没有找到这段回忆" : "这里还等着第一段回忆"));
   empty.append(element("p", hint));
   replacePage(timeline, list.length ? output : empty, view, page => {
     state.page = page;
@@ -164,7 +158,15 @@ function paintStage(state) {
   paintChapter(state);
 }
 
+function updateIndex(state) {
+  const entries = sourceNotes(state);
+  if (state.index?.notes === entries) return;
+  state.index = timelineIndex(entries, english);
+  state.filters.setYears(state.index.years);
+}
+
 function render(state) {
+  updateIndex(state);
   document.querySelector("#axis-source").value = state.source;
   for (const button of document.querySelectorAll("[data-source]")) {
     button.setAttribute("aria-pressed", String(button.dataset.source === state.source));
@@ -199,12 +201,37 @@ function bindLayout(state) {
   const buttons = document.querySelectorAll("[data-layout]");
   for (const button of buttons) {
     button.addEventListener("click", () => {
+      if (state.layout === button.dataset.layout) return;
       state.layout = button.dataset.layout;
       for (const item of buttons) item.setAttribute("aria-pressed", String(item === button));
       paintDaily(state);
     });
   }
   window.addEventListener("journal:language", () => render(state));
+}
+
+function bindSource(state) {
+  const selectSource = source => {
+    state.source = source;
+    state.page = 0;
+    try { localStorage.setItem("xichuang-collection", source); }
+    catch { /* Keep this visit usable. */ }
+    updateIndex(state);
+    state.stage = journeyStages.find(stage => state.index.chapter(stage.id).length)?.id
+      || "encounter";
+    render(state);
+  };
+  document.querySelectorAll("[data-source]").forEach(button => {
+    button.addEventListener("click", () => {
+      state.preferPersonal = false;
+      selectSource(button.dataset.source);
+    });
+  });
+  document.querySelector("#axis-source").onchange = event => {
+    state.preferPersonal = false;
+    selectSource(event.target.value);
+  };
+  return selectSource;
 }
 
 export function mountCollection(write, visible = () => true, preferPersonal = false) {
@@ -215,16 +242,11 @@ export function mountCollection(write, visible = () => true, preferPersonal = fa
     preferPersonal, identity: accessState().user?.id, slot: accessState().user?.slot,
     readable: canReadPrivate()
   };
-  const selectSource = source => {
-    state.source = source;
+  state.filters = mountTimelineFilter(() => {
     state.page = 0;
-    try { localStorage.setItem("xichuang-collection", source); }
-    catch { /* Keep this visit usable. */ }
-    const entries = sourceNotes(state);
-    state.stage = journeyStages.find(stage => entries.some(n => stageOf(n).id === stage.id))?.id
-      || "encounter";
-    render(state);
-  };
+    paintDaily(state);
+  });
+  const selectSource = bindSource(state);
   const refresh = async (preferPersonal = false) => {
     state.preferPersonal ||= preferPersonal;
     const version = ++state.version;
@@ -243,20 +265,7 @@ export function mountCollection(write, visible = () => true, preferPersonal = fa
       }
     }
   };
-  document.querySelectorAll("[data-source]").forEach(button => {
-    button.addEventListener("click", () => {
-      state.preferPersonal = false;
-      selectSource(button.dataset.source);
-    });
-  });
-  document.querySelector("#axis-source").onchange = event => {
-    state.preferPersonal = false;
-    selectSource(event.target.value);
-  };
   bindLayout(state);
-  const resetPage = () => { state.page = 0; paintDaily(state); };
-  document.querySelector("#search").addEventListener("input", resetPage);
-  document.querySelector("#story-order").addEventListener("change", resetPage);
   window.addEventListener("access:changed", () => syncCollectionAccess(state, refresh, visible));
   render(state);
   refresh();

@@ -193,6 +193,11 @@ html[data-motion="on"] .chapter-card { animation: chapter-arrive .25s ease-out; 
   box-shadow: var(--shadow);
   transition: border-color .18s ease;
 }
+.moment-letter {
+  background: linear-gradient(145deg, var(--sweet), var(--surface) 70%);
+  border-top: .25rem solid var(--accent);
+}
+.moment-letter .moment-text { -webkit-line-clamp: 6; }
 .moment-image {
   width: 100%; overflow: hidden; border-radius: .95rem; background: var(--tint);
 }

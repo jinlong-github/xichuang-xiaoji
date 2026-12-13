@@ -14,8 +14,11 @@ export function emptyPreview() {
 // v3 separates photo-bearing memories from the small shared-room state.
 // A date migration is still required when opening a v1 sandbox directly.
 function splitState(data) {
-  const { notes, answers, ...state } = data;
-  return { notes, state };
+  const state = { ...data };
+  delete state.notes;
+  delete state.answers;
+  delete state.memoryCount;
+  return { notes: data.notes, state };
 }
 
 function upgrade(request, version) {
@@ -64,7 +67,7 @@ function savePartition(store, scope, data) {
   }
   if (scope === "answers" || scope === "reset") store.put(data.answers || {}, "answers");
   if (scope !== "notes" && scope !== "answers") {
-    const { notes, memoryCount, answers, ...state } = data;
+    const { state } = splitState(data);
     store.put(state, "state");
   }
 }

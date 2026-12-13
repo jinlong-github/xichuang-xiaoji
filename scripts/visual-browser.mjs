@@ -105,6 +105,23 @@ async function dates(page) {
   return page.locator(".axis-meta time").evaluateAll(nodes => nodes.map(node => node.dateTime));
 }
 
+async function checkTimelineFilters(page) {
+  await page.locator("#search").fill("Ｔｉｍｅｌｉｎｅ QA");
+  await page.locator("#timeline-year").selectOption("2026");
+  await page.locator("#timeline-media").selectOption("text");
+  assert.equal(await page.locator(".axis-entry").count(), 3);
+  await page.locator('[data-layout="cards"]').click();
+  assert.equal(await page.locator(".moment-letter").count(), 3);
+  assert.equal(await page.locator(".moment-image").count(), 0);
+  await page.locator("#timeline-media").selectOption("photos");
+  await page.locator(".timeline-empty").waitFor();
+  await page.locator(".timeline-filters button").click();
+  assert.equal(await page.locator("#search").inputValue(), "");
+  assert.equal(await page.locator("#story-order").inputValue(), "newest");
+  assert.equal(await page.locator("#axis-source").inputValue(), "personal");
+  await page.locator('[data-layout="axis"]').click();
+}
+
 async function checkOrdering(page) {
   await page.locator("#axis-source").selectOption("personal");
   await page.waitForFunction(() => document.querySelectorAll(".axis-month").length >= 2);
@@ -114,6 +131,7 @@ async function checkOrdering(page) {
   assert.deepEqual(ascending, [...ascending].sort());
   await page.locator("#story-order").selectOption("newest");
   assert.deepEqual(await dates(page), ascending.toReversed());
+  await checkTimelineFilters(page);
   await page.locator("#search").fill("Timeline QA two");
   assert.equal(await page.locator(".axis-entry").count(), 1);
   await page.locator(".axis-memory").click();

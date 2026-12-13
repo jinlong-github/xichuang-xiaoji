@@ -280,3 +280,36 @@
   .axis-copy { padding: .45rem .2rem .15rem; }
   .axis-source { flex-basis: 100%; margin-bottom: .3rem; }
 }
+
+.timeline-filters {
+  display: grid;
+  flex: 1 0 100%;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: .65rem;
+  border-top: 1px solid var(--line);
+  padding-top: .6rem;
+}
+.timeline-filters label {
+  display: grid;
+  min-width: 0;
+  gap: .25rem;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.timeline-filters select {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding-inline: .65rem;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: .8rem;
+  font-size: 1rem;
+}
+.timeline-filters button { min-height: 2.75rem; color: var(--accent-deep); }
+.timeline-filters button:disabled { color: var(--muted); cursor: default; }
+@media (max-width: 40rem) {
+  .timeline-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .timeline-filters select { padding-inline: .3rem; }
+}
