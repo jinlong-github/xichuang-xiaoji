@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { checkWorkspaceLayout, checkHeaderLayout } from "./layout-browser.mjs";
+import { checkWorkspaceLayout, checkHeaderLayout, checkChapterStrip } from "./layout-browser.mjs";
 import { checkPhotoDashboard, checkPhotoLayout } from "./photo-browser.mjs";
 import { checkRecapBreakpoints, decodeMedia } from "./timeline-media-browser.mjs";
 import { checkRoseStyle } from "./rose-browser.mjs";
@@ -228,6 +228,7 @@ export async function checkVisual(page) {
     await appearance(page, "lavender", "en");
     await checkPages(page, width, null);
     await appearance(page, "rose", "zh-CN");
+    if (width < 1120) await checkChapterStrip(page, width, folder);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   console.log("PASS: center spine geometry at 320/390/1440, four themes and both languages");

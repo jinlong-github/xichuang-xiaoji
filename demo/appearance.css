@@ -112,6 +112,18 @@
 }
 .display-saved { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--line); }
 html[lang=en] .stage-label { overflow-wrap: anywhere; }
+/* Keep the mobile chapter strip reachable without pinning the larger brand row. */
+@media (width < 70rem) and (min-height: 36rem) {
+  :root { scroll-padding-block-start: var(--chapter-strip-height, 0px); }
+  .masthead {
+    position: sticky;
+    inset-block-start: calc(0px - var(--chapter-strip-offset, 0px));
+    z-index: 24;
+  }
+  .masthead:has(.brand:focus-visible, .header-actions :focus-visible, .display-settings[open]) {
+    inset-block-start: 0;
+  }
+}
 @media (min-width: 70rem) {
   :root { --sidebar-width: 13.5rem; }
   body:not(.offline-preview):has(.site-sidebar) {

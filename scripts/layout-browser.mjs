@@ -32,6 +32,37 @@ export async function checkHeaderLayout(page, width) {
   assert.equal(result.overflow, false);
 }
 
+export async function checkChapterStrip(page, width, folder) {
+  await go(page, "home", "home");
+  const nav = page.locator(".primary-nav");
+  await nav.locator('[data-view="memory-timeline"]').click();
+  await page.waitForFunction(() => scrollY > 400 &&
+    document.querySelector("#memory-timeline").getBoundingClientRect().top < 160);
+  const state = await nav.evaluate(node => ({
+    top: node.getBoundingClientRect().top,
+    bottom: node.getBoundingClientRect().bottom,
+    brandBottom: document.querySelector(".brand").getBoundingClientRect().bottom,
+    heading: document.querySelector("#timeline-title").getBoundingClientRect().top
+  }));
+  assert.ok(state.top >= -1 && state.top < 4 && state.bottom < 75,
+    "Only the compact chapter strip stays on screen at " + width);
+  assert.ok(state.brandBottom <= state.top && state.heading > state.bottom,
+    "The brand scrolls out and the timeline title clears the strip");
+  if (folder) await page.screenshot({
+    path: join(folder, "sticky-chapter-strip-" + width + ".png"), animations: "disabled"
+  });
+  await nav.locator('[data-view="album"]').click();
+  await page.locator('[data-page="album"]').waitFor();
+  await page.waitForFunction(() => scrollY < 1);
+  assert.equal(await nav.locator('[data-view="album"]').getAttribute("aria-current"), "page");
+  if (width === 390) {
+    await page.setViewportSize({ width, height: 350 });
+    assert.equal(await page.locator(".masthead").evaluate(node => getComputedStyle(node).position),
+      "static", "Short viewports must not lose space to the strip");
+    await page.setViewportSize({ width, height: 900 });
+  }
+}
+
 async function selected(page, id, panel) {
   await page.locator("#" + panel).waitFor();
   assert.equal(await page.locator("#" + id).getAttribute("aria-selected"), "true");

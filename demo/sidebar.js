@@ -17,12 +17,31 @@ const icons = {
   desk: '<path d="M3 4q5-2 9 2 4-4 9-2v15q-5-2-9 2-4-4-9-2ZM12 6v15"/>'
 };
 
+function sizeChapterStrip(nav) {
+  const masthead = nav.closest(".masthead");
+  const root = document.documentElement;
+  const measure = () => {
+    const header = masthead.getBoundingClientRect(), strip = nav.getBoundingClientRect();
+    root.style.setProperty("--chapter-strip-offset", Math.max(0, strip.top - header.top) + "px");
+    root.style.setProperty("--chapter-strip-height", Math.max(0, header.bottom - strip.top) + "px");
+  };
+  measure();
+  if (typeof ResizeObserver === "function") {
+    const observer = new ResizeObserver(measure);
+    observer.observe(masthead);
+    observer.observe(nav);
+  }
+}
+
 export function mountSidebar() {
-  for (const link of document.querySelectorAll(".primary-nav [data-view]")) {
+  const nav = document.querySelector(".primary-nav");
+  if (!nav) return;
+  for (const link of nav.querySelectorAll("[data-view]")) {
     const drawing = icons[link.dataset.view];
     if (!drawing || link.querySelector(".nav-icon")) continue;
     link.insertAdjacentHTML("afterbegin", '<svg class="nav-icon" viewBox="0 0 24 24" ' +
       'aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" ' +
       'stroke-linecap="round" stroke-linejoin="round">' + drawing + "</svg>");
   }
+  sizeChapterStrip(nav);
 }
