@@ -229,6 +229,7 @@ async function checkBilingualAlbum(page) {
   assert.equal(await source.inputValue(), "sample");
   assert.equal(await search.inputValue(), "ＳＵＮＳＥＴ Beach");
   assert.equal(await page.locator("[data-album-count]").textContent(), "1 memory · 1 photo");
+  assert.equal(await page.locator("[data-album-reset]").textContent(), "Clear filters");
   await search.fill("日落海岸");
   await title.waitFor();
   assert.equal(await title.count(), 1);
@@ -283,6 +284,31 @@ async function checkComposition(page) {
   assert.deepEqual(result.cleared, [result.initial, 1]);
 }
 
+async function checkAlbumReset(page) {
+  const source = page.locator("[data-album-source]");
+  const year = page.locator("[data-album-year]");
+  const search = page.locator("[data-album-search]");
+  const reset = page.locator("[data-album-reset]");
+  const count = page.locator("[data-album-count]");
+  await source.selectOption("all");
+  const initial = await count.textContent();
+  for (const width of [320, 1440]) {
+    await page.setViewportSize({ width, height: 620 });
+    await year.selectOption("2026");
+    await source.selectOption("sample");
+    await search.fill("No matching fixture");
+    await page.locator(".album-grid .empty").waitFor();
+    assert.equal(await reset.textContent(), "清空筛选");
+    await reset.press("Enter");
+    assert.deepEqual(await Promise.all([search.inputValue(), year.inputValue(), source.inputValue()]),
+      ["", "", "all"]);
+    assert.equal(await count.textContent(), initial);
+    assert.ok(await search.evaluate(node => node === document.activeElement));
+    assert.equal(await reset.isVisible(), false);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+}
+
 async function checkReview(page) {
   await route(page, "day", '[data-date-id="encounter"]');
   await page.locator('[data-date-id="encounter"] [data-date-action="review"]').click();
@@ -322,6 +348,7 @@ export async function checkGallery(browser, url) {
     await checkAlbum(page);
     await checkBilingualAlbum(page);
     await checkComposition(page);
+    await checkAlbumReset(page);
     await checkReview(page);
     assert.deepEqual(errors, []);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),

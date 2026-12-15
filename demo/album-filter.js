@@ -37,11 +37,18 @@ function showCount(count, matches, photos) {
   if (count.textContent !== text) count.textContent = text;
 }
 
-function bindAlbumFilter({ search, year, source, count }, draw) {
+function bindAlbumFilter({ search, year, source, count, reset }, draw) {
   let index = createAlbumIndex([]);
   const query = committedSearch(search, draw);
   year.addEventListener("change", draw);
   source.addEventListener("change", draw);
+  reset.addEventListener("click", () => {
+    search.value = year.value = "";
+    source.value = "all";
+    query.reset();
+    search.focus();
+    draw();
+  });
   return {
     set(notes) {
       index = createAlbumIndex(notes, english);
@@ -51,6 +58,7 @@ function bindAlbumFilter({ search, year, source, count }, draw) {
       const { matches, photos } = index.search({ query: query(), year: year.value,
         source: source.value });
       showCount(count, matches, photos);
+      reset.hidden = !query() && !year.value && source.value === "all";
       return matches;
     },
     language() {
@@ -58,6 +66,7 @@ function bindAlbumFilter({ search, year, source, count }, draw) {
       fillYears(year, index.years);
       source.replaceChildren(...sourceOptions());
       source.value = selected;
+      reset.textContent = lifePhrase("清空筛选", "Clear filters");
     }
   };
 }
@@ -76,8 +85,14 @@ export function mountAlbumFilter(root, draw) {
   const count = lifeNode("p", "album-count", null, true);
   count.dataset.albumCount = "";
   count.setAttribute("role", "status");
+  const reset = lifeNode("button", "text-button", lifePhrase("清空筛选", "Clear filters"), true);
+  reset.type = "button";
+  reset.hidden = true;
+  reset.dataset.albumReset = "";
+  const summary = lifeNode("div", "album-filter-summary");
+  summary.append(count, reset);
   host.append(filterField("查找回忆", "Find memories", search),
-    filterField("年份", "Year", year), filterField("来源", "Source", source), count);
+    filterField("年份", "Year", year), filterField("来源", "Source", source), summary);
   root.before(host);
-  return bindAlbumFilter({ search, year, source, count }, draw);
+  return bindAlbumFilter({ search, year, source, count, reset }, draw);
 }

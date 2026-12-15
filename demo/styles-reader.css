@@ -294,7 +294,11 @@ html[data-motion="off"] :is(.album-card, .button) { transition: none; }
 .album-filter :is(input,select) { width: 100%; min-width: 0; padding: .6rem;
   border: 1px solid var(--line); border-radius: .7rem; background: var(--paper);
   font-size: 1rem; color: var(--ink); }
-.album-count { grid-column: 1 / -1; color: var(--muted); font-size: .8rem; }
+.album-filter-summary {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; gap: .4rem;
+}
+.album-count { color: var(--muted); font-size: .8rem; }
 .album-photo-count { color: var(--accent-deep); font-size: .75rem; }
 .photo-navigation { display: flex; align-items: center; justify-content: center;
   gap: .7rem; margin-block: .8rem; color: var(--muted); }
