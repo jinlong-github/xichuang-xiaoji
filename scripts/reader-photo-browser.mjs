@@ -35,11 +35,7 @@ async function firstDecode(page) {
     const start = performance.now();
     document.querySelector('[data-photo-step="1"]').click();
     const image = document.querySelector("#reader[open] img");
-    await image.decode().catch(async () => {
-      // A missing derivative swaps src after the error event.
-      await new Promise(requestAnimationFrame);
-      await image.decode();
-    });
+    await image.decode();
     const source = image.currentSrc;
     const entry = performance.getEntriesByName(source).find(resource => resource.encodedBodySize);
     return { ms: Math.round(performance.now() - start), body: entry?.encodedBodySize,
@@ -71,6 +67,29 @@ async function sample(browser, url, dpr, variant, label, measureNetwork = false)
   } finally { await context.close(); }
 }
 
+async function checkFallback(browser, url, originalWidth) {
+  const missing = "missing-reader-derivative.jpg";
+  const { context, page, requests } = await prepare(browser, url, 1, missing, "fallback");
+  try {
+    const original = "/assets/seaside.jpg?reader-fixture=fallback";
+    await page.locator('[data-photo-step="1"]').click();
+    // The failed thumbnail can reject decode() before its error handler swaps src.
+    await page.waitForFunction(suffix => {
+      const image = document.querySelector("#reader[open] img");
+      return image?.currentSrc.endsWith(suffix) && image.complete;
+    }, original);
+    const width = await page.locator("#reader[open] img").evaluate(async image => {
+      await image.decode();
+      return image.naturalWidth;
+    });
+    assert.equal(width, originalWidth);
+    assert.ok((await page.locator(".photo-caption a").getAttribute("href")).endsWith(original));
+    assert.deepEqual(requests.map(value => new URL(value).pathname),
+      ["/assets/" + missing, "/assets/seaside.jpg"]);
+    return { width, source: original, requests };
+  } finally { await context.close(); }
+}
+
 export async function checkReaderPhoto(browser, url) {
   const baseline = await sample(browser, url, 1, "", "original", true);
   const mobile = await sample(browser, url, 1, "seaside-480.jpg", "mobile", true);
@@ -84,8 +103,7 @@ export async function checkReaderPhoto(browser, url) {
   assert.match(retina.source, /seaside-480\.jpg/);
   assert.deepEqual(retina.requests.map(value => new URL(value).pathname),
     ["/assets/seaside-480.jpg", "/assets/seaside.jpg"]);
-  const fallback = await sample(browser, url, 1, "missing-reader-derivative.jpg", "fallback");
-  assert.match(fallback.source, /seaside\.jpg/);
+  const fallback = await checkFallback(browser, url, baseline.width);
   const gifPath = await sample(browser, url, 1, "seaside-480.jpg", "gif-path");
   assert.deepEqual(gifPath.requests.map(value => new URL(value).pathname), ["/assets/seaside.jpg"]);
   console.log("READER_NETWORK", JSON.stringify({ baseline, mobile, retina, fallback }));
