@@ -10,6 +10,7 @@ import { checkMailbox } from "./mail-browser.mjs";
 import { checkGallery } from "./gallery-browser.mjs";
 import { checkAnniversaryCard } from "./anniversary-browser.mjs";
 import { checkRoseStyle } from "./rose-browser.mjs";
+import { checkCompactTimelineFilters } from "./visual-browser.mjs";
 
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg" };
@@ -95,6 +96,7 @@ try {
   const baseline = await profile(browser, url + "raw/", false);
   const packed = await profile(browser, url, true);
   assert.ok(packed.code < baseline.code * .4, JSON.stringify({ baseline, packed }));
+  await checkCompactTimelineFilters(browser, url);
   await checkArcade(browser, url);
   await checkPackedData(browser, url);
   await checkCoupleWorkflows(browser, url);

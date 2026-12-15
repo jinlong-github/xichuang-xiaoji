@@ -122,6 +122,49 @@ async function checkTimelineFilters(page) {
   await page.locator('[data-layout="axis"]').click();
 }
 
+export async function checkCompactTimelineFilters(browser, url) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 540 }, hasTouch: true, reducedMotion: "reduce"
+  });
+  try {
+    await page.goto(url + "#memory-timeline");
+    const first = page.locator(".axis-entry").first();
+    await first.waitFor();
+    await page.waitForFunction(() => scrollY > 400 &&
+      document.querySelector("#timeline-title").getBoundingClientRect().top < 160);
+    const filter = page.locator(".timeline-advanced");
+    assert.equal(await filter.evaluate(node => node.open), false);
+    assert.ok(await first.evaluate(node => node.getBoundingClientRect().top < innerHeight),
+      "Collapsed filters leave the first result in the short viewport");
+
+    const search = page.locator("#search");
+    const title = await first.locator(".axis-title").textContent();
+    const year = (await first.locator(".axis-meta time").getAttribute("datetime")).slice(0, 4);
+    await search.fill(title);
+    assert.equal(await page.locator(".axis-entry").count(), 1);
+    const summary = filter.locator("summary");
+    // Keyboard and touch both operate the same disclosure button.
+    await summary.press("Enter");
+    await page.locator("#timeline-year").selectOption(year);
+    await page.locator("#timeline-media").selectOption("text");
+    await page.locator("#story-order").selectOption("newest");
+    await page.locator(".timeline-empty").waitFor();
+    const count = filter.locator(".timeline-filter-count");
+    assert.equal(await count.textContent(), "3 项已设置");
+    await summary.tap();
+    assert.equal(await filter.evaluate(node => node.open), false);
+    assert.ok(await count.isVisible());
+    await summary.tap();
+    await filter.locator(".timeline-filters button").click();
+    assert.equal(await search.inputValue(), "");
+    assert.equal(await page.locator("#story-order").inputValue(), "newest");
+    assert.equal(await count.textContent(), "1 项已设置");
+    assert.ok(await search.evaluate(node => node === document.activeElement));
+    assert.ok(await page.locator(".axis-entry").count() > 1);
+    console.log("PASS: compact timeline, search, touch and keyboard filters without changing sort semantics");
+  } finally { await page.close(); }
+}
+
 async function checkOrdering(page) {
   await page.locator("#axis-source").selectOption("personal");
   await page.waitForFunction(() => document.querySelectorAll(".axis-month").length >= 2);

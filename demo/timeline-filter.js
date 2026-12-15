@@ -21,6 +21,14 @@ function picker(root, id, cn, en, options, draw) {
 
 export function mountTimelineFilter(draw) {
   const root = element("div", "", "timeline-filters");
+  const details = element("details", "", "timeline-advanced");
+  const summary = element("summary");
+  const caption = element("span", "筛选与排序");
+  caption.dataset.englishText = "Filters and sort";
+  const configured = element("span", "", "timeline-filter-count");
+  configured.hidden = true;
+  summary.append(caption, configured);
+  details.append(summary, root);
   const input = document.querySelector("#search");
   const query = committedSearch(input, draw);
   const order = document.querySelector("#story-order");
@@ -41,7 +49,22 @@ export function mountTimelineFilter(draw) {
   reset.dataset.englishText = "Clear filters";
   reset.className = "text-button";
   root.append(reset);
-  document.querySelector(".timeline-toolbar").append(root);
+  const toolbar = document.querySelector(".timeline-toolbar");
+  const sortPicker = order.closest(".sort-picker");
+  toolbar.append(details);
+  const compact = window.matchMedia("(max-width: 40rem)");
+  const arrange = () => {
+    const active = document.activeElement;
+    const focused = details.contains(active) || sortPicker.contains(active) ? active : null;
+    if (compact.matches) root.prepend(sortPicker);
+    else details.before(sortPicker);
+    const remainsVisible = focused && focused !== summary;
+    details.open = !compact.matches || Boolean(remainsVisible);
+    if (remainsVisible) focused.focus({ preventScroll: true });
+  };
+  compact.addEventListener("change", arrange);
+  arrange();
+  let lastCount = 0;
   return {
     setYears(values) {
       const selected = year.value;
@@ -50,6 +73,14 @@ export function mountTimelineFilter(draw) {
     },
     read() {
       const active = Boolean(query() || year.value || stage.value || media.value);
+      const count = [year.value, stage.value, media.value, order.value !== "oldest"]
+        .filter(Boolean).length;
+      if (count !== lastCount) {
+        lastCount = count;
+        configured.hidden = !count;
+        configured.dataset.englishText = count + " set";
+        configured.textContent = count + " 项已设置";
+      }
       reset.disabled = !active;
       return { active, query: query(), year: year.value, stage: stage.value,
         media: media.value, order: order.value };

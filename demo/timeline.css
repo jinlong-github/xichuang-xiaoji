@@ -281,9 +281,11 @@
   .axis-source { flex-basis: 100%; margin-bottom: .3rem; }
 }
 
+.timeline-advanced { flex: 1 0 100%; min-width: 0; }
+.timeline-advanced > summary { display: none; }
+.timeline-filter-count { margin-inline-start: .6rem; color: var(--accent-deep); font-size: .82rem; }
 .timeline-filters {
   display: grid;
-  flex: 1 0 100%;
   grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
   align-items: end;
   gap: .65rem;
@@ -310,6 +312,18 @@
 .timeline-filters button { min-height: 2.75rem; color: var(--accent-deep); }
 .timeline-filters button:disabled { color: var(--muted); cursor: default; }
 @media (max-width: 40rem) {
+  .timeline-advanced > summary {
+    display: list-item;
+    min-height: 2.75rem;
+    padding: .6rem .8rem;
+    color: var(--accent-deep);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: .85rem;
+    cursor: pointer;
+  }
+  .timeline-advanced[open] > summary { margin-bottom: .5rem; }
   .timeline-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
+  .timeline-filters .sort-picker { grid-column: 1 / -1; display: flex; }
   .timeline-filters select { padding-inline: .3rem; }
 }
