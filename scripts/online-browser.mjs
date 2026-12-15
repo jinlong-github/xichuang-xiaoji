@@ -208,7 +208,18 @@ async function checkDraftConflict(a, b) {
   await form(a.page).locator('[name="title"]').fill(title);
   await form(a.page).locator('[name="mine"]').fill("First revision");
   await form(a.page).locator('[type="submit"]').click();
-  await a.page.locator('[data-el="list"]').getByText(title, { exact: true }).waitFor();
+  const row = a.page.locator('[data-el="list"] button').filter({ hasText: title });
+  await row.waitFor();
+  await row.focus();
+  const rowNode = await row.elementHandle();
+  const reload = a.page.waitForResponse(response =>
+    response.request().method() === "GET" && new URL(response.url()).pathname === "/api/notes");
+  await a.page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  assert.equal((await reload).ok(), true);
+  await a.page.waitForLoadState("networkidle");
+  assert.equal(await rowNode.evaluate(node => node === document.activeElement), true,
+    "Refreshing unchanged journal entries must preserve the focused row");
+  await rowNode.dispose();
   await b.page.goto(origin + "/#desk");
   await edit(b.page);
   await edit(a.page);

@@ -1,5 +1,6 @@
 import { mountRecovery } from "./desk-recovery.js";
 import { timelineIndex } from "./timeline-index.js";
+import { sameMemoryList } from "./memory-list.js";
 import { committedSearch } from "./search-input.js";
 import { uiMessage, original } from "./language.js";
 import { previewMode } from "./preview-mode.js";
@@ -47,6 +48,8 @@ async function reloadDrafts(state, reportError = true) {
     if (version !== state.readVersion || !canUseDesk(state)) return;
     // A write finished while this snapshot was being read. Fetch its committed version.
     if (before !== state.drafts) return reloadDrafts(state, reportError);
+    // An unchanged refresh shouldn't detach the focused row or re-open its photos.
+    if (sameMemoryList(before, notes)) return;
     state.drafts = notes;
     redraw(state);
   } catch {
