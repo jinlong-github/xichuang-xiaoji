@@ -107,6 +107,37 @@ async function checkPhotoDetails(page, card) {
   }
 }
 
+async function checkCompactReader(page) {
+  await page.setViewportSize({ width: 320, height: 350 });
+  const toolbar = page.locator(".reader-toolbar");
+  const next = toolbar.locator('[data-photo-step="1"]');
+  await next.waitFor();
+  await next.click();
+  assert.equal(await toolbar.locator("[data-photo-position]").textContent(), "2 / 2");
+  const previous = toolbar.locator('[data-photo-step="-1"]');
+  const handle = await previous.elementHandle();
+  await page.locator("#reader-content img").evaluate(image => image.decode());
+  const metrics = await toolbar.evaluate(bar => {
+    const buttons = bar.querySelector(".photo-navigation").getBoundingClientRect();
+    const close = bar.querySelector(".reader-close").getBoundingClientRect();
+    const image = document.querySelector("#reader-content img").getBoundingClientRect();
+    return {
+      fits: buttons.top >= 0 && buttons.right <= close.left && image.bottom <= innerHeight,
+      keptPhoto: image.top >= bar.getBoundingClientRect().bottom,
+      atTop: bar.closest("dialog").scrollTop === 0
+    };
+  });
+  assert.deepEqual(metrics, { fits: true, keptPhoto: true, atTop: true });
+  assert.equal(await handle.evaluate(node => node === document.activeElement), true);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#reader-content [data-photo-step="-1"]').waitFor();
+  assert.equal(await handle.evaluate(node => node === document.activeElement), true);
+  await handle.dispose();
+  await page.keyboard.press("ArrowLeft");
+  assert.equal(await page.locator("[data-photo-position]").textContent(), "1 / 2");
+}
+
 async function checkAlbum(page) {
   await route(page, "album", "[data-album-search]");
   await page.locator("[data-album-source]").selectOption("personal");
@@ -127,7 +158,13 @@ async function checkAlbum(page) {
   assert.ok(await previous.evaluate(node => node === document.activeElement));
   await page.keyboard.press("ArrowLeft");
   assert.equal(await page.locator("[data-photo-position]").textContent(), "1 / 2");
+  await checkCompactReader(page);
+  await page.setViewportSize({ width: 320, height: 350 });
+  const compactNav = page.locator(".reader-toolbar .photo-navigation");
+  await compactNav.waitFor();
   await page.locator(".reader-close").click();
+  await compactNav.waitFor({ state: "detached" });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.locator("[data-album-search]").fill("not-a-matching-place");
   assert.equal(await card.count(), 0);
 }

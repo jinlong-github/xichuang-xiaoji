@@ -12,10 +12,12 @@ import { loadReaderPhoto, readerThumbnail } from "./reader-photo.js";
 
 const dialog = document.querySelector("#reader");
 const reader = document.querySelector("#reader-content");
+const readerToolbar = dialog.querySelector(".reader-toolbar");
+const compactPhotoReader = window.matchMedia("(max-width: 60rem) and (max-height: 34rem)");
 const readerUrls = [];
 const albumUrls = [];
 let albumPage = 0, albumFilter;
-let activePhoto, stopReadingPhoto;
+let activePhoto, stopReadingPhoto, photoControls;
 
 const readerSize = "(max-width: 46rem) 90vw, 41rem";
 const sheetSize = "(max-width: 51.99rem) 92vw, (max-width: 70rem) 41vw, 28rem";
@@ -90,6 +92,8 @@ function storyCopy(note) {
 }
 
 function clearReaderPhotos() {
+  photoControls?.remove();
+  photoControls = undefined;
   stopReadingPhoto?.();
   stopReadingPhoto = undefined;
   readerUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
@@ -165,12 +169,26 @@ function photoDetails(parent, note) {
   }
 }
 
+function placePhotoNavigation() {
+  if (!photoControls?.firstElementChild) return;
+  const parent = compactPhotoReader.matches ? readerToolbar : reader;
+  if (photoControls.parentElement === parent) return;
+  const focused = photoControls.contains(document.activeElement) ? document.activeElement : null;
+  if (parent === readerToolbar) parent.prepend(photoControls);
+  else reader.querySelector(".photo-caption").before(photoControls);
+  focused?.focus({ preventScroll: true });
+}
+
+compactPhotoReader.addEventListener("change", placePhotoNavigation);
+
 function focusPhotoStep(step) {
-  const preferred = reader.querySelector('[data-photo-step="' + step + '"]:not(:disabled)');
-  const target = preferred || reader.querySelector("[data-photo-step]:not(:disabled)");
+  const preferred = photoControls.querySelector('[data-photo-step="' + step + '"]:not(:disabled)');
+  const target = preferred || photoControls.querySelector("[data-photo-step]:not(:disabled)");
   if (!target) return;
   target.focus({ preventScroll: true });
-  target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  if (photoControls.parentElement === reader) {
+    target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  }
 }
 
 function openPhoto(note, index = 0, step = 0) {
@@ -188,7 +206,9 @@ function openPhoto(note, index = 0, step = 0) {
   photoDetails(caption, note);
   caption.append(links);
   const image = note.photo ? photo(note, readerSize) : photoElement(note);
-  reader.replaceChildren(image, photoNavigation(note, index), caption);
+  photoControls = photoNavigation(note, index);
+  reader.replaceChildren(image, photoControls, caption);
+  placePhotoNavigation();
   const subject = note.title;
   showReader(subject + "的照片", "photo", note.voices ? undefined : "Photo: " + subject);
   if (!note.photo) stopReadingPhoto = loadReaderPhoto(image, readerThumbnail(asset, readerUrls),

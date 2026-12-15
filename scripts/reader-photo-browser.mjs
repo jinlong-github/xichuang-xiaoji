@@ -134,10 +134,12 @@ export async function checkReaderFocus(browser, url) {
     assert.equal(await position.textContent(), "3 / 3");
     assert.ok(await previous.evaluate(node => {
       const rect = node.getBoundingClientRect();
-      const dialog = node.closest("dialog");
-      const bar = dialog.querySelector(".reader-toolbar").getBoundingClientRect();
-      return node === document.activeElement && rect.top >= bar.bottom &&
-        rect.bottom <= dialog.getBoundingClientRect().bottom;
+      const dialog = node.closest("dialog").getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const unobscured = [rect.top + 1, rect.bottom - 1].every(y =>
+        node.contains(document.elementFromPoint(x, y)));
+      return node === document.activeElement && rect.top >= dialog.top &&
+        rect.bottom <= dialog.bottom && unobscured;
     }), "At the last photo Previous must receive visible focus");
     await page.keyboard.press("ArrowLeft");
     assert.equal(await position.textContent(), "2 / 3");

@@ -301,6 +301,13 @@ html[data-motion="off"] :is(.album-card, .button) { transition: none; }
 .photo-navigation:empty { display: none; }
 .photo-navigation button { scroll-margin-block-start: 4.5rem; }
 .photo-navigation button:disabled { opacity: .4; cursor: default; }
+.reader-toolbar:has(.photo-navigation) { justify-content: space-between; }
+.reader-toolbar .photo-navigation { gap: .25rem; margin: 0; }
+.reader-toolbar .photo-navigation button {
+  min-width: 2.75rem;
+  padding-inline: .45rem;
+  font-size: .875rem;
+}
 @media (max-width: 34rem) {
   .album-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .album-filter label:first-child { grid-column: 1 / -1; }
