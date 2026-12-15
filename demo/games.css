@@ -48,6 +48,7 @@
   display: block; font-size: .75rem; color: var(--muted); margin-top: .25rem;
 }
 .game-content { min-width: 0; }
+.game-pick-return { display: none; }
 .game-content > [role="tabpanel"] { scroll-margin-top: 1rem; }
 .game-content .button {
   min-height: 2.75rem;
@@ -71,6 +72,16 @@
   }
 }
 @media (max-width: 35rem) {
+  .game-content, .game-switcher { scroll-margin-block-start: .75rem; }
+  .game-content > [aria-busy="true"] {
+    min-block-size: 55vh;
+    min-block-size: 55dvh;
+  }
+  .game-pick-return {
+    display: inline-flex;
+    min-block-size: 2.75rem;
+    margin-block-end: .65rem;
+  }
   .game-switcher {
     width: 100%;
     gap: .15rem;

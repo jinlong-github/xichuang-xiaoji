@@ -171,7 +171,47 @@ export async function checkArcadeShare(browser, url) {
   } finally { await page.close(); }
 }
 
+export async function checkCompactGamePicker(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 350 }, hasTouch: true });
+  try {
+    await page.goto(url + "#game");
+    const choice = page.locator("#game-tab-slide");
+    await choice.tap();
+    const board = page.locator('.arcade-board[data-kind="slide"]');
+    const first = board.locator(".arcade-cell").first();
+    await first.waitFor();
+    assert.ok(await first.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= innerHeight &&
+        node.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+    }), "Touch selection should bring the board into the short viewport");
+    const cells = board.locator(".arcade-cell");
+    const initial = await cells.allTextContents();
+    const gap = initial.indexOf("");
+    await cells.nth(gap % 3 ? gap - 1 : gap + 1).tap();
+    const inProgress = await cells.allTextContents();
+    assert.notDeepEqual(inProgress, initial);
+
+    const back = page.getByRole("button", { name: "换个游戏" });
+    await back.tap();
+    assert.ok(await choice.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return node === document.activeElement && rect.top >= 0 && rect.bottom <= innerHeight;
+    }));
+    await page.keyboard.press("Home");
+    assert.equal(await page.locator("#game-tab-gomoku").getAttribute("aria-selected"), "true");
+    await page.keyboard.press("End");
+    assert.ok(await choice.evaluate(node => node === document.activeElement &&
+      node.getBoundingClientRect().bottom <= innerHeight), "Arrow-based selection leaves focus on the menu");
+    await choice.tap();
+    assert.deepEqual(await cells.allTextContents(), inProgress, "Navigation must not reset the puzzle");
+    assert.equal(await page.evaluate(() => location.hash), "#game");
+    console.log("PASS: compact game picker, visible board, return, keyboard and retained puzzle");
+  } finally { await page.close(); }
+}
+
 export async function checkArcade(browser, url) {
+  await checkCompactGamePicker(browser, url);
   await checkCompactHint(browser, url);
   await checkArcadeShare(browser, url);
   for (const width of [320, 390, 1440]) {

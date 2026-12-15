@@ -1,6 +1,7 @@
 import { mountGomoku } from "./gomoku-ui.js";
 
 const mounted = new WeakMap();
+const compactPicker = window.matchMedia("(max-width: 35rem)");
 const choices = [
   { id: "gomoku", title: "五子棋", en: "Gomoku",
     detail: "落下一子，默契一局", description: "A little strategy, a little togetherness" },
@@ -108,7 +109,12 @@ function gameChoice(view, game, index) {
   copy.append(label("strong", game.title, game.en));
   copy.append(label("span", game.detail, game.description));
   button.append(icon, copy);
-  button.addEventListener("click", () => select(view, game.id));
+  button.addEventListener("click", event => {
+    select(view, game.id);
+    if (event.detail > 0 && compactPicker.matches) {
+      view.content.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  });
   button.addEventListener("keydown", event => navigate(event, view, index));
   return button;
 }
@@ -123,6 +129,14 @@ export function mountGames(container, context) {
   switcher.dataset.englishLabel = "Choose a game";
   const content = document.createElement("div");
   content.className = "game-content";
+  view.content = content;
+  const back = label("button", "换个游戏", "Choose another game", "text-button game-pick-return");
+  back.type = "button";
+  back.addEventListener("click", () => {
+    switcher.scrollIntoView({ block: "start", behavior: "instant" });
+    switcher.querySelector('[aria-selected="true"]').focus({ preventScroll: true });
+  });
+  content.append(back);
   choices.forEach((game, index) => {
     const button = gameChoice(view, game, index);
     const panel = document.createElement("section");
