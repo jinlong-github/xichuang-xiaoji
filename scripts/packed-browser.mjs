@@ -8,6 +8,7 @@ import { checkPackedData } from "./packed-data-browser.mjs";
 import { checkCoupleWorkflows } from "./couple-workflow-browser.mjs";
 import { checkMailbox } from "./mail-browser.mjs";
 import { checkGallery } from "./gallery-browser.mjs";
+import { checkDeskReturn } from "./desk-return-browser.mjs";
 import { checkRouteEntries } from "./route-entry-browser.mjs";
 import { checkEnlargedHeader } from "./header-browser.mjs";
 import { checkAnniversaryCard } from "./anniversary-browser.mjs";
@@ -106,6 +107,8 @@ try {
   await checkRouteEntries(browser, url);
   await checkEnlargedHeader(browser, url);
   await checkGallery(browser, url);
+  const deskReader = await browser.newPage({ hasTouch: true, reducedMotion: "reduce" });
+  try { await checkDeskReturn(deskReader, url); } finally { await deskReader.close(); }
   await checkAnniversaryCard(browser, url);
   console.log("PASS: bundled release, deferred styles, simulated weak network and large data");
 } finally {

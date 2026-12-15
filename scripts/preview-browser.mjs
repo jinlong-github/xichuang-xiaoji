@@ -11,6 +11,7 @@ import { checkDates, seedLegacyDate } from "./date-browser.mjs";
 import { checkCoupleWorkflows } from "./couple-workflow-browser.mjs";
 import { checkMailbox } from "./mail-browser.mjs";
 import { checkGallery } from "./gallery-browser.mjs";
+import { checkDeskReturn } from "./desk-return-browser.mjs";
 import { checkRouteEntries } from "./route-entry-browser.mjs";
 import { checkReaderPhoto } from "./reader-photo-browser.mjs";
 import { checkAnniversaryCard } from "./anniversary-browser.mjs";
@@ -231,6 +232,8 @@ try {
   await checkMailbox(browser, url);
   await checkRouteEntries(browser, url);
   await checkGallery(browser, url);
+  const deskReader = await browser.newPage({ hasTouch: true, reducedMotion: "reduce" });
+  try { await checkDeskReturn(deskReader, url); } finally { await deskReader.close(); }
   await checkReaderPhoto(browser, url);
   await checkAnniversaryCard(browser, url);
   assert.deepEqual(calls, [], "Preview must never send an API request");

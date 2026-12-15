@@ -190,6 +190,7 @@
   }
   #journal .desk-extra-fields[open] .desk-extra-grid { padding-top: .7rem; }
   #journal .desk-list-return { display: inline-block; }
+  #journal [data-desk-return="top"] { margin-block-end: .65rem; }
   #journal .desk-detail {
     scroll-margin-top: .75rem;
     padding: 1rem;

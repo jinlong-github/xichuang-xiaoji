@@ -128,8 +128,21 @@ async function loadSelection(state, input) {
   }
 }
 
+function returnToDeskList(state, placement) {
+  const button = action("返回小记目录", () => {
+    const row = state.ui.list.querySelector('[aria-current="true"]');
+    if (!row) return;
+    row.focus({ preventScroll: true });
+    row.scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  button.className = "desk-list-return";
+  button.dataset.deskReturn = placement;
+  return button;
+}
+
 function showNote(state, note) {
   const { detail } = state.ui;
+  detail.append(returnToDeskList(state, "top"));
   drawNote(detail, note, state.urls);
   const controls = element("div", undefined, "desk-actions");
   controls.append(action("下载 Markdown", () => sourceDownload(note)));
@@ -144,10 +157,7 @@ function showNote(state, note) {
   } else if (canNoteAction("put", null, { ...note, published: false })) {
     controls.append(action("存入时光集（私密）", () => importNote(state, note)));
   }
-  const back = action("返回小记目录", () =>
-    state.ui.list.querySelector('[aria-current="true"]').focus());
-  back.className = "desk-list-return";
-  controls.append(back);
+  controls.append(returnToDeskList(state, "bottom"));
   detail.append(controls);
 }
 

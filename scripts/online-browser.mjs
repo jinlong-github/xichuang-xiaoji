@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { createMarkdown } from "../demo/markdown.js";
 import { checkEnlargedHeader } from "./header-browser.mjs";
+import { checkDeskReturn } from "./desk-return-browser.mjs";
 import { fixture, claim, invite, member, people } from "../tests/access-fixtures.mjs";
 import { handleApi } from "../server/router.js";
 import { buildTencentEntry } from "./build-tencent-entry.mjs";
@@ -374,6 +375,8 @@ try {
   await playGomoku(a, b);
   await playJunqi(a, b);
   await checkDraftConflict(a, b);
+  const deskReader = await a.context.newPage();
+  try { await checkDeskReturn(deskReader, origin + "/"); } finally { await deskReader.close(); }
   await checkDeferredCatalogue(a);
   await checkEnlargedHeader(browser, origin + "/");
   assert.deepEqual(errors, []);
