@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { createMarkdown } from "../demo/markdown.js";
+import { checkEnlargedHeader } from "./header-browser.mjs";
 import { fixture, claim, invite, member, people } from "../tests/access-fixtures.mjs";
 import { handleApi } from "../server/router.js";
 import { buildTencentEntry } from "./build-tencent-entry.mjs";
@@ -374,6 +375,7 @@ try {
   await playJunqi(a, b);
   await checkDraftConflict(a, b);
   await checkDeferredCatalogue(a);
+  await checkEnlargedHeader(browser, origin + "/");
   assert.deepEqual(errors, []);
   console.log("PASS: production bundle, real password sign-in, return to the match, two sessions,");
   console.log("      binding and return, reload/reconnect, Junqi fog-of-war, and guest denial");

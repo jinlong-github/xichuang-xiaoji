@@ -9,6 +9,7 @@ import { checkCoupleWorkflows } from "./couple-workflow-browser.mjs";
 import { checkMailbox } from "./mail-browser.mjs";
 import { checkGallery } from "./gallery-browser.mjs";
 import { checkRouteEntries } from "./route-entry-browser.mjs";
+import { checkEnlargedHeader } from "./header-browser.mjs";
 import { checkAnniversaryCard } from "./anniversary-browser.mjs";
 import { checkRoseStyle } from "./rose-browser.mjs";
 import { checkCompactTimelineFilters } from "./visual-browser.mjs";
@@ -103,6 +104,7 @@ try {
   await checkCoupleWorkflows(browser, url);
   await checkMailbox(browser, url);
   await checkRouteEntries(browser, url);
+  await checkEnlargedHeader(browser, url);
   await checkGallery(browser, url);
   await checkAnniversaryCard(browser, url);
   console.log("PASS: bundled release, deferred styles, simulated weak network and large data");
