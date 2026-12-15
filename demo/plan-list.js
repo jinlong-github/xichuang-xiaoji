@@ -1,5 +1,6 @@
 import { planKinds, planPermission } from "./life-model.js";
 import { lifeNode, lifeLabel, lifeAction, lifeAllowed } from "./life-ui.js";
+import { can } from "./access.js";
 import { sharedText } from "./shared-channel.js";
 
 export function planStatus(item, today) {
@@ -59,10 +60,16 @@ export function renderPlans(root, state, actions) {
   } else list.replaceChildren(...visible.map(item => planCard(item, state.data.today, actions)));
 }
 
+// Drafting is local. A read may refresh the last accepted plan, but a plan write
+// can change whether it is complete, so keep drafting locked during writes.
+export function canDraftPlanMemory(meta) {
+  return Boolean(meta?.member && meta.fresh && !meta.writing && can("notesCreate"));
+}
+
 export function syncPlanActions(root, meta) {
   for (const button of root.querySelectorAll("[data-plan-action]")) {
     const action = button.dataset.planAction;
-    const permission = action === "memory" ? "notesCreate" : planPermission(action);
-    button.disabled = !lifeAllowed(meta, permission);
+    button.disabled = action === "memory" ? !canDraftPlanMemory(meta) :
+      !lifeAllowed(meta, planPermission(action));
   }
 }

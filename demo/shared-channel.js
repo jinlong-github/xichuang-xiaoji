@@ -34,7 +34,8 @@ function feedback(error) {
 
 function paint(state) {
   const { config } = state;
-  config.render(state.data, { busy: state.busy, fresh: state.fresh, member: !!state.identity,
+  config.render(state.data, { busy: Boolean(state.inFlight),
+    writing: state.inFlight === "write", fresh: state.fresh, member: !!state.identity,
     identity: state.identity,
     editable: !!state.identity && state.fresh && can(config.permission || "notesEdit"),
     message: state.message });
@@ -46,7 +47,7 @@ function updateIdentity(state) {
   if (next !== state.identity) {
     state.identity = next;
     state.version++;
-    state.busy = false;
+    state.inFlight = null;
     state.fresh = false;
     state.data = null;
     state.message = null;
@@ -63,13 +64,13 @@ function current(state, version) {
 }
 
 async function request(state, change) {
-  if (!updateIdentity(state) || state.busy) return false;
+  if (!updateIdentity(state) || state.inFlight) return false;
   const { config } = state;
   if (change) {
     const permission = config.permissionFor?.(change) || config.permission || "notesEdit";
     if (!state.fresh || !state.data || !can(permission)) return false;
   }
-  state.busy = true;
+  state.inFlight = change ? "write" : "read";
   const version = ++state.version;
   paint(state);
   try {
@@ -96,20 +97,20 @@ async function request(state, change) {
     return false;
   } finally {
     if (current(state, version)) {
-      state.busy = false;
+      state.inFlight = null;
       paint(state);
     }
   }
 }
 
 export function mountSharedChannel(config) {
-  const state = { config, identity: null, version: 0, busy: false, fresh: false,
+  const state = { config, identity: null, version: 0, inFlight: null, fresh: false,
     data: null, message: null, lastPoll: null, failures: 0 };
   const roots = [config.root, ...(config.additionalRoots || [])];
   const fast = () => Boolean(state.identity && state.fresh &&
     config.fastWhen?.(state.data) && sharedRootsVisible(roots, document));
   const sync = force => {
-    if (!updateIdentity(state) || !sharedRootsVisible(roots, document) || state.busy) return;
+    if (!updateIdentity(state) || !sharedRootsVisible(roots, document) || state.inFlight) return;
     const now = Date.now();
     const backoff = state.failures ? Math.min(60000, 4000 * 2 ** state.failures) : 0;
     const pollMs = Math.max(backoff, fast() ? 1000 : config.fastWhen ? 4000 : config.pollMs || 0);

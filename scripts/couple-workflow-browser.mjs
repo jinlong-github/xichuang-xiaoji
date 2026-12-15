@@ -68,7 +68,18 @@ async function wishToPlan(page, date) {
   const plan = page.locator(".life-plan-card").filter({ hasText: "QA wish to plan" });
   await plan.locator('[data-plan-action="toggle"]').click();
   await page.locator('.life-plan-card[data-status="done"]').getByText("QA wish to plan").waitFor();
-  await plan.locator('[data-plan-action="memory"]').click();
+  const overlap = await plan.locator('[data-plan-action="memory"]').evaluate(button => {
+    // Sync begins in the same event turn, before the local draft button is activated.
+    window.dispatchEvent(new Event("focus"));
+    const card = button.closest(".life-plan-card");
+    const result = { draftEnabled: !button.disabled, editsLocked:
+      [...card.querySelectorAll('[data-plan-action]:not([data-plan-action="memory"])')]
+        .every(action => action.disabled) &&
+      document.querySelector("[data-plan-save]").disabled };
+    button.click();
+    return { ...result, hash: location.hash };
+  });
+  assert.deepEqual(overlap, { draftEnabled: true, editsLocked: true, hash: "#desk" });
   await inputEquals(page, '.desk-form [name="title"]', "QA wish to plan");
   await inputEquals(page, '.desk-form [name="date"]', date);
   await inputEquals(page, '.desk-form [name="place"]', "QA cafe");

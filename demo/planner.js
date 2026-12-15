@@ -3,7 +3,7 @@ import { planPermission, shiftMonth } from "./life-model.js";
 import { mountSharedChannel, sharedText } from "./shared-channel.js";
 import { lifeAllowed, lifeNotice, lifePhrase } from "./life-ui.js";
 import { renderCalendar } from "./plan-calendar.js";
-import { renderPlans, syncPlanActions } from "./plan-list.js";
+import { canDraftPlanMemory, renderPlans, syncPlanActions } from "./plan-list.js";
 import { planMemory } from "./calendar-events.js";
 import { can } from "./access.js";
 
@@ -198,7 +198,7 @@ export function mountPlanner(root, writeMemory) {
   state.actions = {
     edit: item => beginEdit(state, item),
     memory: item => {
-      if (item.done && lifeAllowed(state.meta, "notesCreate")) writeMemory(planMemory(item));
+      if (item.done && canDraftPlanMemory(state.meta)) writeMemory(planMemory(item));
     },
     toggle: item => state.channel.put({ action: "toggle", id: item.id, done: !item.done }),
     remove: item => {
