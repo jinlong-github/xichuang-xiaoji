@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
 
 async function route(page, name) {
   await page.evaluate(value => { location.hash = value; }, name);
@@ -41,37 +42,71 @@ export async function checkRenderingPerformance(page) {
   console.log("PASS: deferred album/planet rendering, stable recap and independent search");
 }
 
-export async function checkOffscreenClock(page) {
-  const clock = page.locator(".love-clock");
-  const seconds = clock.locator('[data-elapsed="seconds"]');
-  await clock.scrollIntoViewIfNeeded();
-  const initial = await seconds.innerText();
-  await page.waitForFunction(value =>
-    document.querySelector('.love-clock [data-elapsed="seconds"]').textContent !== value, initial);
-  await page.locator("#memory-timeline").evaluate(node =>
-    node.scrollIntoView({ block: "start", behavior: "instant" }));
-  await clock.evaluate(node => new Promise(resolve => {
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) return;
-      observer.disconnect();
-      resolve();
-    });
-    observer.observe(node);
-  }));
-  const writes = await seconds.evaluate(node => new Promise(resolve => {
-    let count = 0;
-    const observer = new MutationObserver(records => { count += records.length; });
-    observer.observe(node, { childList: true });
-    setTimeout(() => { observer.disconnect(); resolve(count); }, 4200);
-  }));
-  console.log("HOME_CLOCK_OFFSCREEN_WRITES", writes);
-  assert.equal(writes, 0, "No clock writes while reading lower home content");
-  const paused = await seconds.innerText();
-  await clock.scrollIntoViewIfNeeded();
-  await page.waitForFunction(value => {
+async function moveClock(page, target, visible) {
+  const deadline = new AbortController();
+  try {
+    await Promise.race([
+      page.locator(".love-clock").evaluate((clock, { target, visible }) =>
+        new Promise(resolve => {
+          const observer = new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting !== visible) return;
+            observer.disconnect();
+            resolve();
+          });
+          observer.observe(clock);
+          document.querySelector(target).scrollIntoView({ block: "center", behavior: "instant" });
+        }), { target, visible }),
+      delay(5000, undefined, { signal: deadline.signal }).then(() => {
+        throw Error("Clock viewport did not change while scrolling to " + target);
+      })
+    ]);
+  } finally { deadline.abort(); }
+}
+
+async function readClock(seconds) {
+  return seconds.evaluate(node => {
     const start = Date.parse(document.querySelector("#encounter-start").dateTime);
-    const actual = document.querySelector('.love-clock [data-elapsed="seconds"]').textContent;
-    const expected = Math.floor((Date.now() - start) / 1000) % 60;
-    return actual !== value && Number(actual) === expected;
-  }, paused, { timeout: 1500 });
+    return { actual: Number(node.textContent), expected: Math.floor((Date.now() - start) / 1000) % 60 };
+  });
+}
+
+export async function checkOffscreenClock(browser, url) {
+  for (const width of [390, 1440]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    try {
+      // Pause before navigation so timers created by app startup use the same clock.
+      const now = new Date("2027-01-01T00:00:00Z");
+      await page.clock.install({ time: now });
+      await page.clock.pauseAt(new Date(now.getTime() + 5000));
+      await page.goto(url + "#album");
+      await route(page, "home");
+      const seconds = page.locator('.love-clock [data-elapsed="seconds"]');
+      await moveClock(page, ".love-clock", true);
+      const initial = await readClock(seconds);
+      assert.equal(initial.actual, initial.expected, "Visible clock paints the current time");
+      await page.clock.runFor(1000);
+      const before = await readClock(seconds);
+      assert.equal(before.actual, (initial.actual + 1) % 60, "Visible clock advances");
+
+      await moveClock(page, "#memory-timeline", false);
+      await seconds.evaluate(node => {
+        window.testClockWrites = 0;
+        new MutationObserver(records => { window.testClockWrites += records.length; })
+          .observe(node, { childList: true });
+      });
+      await page.clock.runFor(4200);
+      const writes = await page.evaluate(() => window.testClockWrites);
+      assert.equal(writes, 0, "No clock writes while reading lower home content");
+      assert.equal((await readClock(seconds)).actual, before.actual, "Offscreen clock remains paused");
+
+      await moveClock(page, ".love-clock", true);
+      const resumed = await readClock(seconds);
+      assert.notEqual(resumed.actual, before.actual, "Returning replaces the paused value");
+      assert.equal(resumed.actual, resumed.expected, "Returning restores the current time before the next tick");
+      await page.clock.runFor(1000);
+      const later = await readClock(seconds);
+      assert.equal(later.actual, (resumed.actual + 1) % 60, "Timer restarts after returning");
+      console.log("PASS: offscreen clock writes = 0, immediate catch-up and restart at " + width);
+    } finally { await page.close(); }
+  }
 }

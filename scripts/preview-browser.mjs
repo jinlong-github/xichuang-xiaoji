@@ -212,13 +212,13 @@ async function checkAccount() {
 
 try {
   await checkStartupPerformance(browser, url);
+  await checkOffscreenClock(browser, url);
   const page = await context.newPage();
   const partner = await context.newPage();
   watch(page); watch(partner);
   await seedLegacyDate(page, url);
   await checkHome(page);
   await checkRenderingPerformance(page);
-  await checkOffscreenClock(page);
   await checkHeartPreference(page);
   await checkNotes(page);
   await checkRoom(page, partner);
