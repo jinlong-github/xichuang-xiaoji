@@ -4,7 +4,7 @@ longlong 和 jingjing 的照片手账，仓库沿用「西窗小记」名称。
 可以记录双方的回忆与照片，查看时光轴、纪念日和共同日历，也可以一起玩五子棋和军棋。
 
 [打开正式账号站](https://xichuang-xiaoji.charming09.chatgpt.site/)
-· [构建免登录预览](docs/deployment.md#github-pages-静态开发预览)
+· [本机免登录试玩](docs/deployment.md#本机免登录试玩)
 · [使用注意事项](docs/launch-readiness.md#使用注意事项)
 
 正式站仅管理员和受邀成员可写，新记录默认私密。静态预览只在当前浏览器保存试玩数据，
