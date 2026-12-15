@@ -129,7 +129,9 @@ function openEditor(state, note) {
   syncEditorPermissions(state);
   const raw = (note?.id || note?.raw) && !note.fields && form.elements.source;
   const target = raw ? "source" : "title";
-  form.elements[target].focus();
+  const compact = Boolean(state.compact?.matches);
+  if (compact) form.scrollIntoView({ block: "start", behavior: "instant" });
+  form.elements[target].focus({ preventScroll: compact });
 }
 
 // A daily prompt must never overwrite a draft, even if the editor was hidden.
@@ -321,10 +323,25 @@ function restoreText(state, item) {
   state.notify(uiMessage("已恢复文字，请重新选择新照片并确认后保存。"));
 }
 
+function moveExtraFields(form, compact) {
+  const fields = form.querySelector(".desk-extra-fields");
+  const focused = fields.contains(document.activeElement) ? document.activeElement : null;
+  if (compact) form.querySelector("[data-desk-last-text]").after(fields);
+  else form.querySelector(".desk-fields").append(fields);
+  fields.open = !compact || Boolean(focused);
+  focused?.focus({ preventScroll: true });
+}
+
 export function bindDraftEditor(form, panel, { persist, committed, notify, allows = can,
   active = () => true, getLatest, onCache, saveFile = download }) {
+  const compact = globalThis.window?.matchMedia?.("(max-width: 42rem)");
+  const arrange = () => moveExtraFields(form, compact.matches);
+  if (compact) {
+    compact.addEventListener("change", arrange);
+    arrange();
+  }
   const state = { form, panel, persist, committed, notify, allows, active, getLatest, saveFile,
-    onCache, saving: false };
+    onCache, compact, saving: false };
   form.querySelector("[data-review-latest]").onclick = () => reviewLatest(state);
   form.querySelector("[data-draft-zip]").onclick = () => exportDraft(state);
   form.onsubmit = event => saveEditor(state, event);
@@ -349,6 +366,7 @@ export function bindDraftEditor(form, panel, { persist, committed, notify, allow
     needsPhotoBackup: note => state.session?.note?.id === note.id && state.session.changes > 0,
     syncPermissions: () => syncEditorPermissions(state),
     dispose() {
+      compact?.removeEventListener("change", arrange);
       clearRetainedPhotos(form);
       state.session = undefined;
       form.reset();

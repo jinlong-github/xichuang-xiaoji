@@ -74,13 +74,18 @@ export function makeForm() {
     <div class="desk-fields">
       <label>标题<input name="title" required maxlength="180"></label>
       <label>日期<input name="date" type="date" required></label>
-      <label>时刻（选填，北京时间）<input name="time" type="time"></label>
-      <label>恋爱阶段<select name="stage">${stageOptions()}</select></label>
-      <label>地点（选填）<input name="place" maxlength="180"></label>
-      <label>标签（用逗号分隔）<input name="tags" maxlength="400"></label>
+      <details class="desk-extra-fields" open>
+        <summary data-english-text="Time, stage, place and tags">时刻、阶段、地点与标签</summary>
+        <div class="desk-extra-grid">
+          <label>时刻（选填，北京时间）<input name="time" type="time"></label>
+          <label>恋爱阶段<select name="stage">${stageOptions()}</select></label>
+          <label>地点（选填）<input name="place" maxlength="180"></label>
+          <label>标签（用逗号分隔）<input name="tags" maxlength="400"></label>
+        </div>
+      </details>
     </div>
     <label>${memoryHeadings[0]}<textarea name="mine" rows="3"></textarea></label>
-    <label>${memoryHeadings[1]}<textarea name="yours" rows="3"></textarea></label>
+    <label data-desk-last-text>${memoryHeadings[1]}<textarea name="yours" rows="3"></textarea></label>
     <label>追加照片（选填，最多 8 张）<input type="file" name="photo" multiple
       accept=".jpg,.jpeg,.png,.gif,.webp,.avif"></label>
     <p class="desk-help">单张最多 8 MiB，本次新照片合计最多 18 MiB。</p>

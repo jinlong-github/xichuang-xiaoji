@@ -32,12 +32,34 @@ async function storedAssets(page) {
   });
 }
 
+async function checkCompactDesk(page, form) {
+  const details = form.locator(".desk-extra-fields");
+  const mine = form.locator('[name="mine"]');
+  assert.equal(await details.evaluate(node => node.open), false);
+  assert.ok(await mine.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return rect.top >= 0 && innerHeight - rect.top >= 70;
+  }), "Short-screen writing starts within reach of the first viewport");
+  await details.locator("summary").click();
+  const place = details.locator('[name="place"]');
+  await place.fill("QA coast");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await form.locator(".desk-fields > .desk-extra-fields[open]").waitFor();
+  assert.equal(await place.evaluate(node => node === document.activeElement), true);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await form.locator("[data-desk-last-text] + .desk-extra-fields[open]").waitFor();
+  assert.equal(await place.inputValue(), "QA coast");
+  await details.locator("summary").click();
+  assert.equal(await details.evaluate(node => node.open), false);
+}
+
 async function upload(page, files) {
+  await page.setViewportSize({ width: 320, height: 350 });
   await page.locator('[data-do="write"]').click();
   const form = page.locator(".desk-form");
+  await checkCompactDesk(page, form);
   await form.locator('[name="title"]').fill("QA gallery memory");
   await form.locator('[name="date"]').fill("2026-11-22");
-  await form.locator('[name="place"]').fill("QA coast");
   await form.locator('[name="mine"]').fill("Two little moments by the sea.");
   await form.locator('[name="photo"]').setInputFiles(files.slice(0, 2));
   await form.locator('[type="submit"]').click();
