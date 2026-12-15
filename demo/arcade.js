@@ -97,11 +97,15 @@ function start(view, day, seed) {
   refresh(view);
 }
 
-function focus(view, i) {
+function trackFocus(view, i) {
+  if (view.cursor === i) return;
   view.cells[view.cursor].tabIndex = -1;
   view.cursor = i;
+  view.cells[i].tabIndex = 0;
+}
+
+function focus(view, i) {
   const cell = view.cells[i];
-  cell.tabIndex = 0;
   cell.focus({ preventScroll: true });
   const { top, bottom } = cell.getBoundingClientRect();
   if (top < 4 || bottom > window.innerHeight - 4) {
@@ -140,6 +144,7 @@ function makeBoard(view, titleId, helpId) {
     const button = element("button", "arcade-cell");
     button.type = "button";
     button.tabIndex = i === 0 ? 0 : -1;
+    button.onfocus = () => trackFocus(view, i);
     button.onclick = () => press(view, i);
     button.onkeydown = event => navigate(event, view, i);
     return button;

@@ -57,6 +57,15 @@ async function checkSlider(page) {
   const layout = await tiles.allTextContents();
   const gap = layout.indexOf("");
   assert.ok(gap >= 0);
+  const blocked = layout.findIndex((value, i) => i > 0 && value &&
+    Math.abs(Math.floor(i / 3) - Math.floor(gap / 3)) + Math.abs(i % 3 - gap % 3) > 1);
+  const tile = tiles.nth(blocked);
+  await tile.click();
+  assert.deepEqual(await tiles.allTextContents(), layout, "Non-adjacent tiles do not move");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  assert.equal(await tile.evaluate(el => el === document.activeElement && el.tabIndex === 0), true,
+    "Tab returns to the last focused tile even after a blocked move");
   await tiles.nth(gap % 3 === 0 ? gap + 1 : gap - 1).click();
   assert.notDeepEqual(await tiles.allTextContents(), layout);
   const actions = panel.locator(".arcade-actions button");
