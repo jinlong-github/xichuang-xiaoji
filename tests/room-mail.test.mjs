@@ -122,7 +122,13 @@ test("search and paging keep all original records and never exceed twelve cards"
   assert.equal(page.page, 5);
   assert.equal(page.items.length, 1);
   assert.equal(roomPage(items, 0).items.length, 12);
+  assert.equal(items.length, 61);
+});
+
+test("reply subjects keep the 120-unit limit without splitting a surrogate pair", () => {
   assert.equal(replyTitle("Re: Hello"), "Re: Hello");
   assert.equal(replyTitle("x".repeat(120)).length, 120);
-  assert.equal(items.length, 61);
+  const base = "爱".repeat(114);
+  assert.equal(replyTitle(base + "🌙!"), "Re: " + base + "🌙");
+  assert.equal(replyTitle(base + "你🌙"), "Re: " + base + "你");
 });

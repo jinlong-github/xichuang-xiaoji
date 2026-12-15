@@ -24,7 +24,7 @@ export function roomPage(items, page) {
 
 export function replyTitle(title) {
   const value = /^Re: /i.test(title) ? title : "Re: " + title;
-  return value.slice(0, 120);
+  return value.slice(0, 120).replace(/[\uD800-\uDBFF]$/u, "");
 }
 
 export function roomSignature(items) {
