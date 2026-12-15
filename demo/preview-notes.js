@@ -1,20 +1,23 @@
-import { parseNote, rasterType } from "./markdown.js";
+import { rasterType } from "./markdown.js";
+import { journalFields, parseJournalText } from "./journal-input.js";
 import { thumbnailLimit } from "./photo-variant.js";
 import { notePageSize, noteCursor, parseNoteCursor, compareNoteKeys } from "./note-page.js";
 import { fail, expectPreview, touch, replacePreview } from "./preview-records.js";
 
 function notePayload(form) {
-  try {
-    const value = JSON.parse(form.get("note"));
-    if (typeof value.path !== "string" || typeof value.source !== "string" ||
-      value.source.length > 300000 || !Array.isArray(value.assets)) throw new Error();
-    if (value.assets.length > 8) throw new Error();
-    const note = parseNote(value.path, value.source);
-    const paths = value.assets.map(asset => asset.path);
-    if (new Set(paths).size !== paths.length ||
-      paths.some(path => !note.photos.some(photo => photo.path === path))) throw new Error();
-    return value;
-  } catch { fail(400, "小记格式或容量有误。"); }
+  let value;
+  try { value = JSON.parse(form.get("note")); }
+  catch { fail(400, "小记格式有误。"); }
+  const note = parseJournalText(value);
+  if (!Array.isArray(value.assets) || value.assets.length > 8) {
+    fail(400, "每篇最多 8 张照片。");
+  }
+  const paths = value.assets.map(asset => asset?.path);
+  if (new Set(paths).size !== paths.length ||
+    paths.some(path => !note.photos.some(photo => photo.path === path))) {
+    fail(400, "照片路径无效或重复。");
+  }
+  return { ...value, fields: journalFields(value, note) };
 }
 
 function previewAsset(form, value, old) {

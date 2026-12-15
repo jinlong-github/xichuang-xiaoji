@@ -73,7 +73,7 @@ def story_moment(identifier):
 
 
 def fallback_story():
-    text = (ROOT / "examples/first-memory.md").read_text(encoding="utf-8")
+    text = (ROOT / "docs/first-memory.md").read_text(encoding="utf-8")
     _, header, body = text.split("---", 2)
     fields = {key: value.strip().strip('"') for key, value in
               (line.split(":", 1) for line in header.splitlines() if ":" in line)}

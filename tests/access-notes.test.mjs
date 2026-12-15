@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { handleApi } from "../server/router.js";
-import { call, claim, fixture, member, png, request, write } from "./access-fixtures.mjs";
+import { call, claim, fixture, member, noteForm, png, request, write } from "./access-fixtures.mjs";
+import { previewNotes } from "../demo/preview-notes.js";
 
 async function authorized() {
   const env = fixture();
@@ -202,4 +203,25 @@ test("photo queries return visible rows only and use the note index", async () =
   const query = "EXPLAIN QUERY PLAN SELECT * FROM access_photos WHERE note_id=?";
   const plan = env.DB.database.prepare(query).all("draft:private");
   assert.ok(plan.some(row => row.detail.includes("access_photos_note_id_idx")));
+});
+
+test("preview and production agree on imported title limits", async () => {
+  const env = await authorized();
+  const data = { notes: [] };
+  const withTitle = length => ({
+    source: "---\ntitle: " + "字".repeat(length) + "\ndate: 2026-11-30\n---\n日记正文。"
+  });
+  const path = "/api/notes/draft:limit";
+  const accepted = withTitle(180);
+  const result = previewNotes(data, path, "PUT", noteForm(accepted));
+  assert.equal(result.note.source, accepted.source);
+  assert.equal((await write(env, accepted, "longlong", "draft:limit")).status, 201);
+  const rejected = withTitle(181);
+  const actual = await write(env, rejected, "longlong", "draft:too-long");
+  assert.equal(actual.status, 400);
+  assert.throws(
+    () => previewNotes(data, "/api/notes/draft:too-long", "PUT", noteForm(rejected)),
+    { status: 400, message: actual.body.error }
+  );
+  assert.equal(data.notes.length, 1);
 });
