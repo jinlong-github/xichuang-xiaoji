@@ -50,9 +50,16 @@ async function checkReceipt(page, partner) {
 async function checkReply(page, partner) {
   await partner.bringToFront();
   const inbox = letter(partner, "inbox", "QA letter");
-  await inbox.getByRole("button", { name: "回复" }).click();
+  const overlap = await inbox.getByRole("button", { name: "回复" }).evaluate(button => {
+    // Start the real read-only refresh immediately before activating the local reply.
+    window.dispatchEvent(new Event("focus"));
+    const form = document.querySelector("[data-letter-form]");
+    const sendLocked = form.querySelector('[type="submit"]').disabled;
+    button.click();
+    return { title: form.elements.title.value, sendLocked };
+  });
+  assert.deepEqual(overlap, { title: "Re: QA letter", sendLocked: true });
   const form = partner.locator("[data-letter-form]");
-  assert.equal(await form.locator('[name="title"]').inputValue(), "Re: QA letter");
   await form.locator('[name="message"]').fill("QA reply body");
   await form.locator('[type="submit"]').click();
   await letter(partner, "outbox", "Re: QA letter").waitFor();

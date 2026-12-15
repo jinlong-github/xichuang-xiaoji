@@ -213,7 +213,9 @@ function letterCard(letter, actions, opened) {
   } else {
     if (!letter.readAt) controls.append(action("确认已读", "Mark as read", "notesEdit",
       () => actions.read(letter)));
-    controls.append(action("回复", "Reply", "notesCreate", () => actions.reply(letter)));
+    const reply = action("回复", "Reply", "notesCreate", () => actions.reply(letter));
+    reply.dataset.roomCompose = "";
+    controls.append(reply);
   }
   card.append(controls);
   return card;

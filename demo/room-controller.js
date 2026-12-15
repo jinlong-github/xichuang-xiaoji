@@ -31,7 +31,9 @@ function syncControls(state) {
   syncForm(view.wishForm, state, state.editing ? "notesEdit" : "notesCreate");
   syncForm(view.letterForm, state, "notesCreate");
   for (const button of view.shell.querySelectorAll("[data-room-permission]")) {
-    button.disabled = state.busy || state.loading || !can(button.dataset.roomPermission);
+    // Compose changes only the local form; reads need not block it.
+    const compose = button.hasAttribute("data-room-compose");
+    button.disabled = state.busy || (!compose && state.loading) || !can(button.dataset.roomPermission);
   }
 }
 
@@ -209,7 +211,7 @@ function clearReply(state) {
 }
 
 function beginReply(state, letter) {
-  if (!current(state) || state.busy || state.loading || !can("notesCreate")) return;
+  if (!current(state) || state.busy || !can("notesCreate")) return;
   const form = state.view.letterForm;
   if ((form.elements.title.value || form.elements.message.value) &&
     !confirmAction("放弃尚未寄出的草稿？", "Discard the unsent letter draft?")) return;
