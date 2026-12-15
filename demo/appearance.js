@@ -4,6 +4,39 @@ const languages = [["zh-CN", "中文"], ["en", "English"]];
 const themes = [["rose", "蜜桃粉", "#fff6f9"], ["ocean", "海盐蓝", "#f5f9ff"],
   ["sage", "鼠尾草绿", "#f6faf4"], ["lavender", "薰衣草紫", "#faf6ff"]];
 
+function fitDisplayPanel(details) {
+  const panel = details.querySelector(".display-panel");
+  const compact = matchMedia("(max-width: 38rem)");
+  const viewport = window.visualViewport;
+  let frame = 0;
+  const fit = () => {
+    if (!details.open) return;
+    if (!compact.matches) {
+      delete panel.dataset.sheet;
+      return;
+    }
+    const anchor = details.closest(".header-actions") || details;
+    const rootSize = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const height = viewport?.height ?? innerHeight;
+    const offset = viewport?.offsetTop ?? 0;
+    const gap = Math.max(8, rootSize * .6);
+    const room = Math.floor(offset + height - anchor.getBoundingClientRect().bottom - gap - 8);
+    panel.style.setProperty("--display-room", Math.max(0, room) + "px");
+    panel.style.setProperty("--display-height", height + "px");
+    panel.style.setProperty("--display-offset", offset + "px");
+    panel.dataset.sheet = String(room < Math.max(128, rootSize * 5));
+  };
+  const schedule = () => {
+    if (!details.open || frame) return;
+    frame = requestAnimationFrame(() => { frame = 0; fit(); });
+  };
+  details.addEventListener("toggle", schedule);
+  window.addEventListener("resize", schedule);
+  window.addEventListener("scroll", schedule, { passive: true });
+  viewport?.addEventListener("resize", schedule);
+  viewport?.addEventListener("scroll", schedule);
+}
+
 function settingsMenu(host) {
   const details = document.createElement("details");
   details.className = "display-settings";
@@ -19,18 +52,25 @@ function settingsMenu(host) {
     <div class="display-panel">
       <div class="display-heading"><strong>显示设置</strong>
         <p>让时光集更像你喜欢的样子。</p></div>
+      <button class="text-button display-sheet-close" type="button"
+        data-english-text="Close settings">关闭设置</button>
       <div class="display-fields" role="group" aria-label="主题与语言"></div>
       <p class="display-saved">自动保存到此浏览器</p>
     </div>`;
   host.append(details);
+  fitDisplayPanel(details);
+  const close = () => {
+    details.open = false;
+    details.querySelector("summary").focus();
+  };
+  details.querySelector(".display-sheet-close").addEventListener("click", close);
   document.addEventListener("click", event => {
     if (details.open && !details.contains(event.target)) details.open = false;
   });
   details.addEventListener("keydown", event => {
     if (event.key !== "Escape" || !details.open) return;
     event.preventDefault();
-    details.open = false;
-    details.querySelector("summary").focus();
+    close();
   });
   window.addEventListener("hashchange", () => { details.open = false; });
   return details.querySelector(".display-fields");

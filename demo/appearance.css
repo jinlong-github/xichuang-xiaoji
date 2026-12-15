@@ -96,6 +96,7 @@
   border-radius: var(--card-radius);
   box-shadow: var(--shadow);
 }
+.display-sheet-close { display: none; }
 .display-heading strong { font-size: 1rem; }
 .display-heading p, .display-saved { color: var(--muted); font-size: .875rem; line-height: 1.6; }
 .display-heading p { margin: .3rem 0 1rem; }
@@ -183,7 +184,18 @@ html[lang=en] .stage-label { overflow-wrap: anywhere; }
     gap: .05rem; }
   .display-trigger > span { display: none; }
   .header-actions .display-settings { position: static; }
-  .display-panel { inset-inline-end: 0; width: min(19rem, calc(100vw - 3rem)); }
+  .display-panel {
+    inset-inline-end: 0; width: min(19rem, calc(100vw - 3rem));
+    max-block-size: var(--display-room, none);
+    overflow-y: auto; overscroll-behavior-y: contain;
+  }
+  .display-panel[data-sheet="true"] {
+    position: fixed; inset-block-start: calc(var(--display-offset, 0px) + 8px);
+    inset-inline-end: 8px; max-block-size: calc(var(--display-height, 100vh) - 16px);
+  }
+  .display-panel[data-sheet="true"] .display-sheet-close {
+    display: block; margin-block-end: .75rem;
+  }
   .header-actions .account-entry {
     display: block;
     max-width: 7.5rem;
