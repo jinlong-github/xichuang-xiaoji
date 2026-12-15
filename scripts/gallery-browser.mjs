@@ -123,6 +123,8 @@ async function checkAlbum(page) {
   assert.equal(await page.locator("[data-photo-position]").textContent(), "2 / 2");
   assert.notEqual(await page.locator("#reader-content img").getAttribute("src"), first);
   assert.equal(await page.locator('[data-photo-step="1"]').isDisabled(), true);
+  const previous = page.locator('[data-photo-step="-1"]');
+  assert.ok(await previous.evaluate(node => node === document.activeElement));
   await page.keyboard.press("ArrowLeft");
   assert.equal(await page.locator("[data-photo-position]").textContent(), "1 / 2");
   await page.locator(".reader-close").click();

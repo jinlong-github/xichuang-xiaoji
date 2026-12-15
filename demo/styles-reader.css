@@ -299,6 +299,7 @@ html[data-motion="off"] :is(.album-card, .button) { transition: none; }
 .photo-navigation { display: flex; align-items: center; justify-content: center;
   gap: .7rem; margin-block: .8rem; color: var(--muted); }
 .photo-navigation:empty { display: none; }
+.photo-navigation button { scroll-margin-block-start: 4.5rem; }
 .photo-navigation button:disabled { opacity: .4; cursor: default; }
 @media (max-width: 34rem) {
   .album-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }

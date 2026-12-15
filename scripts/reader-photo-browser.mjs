@@ -20,7 +20,8 @@ async function prepare(browser, url, dpr, variant, label) {
       assets: [
         { path: "cover.jpg", url: "/assets/cafe-480.jpg" },
         { path: "target.jpg", url: original, ...(variant ? { thumbnail: thumb } : {}),
-          ...(label === "gif-path" ? { mime: "image/gif" } : {}) }
+          ...(label === "gif-path" ? { mime: "image/gif" } : {}) },
+        ...(label === "focus" ? [{ path: "last.jpg", url: "/assets/cafe-480.jpg" }] : [])
       ] }]);
   }, { variant, label });
   await page.getByRole("button", { name: "查看Reader measurement的照片" }).click();
@@ -89,6 +90,7 @@ export async function checkReaderPhoto(browser, url) {
   assert.deepEqual(gifPath.requests.map(value => new URL(value).pathname), ["/assets/seaside.jpg"]);
   console.log("READER_NETWORK", JSON.stringify({ baseline, mobile, retina, fallback }));
   await checkCancelledUpgrade(browser, url);
+  await checkReaderFocus(browser, url);
 }
 
 async function checkCancelledUpgrade(browser, url) {
@@ -112,4 +114,35 @@ async function checkCancelledUpgrade(browser, url) {
     release();
     await context.close();
   }
+}
+
+
+export async function checkReaderFocus(browser, url) {
+  const { context, page } = await prepare(browser, url, 1, "", "focus");
+  try {
+    await page.setViewportSize({ width: 320, height: 350 });
+    const next = page.locator('[data-photo-step="1"]');
+    const previous = page.locator('[data-photo-step="-1"]');
+    const position = page.locator("[data-photo-position]");
+    await next.scrollIntoViewIfNeeded();
+    await next.press("Enter");
+    assert.equal(await position.textContent(), "2 / 3");
+    assert.equal(await next.evaluate(node => node === document.activeElement), true,
+      "After Next, Enter should keep turning pages forward");
+    await next.evaluate(node => node.scrollIntoView({ block: "end", behavior: "instant" }));
+    await page.keyboard.press("Enter");
+    assert.equal(await position.textContent(), "3 / 3");
+    assert.ok(await previous.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      const dialog = node.closest("dialog");
+      const bar = dialog.querySelector(".reader-toolbar").getBoundingClientRect();
+      return node === document.activeElement && rect.top >= bar.bottom &&
+        rect.bottom <= dialog.getBoundingClientRect().bottom;
+    }), "At the last photo Previous must receive visible focus");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await position.textContent(), "2 / 3");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await position.textContent(), "1 / 3");
+    assert.equal(await next.evaluate(node => node === document.activeElement), true);
+  } finally { await context.close(); }
 }

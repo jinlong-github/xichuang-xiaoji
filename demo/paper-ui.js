@@ -144,8 +144,8 @@ function photoNavigation(note, index) {
   next.dataset.photoStep = "1";
   previous.disabled = index === 0;
   next.disabled = index + 1 >= count;
-  previous.onclick = () => openPhoto(note, index - 1, true);
-  next.onclick = () => openPhoto(note, index + 1, true);
+  previous.onclick = () => openPhoto(note, index - 1, -1);
+  next.onclick = () => openPhoto(note, index + 1, 1);
   const status = node("span", (index + 1) + " / " + count);
   status.dataset.photoPosition = "";
   status.setAttribute("aria-live", "polite");
@@ -165,7 +165,15 @@ function photoDetails(parent, note) {
   }
 }
 
-function openPhoto(note, index = 0, moving = false) {
+function focusPhotoStep(step) {
+  const preferred = reader.querySelector('[data-photo-step="' + step + '"]:not(:disabled)');
+  const target = preferred || reader.querySelector("[data-photo-step]:not(:disabled)");
+  if (!target) return;
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+}
+
+function openPhoto(note, index = 0, step = 0) {
   if (index < 0 || index >= photoCount(note)) return;
   clearReaderPhotos();
   activePhoto = { note, index };
@@ -185,9 +193,7 @@ function openPhoto(note, index = 0, moving = false) {
   showReader(subject + "的照片", "photo", note.voices ? undefined : "Photo: " + subject);
   if (!note.photo) stopReadingPhoto = loadReaderPhoto(image, readerThumbnail(asset, readerUrls),
     originalSrc, () => photoElement(note));
-  if (moving) {
-    reader.querySelector("[data-photo-step]:not(:disabled)")?.focus({ preventScroll: true });
-  }
+  if (step) focusPhotoStep(step);
 }
 
 function drawAlbum() {
@@ -239,7 +245,9 @@ dialog.addEventListener("keydown", event => {
     !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
-  openPhoto(activePhoto.note, activePhoto.index + (event.key === "ArrowLeft" ? -1 : 1), true);
+  const step = event.key === "ArrowLeft" ? -1 : 1;
+  const inControls = event.target.matches("[data-photo-step]");
+  openPhoto(activePhoto.note, activePhoto.index + step, inControls ? step : 0);
 });
 
 
