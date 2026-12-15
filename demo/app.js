@@ -117,6 +117,7 @@ function revealNav() {
 
 function showView(moveFocus = false) {
   const name = requestedView();
+  delete document.documentElement.dataset.deferHomePortrait;
   if (name === "main") {
     if (contentDirty) refreshContent();
     return;

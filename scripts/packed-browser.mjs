@@ -57,13 +57,18 @@ async function profile(browser, url, packed) {
       bytes: resources.reduce((sum, item) => sum + item.bytes, 0) };
     assert.ok(!paths.some(path => path.includes("entrance-cinematic.")));
     if (packed) {
+      const portraitPath = "/assets/couple-portrait.webp";
+      assert.ok(!paths.includes(portraitPath), "Account must not load the hidden home portrait");
       assert.ok(!paths.some(path => /\/game-[\w-]+\.css$/.test(path)));
       await page.locator('[data-view="game"]').click();
       await page.locator("#game-tab-gomoku").waitFor();
+      assert.ok(!paths.includes(portraitPath), "Games must not load the hidden home portrait");
       assert.ok(paths.some(path => /\/game-[\w-]+\.css$/.test(path)));
       await page.locator('[data-view="home"]').click();
       await page.locator(".dashboard-event-card").first().waitFor();
       await page.locator("#entrance-replay").waitFor();
+      await page.locator(".hero-portrait img").evaluate(image => image.decode());
+      assert.ok(paths.includes(portraitPath), "Opening Home must load the portrait");
       await checkRoseStyle(page, 390);
     }
     assert.deepEqual(errors, []);

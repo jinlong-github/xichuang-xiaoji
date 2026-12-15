@@ -3,6 +3,8 @@
 {
   const root = document.documentElement;
   const home = () => ["", "#home"].includes(location.hash);
+  // Don't discover the lazy portrait while the first non-home route is starting.
+  if (!home() && location.hash !== "#main") root.dataset.deferHomePortrait = "";
   const release = state => {
     root.dataset.entranceBoot = state;
     document.querySelector("#entrance-loading")?.removeAttribute("open");

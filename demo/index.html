@@ -10,7 +10,7 @@
   <meta name="description" content="longlong 和 jingjing 的恋爱时光集，记录相遇到相爱的每一天。">
   <title>我们的时光集 · longlong &amp; jingjing</title>
   <style>
-    #entrance-loading { display: none; }
+    #entrance-loading, html[data-defer-home-portrait] .hero-portrait img { display: none; }
     html[data-entrance-boot="waiting"] { background: #0c061b; }
     html[data-entrance-boot="waiting"] body > :not(#entrance-loading):not(#love-entrance) {
       visibility: hidden;
@@ -164,7 +164,7 @@
           </button>
         </div>
         <figure class="hero-portrait">
-          <img src="assets/couple-portrait.webp" width="480" height="254"
+          <img src="assets/couple-portrait.webp" width="480" height="254" loading="lazy"
             alt="樱花下相依的虚构成年情侣" data-english-alt="Fictional couple under cherry blossoms">
           <figcaption data-english-text="An imagined moment for our story">
             原创虚构人物 · 恋爱场景</figcaption>
