@@ -11,6 +11,7 @@ import { checkDates, seedLegacyDate } from "./date-browser.mjs";
 import { checkCoupleWorkflows } from "./couple-workflow-browser.mjs";
 import { checkMailbox } from "./mail-browser.mjs";
 import { checkGallery } from "./gallery-browser.mjs";
+import { checkRouteEntries } from "./route-entry-browser.mjs";
 import { checkReaderPhoto } from "./reader-photo-browser.mjs";
 import { checkAnniversaryCard } from "./anniversary-browser.mjs";
 import { checkHeartPreference } from "./rose-browser.mjs";
@@ -228,6 +229,7 @@ try {
   await checkVisual(page);
   await checkCoupleWorkflows(browser, url);
   await checkMailbox(browser, url);
+  await checkRouteEntries(browser, url);
   await checkGallery(browser, url);
   await checkReaderPhoto(browser, url);
   await checkAnniversaryCard(browser, url);

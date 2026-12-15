@@ -9,7 +9,7 @@ async function route(page, name) {
 export async function checkRenderingPerformance(page) {
   await page.locator(".dashboard-event-card").first().waitFor();
   assert.equal(await page.locator("#album-list .album-card").count(), 0);
-  assert.equal(await page.locator("#planet > *").count(), 0);
+  assert.equal(await page.locator("#planet-view > *").count(), 0);
   assert.equal(await page.locator("#online-games > *").count(), 0);
   assert.equal(await page.locator("#companions > *").count(), 0);
   assert.equal(await page.locator("#life-space > *").count(), 0);
@@ -32,7 +32,7 @@ export async function checkRenderingPerformance(page) {
   await page.locator("#album-list .album-card").first().waitFor();
   assert.equal(await page.locator(".page-art").count(), 1);
   await route(page, "planet");
-  await page.locator("#planet .planet-dot").first().waitFor({ state: "attached" });
+  await page.locator("#planet-view .planet-dot").first().waitFor({ state: "attached" });
   assert.equal(await page.locator(".page-art").count(), 2);
   await route(page, "album");
   assert.equal(await page.locator(".page-art").count(), 2, "Reopening must not duplicate art");

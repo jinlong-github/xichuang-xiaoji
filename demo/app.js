@@ -30,7 +30,7 @@ const pages = [...document.querySelectorAll("[data-page]")];
 const links = [...document.querySelectorAll(".masthead [data-view]")];
 const aliases = { timeline: "memory-timeline", journal: "desk", birthday: "day", games: "game" };
 const deskPage = document.querySelector('[data-page="desk"]');
-const game = document.querySelector("#game");
+const game = document.querySelector("#local-games");
 const homePage = document.querySelector('[data-page="home"]');
 const entranceFeature = lazyModule(async () => {
   const [entrance] = await Promise.all([import("./entrance.js"), featureStyle("entrance")]);
@@ -61,7 +61,7 @@ let dateMemories;
 const memoryViews = createMemoryViews({
   home: renderDashboardMemories, album: renderAlbum, day: entries => dateMemories?.entries(entries),
   planet: entries => {
-    renderPlanet ||= mountPlanet(document.querySelector("#planet"), openNote);
+    renderPlanet ||= mountPlanet(document.querySelector("#planet-view"), openNote);
     renderPlanet(entries);
   }
 });
@@ -204,7 +204,7 @@ function mountVisibleWorkspaces() {
   });
   const room = document.querySelector("#room-demo");
   if (!room.closest("[hidden]")) mountRoom(room, openPlan);
-  show("#game", gameFeature, module => module.mountGames(game, gameContext));
+  show("#local-games", gameFeature, module => module.mountGames(game, gameContext));
   show("#online-games", onlineFeature, (module, root) => module.mountOnlineGames(root));
 }
 

@@ -59,7 +59,7 @@
 
 .activity-game-controls { min-width: 0; overflow-wrap: anywhere; }
 .activity-guess input { min-width: 0; min-height: 2.75rem; font-size: max(1rem, 16px); }
-#game .button { min-height: 2.75rem; }
+#local-games .button { min-height: 2.75rem; }
 .activity-guess { grid-template-columns: minmax(0, 1fr); }
 .activity-game-controls .muted { font-size: 1rem; line-height: 1.8; }
 .activity-guess input:focus-visible {
