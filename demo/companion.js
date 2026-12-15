@@ -1,3 +1,4 @@
+import { levelGoals, signalResting } from "./companion-model.js";
 import { mountSharedChannel, sharedText, sharedStamp } from "./shared-channel.js";
 
 import { companionMarkup } from "./companion-markup.js";
@@ -20,7 +21,7 @@ function petRender(host, data, meta) {
   host.querySelector("[data-pet-count]").textContent = data?.count ?? "—";
   host.querySelector("[data-pet-level]").textContent = data?.level ?? "—";
   const level = data?.level || 1;
-  const next = [3, 10, 20, 20][level - 1];
+  const next = levelGoals[level - 1] ?? levelGoals.at(-1);
   const meter = host.querySelector("progress");
   meter.max = next;
   meter.value = Math.min(data?.count || 0, next);
@@ -49,7 +50,7 @@ function signalRender(host, data, meta) {
     ["暂时没有新的心动信号", "No signal yet"]);
   signalLine(host.querySelector("[data-signal-sent]"), data?.sent,
     ["还没有寄出信号", "You haven't sent a signal"]);
-  const resting = data?.sent && data.now < data.sent.sentAt + 8000;
+  const resting = data && signalResting(data.sent, data.now);
   for (const button of host.querySelectorAll("[data-signal]")) {
     button.disabled = !data?.ready || !meta.editable || meta.busy || resting;
   }

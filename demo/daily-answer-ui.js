@@ -1,7 +1,8 @@
 import { accessState, apiFetch, can, canReadPrivate } from "./access.js";
 import { mountSharedChannel, sharedText } from "./shared-channel.js";
 import { lifeAllowed, lifeNode, lifeLabel, lifePhrase } from "./life-ui.js";
-import { answerDate, answerMemory } from "./daily-answer-model.js";
+import { dayDate } from "./together-data.js";
+import { answerMemory } from "./daily-answer-model.js";
 
 const markup = `<button type="button" class="text-button" data-answer-open aria-expanded="false"
   data-english-text="Answer separately">分别作答</button>
@@ -165,7 +166,7 @@ async function save(state, action) {
 function historyCard(state, item) {
   const card = lifeNode("details", "life-mood-day");
   const heading = lifeNode("summary", "answer-history-heading");
-  heading.append(lifeNode("time", "", answerDate(item.day), true));
+  heading.append(lifeNode("time", "", dayDate(item.day), true));
   heading.append(lifeLabel("span", "", ...item.prompt));
   card.append(heading, answerColumns(item));
   if (item.own && can("notesCreate")) {

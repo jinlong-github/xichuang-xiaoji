@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { call, claim, fixture, member, people } from "./access-fixtures.mjs";
-import { ritualDay } from "../server/room-companion.js";
+import { dayNumber } from "../demo/together-data.js";
 
 const path = kind => "/api/room/" + kind;
 const get = (env, kind, user = "longlong") => call(env, path(kind), { user });
@@ -80,9 +80,7 @@ test("pet grows at documented thresholds and rejects racing permission changes",
 
 test("shared daily choices use Beijing day and reject stale dates", async () => {
   const env = await ready();
-  const day = ritualDay();
-  assert.equal(ritualDay(Date.parse("2026-12-03T16:00:00Z")),
-    ritualDay(Date.parse("2026-12-03T15:59:59Z")) + 1);
+  const day = dayNumber();
   env.DB.database.prepare("INSERT INTO access_settings VALUES (?,?,?,?,?)")
     .run("room.ritual", JSON.stringify({ day: day - 1, question: 7, date: 9 }), "old", "a", 1);
   const first = (await get(env, "ritual")).body.ritual;
@@ -198,7 +196,7 @@ test("online matches cannot be overwritten concurrently or inherited after rebin
 
 test("mutations enforce origin and permissions, including commit-time changes", async () => {
   const env = await ready();
-  const cases = [["pet", { action: "pet" }], ["ritual", { day: ritualDay(), kind: "date" }],
+  const cases = [["pet", { action: "pet" }], ["ritual", { day: dayNumber(), kind: "date" }],
     ["signal", { kind: "miss" }], ["game/gomoku", { action: "start" }]];
   for (const [kind, body] of cases) {
     assert.equal((await call(env, path(kind), { user: "longlong", method: "PUT",

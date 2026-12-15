@@ -4,7 +4,7 @@
 
 以下状态核对于 2026 年 12 月 13 日，对应 Sites 第 22 版，源码版本 `96c302f`。
 日常使用请进入[正式账号站](https://xichuang-xiaoji.charming09.chatgpt.site/)。
-GitHub Pages 仅供试玩，记录只保存在当前浏览器，不会自动迁入正式站。
+静态预览仅供试玩，记录只保存在当前浏览器，不会自动迁入正式站。
 
 1. **首次使用需接受邀请。** 目前仅管理员已绑定。管理员在「账户 → 用户管理」为
    longlong 和 jingjing 分别生成邀请，两人各自登录并接受对应邀请后再使用。
@@ -30,10 +30,10 @@ GitHub Pages 仅供试玩，记录只保存在当前浏览器，不会自动迁�
 
 ## 可重复的只读线上检查
 
-    node scripts/verify-public-entry.mjs https://jinlong-github.github.io/xichuang-xiaoji/ preview [源提交SHA]
+    node scripts/verify-public-entry.mjs https://你的静态预览站/ preview [源提交SHA]
     node scripts/verify-public-entry.mjs https://你的账号站/ account
 
-它不使用任何登录凭据，不读取私密记录。正式站的源版本另在发布平台确认。
+未发布静态预览时跳过第一条。脚本不使用任何登录凭据，不读取私密记录。正式站的源版本另在发布平台确认。
 它不能替代真的登录、绑定、跨设备游玩、照片上传和数据恢复。
 
 ## 在本地核验备份副本（Sites）

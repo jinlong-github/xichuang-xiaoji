@@ -1,61 +1,43 @@
+import { careKinds, feelings, signalResting } from "../demo/companion-model.js";
+import { petView, nextPet } from "../demo/companion-model.js";
+import { dayNumber, ritualView, nextRitual } from "../demo/together-data.js";
 import { bodyJson, json, reject } from "./http.js";
 import { requirePermissions } from "./grants.js";
 import { sharedRecord, expectRevision, saveShared } from "./shared-room.js";
 import { currentPair, samePair } from "./shared-room.js";
 
-const kinds = ["feed", "pet", "play"];
-const feelings = ["miss", "hug", "kiss", "goodnight"];
-const dayMs = 86400000;
-
-function petView(record) {
-  const value = record.value || { count: 0, last: null, lastAt: 0, by: null };
-  return { ...value, revision: record.revision, readyAt: value.lastAt + 15000,
-    level: value.count >= 20 ? 4 : value.count >= 10 ? 3 : value.count >= 3 ? 2 : 1 };
-}
-
 export async function routePet(request, env, access) {
   const key = "room.pet";
   const record = await sharedRecord(env, access, key);
-  if (request.method === "GET") return json({ pet: petView(record), now: Date.now() });
+  const previous = petView(record.value, record.revision);
+  if (request.method === "GET") return json({ pet: previous, now: Date.now() });
   if (request.method !== "PUT") reject(405, "不支持此操作。");
   requirePermissions(access, ["notesEdit"]);
   const input = await bodyJson(request, 4096);
   expectRevision(input, record);
   const now = Date.now();
-  if (!kinds.includes(input.action)) reject(400, "请选择有效的照顾动作。");
-  const previous = petView(record);
+  if (!careKinds.includes(input.action)) reject(400, "请选择有效的照顾动作。");
   if (now < previous.readyAt) reject(429, "小宠物正在休息，稍后再互动。");
-  const value = { count: Math.min(previous.count + 1, 999999), last: input.action,
-    lastAt: now, by: access.user.slot };
+  const value = nextPet(previous, input.action, access.user.slot, now);
   const saved = await saveShared(request, env, access, { key, value, expected: record.revision });
-  return json({ pet: petView(saved), now });
-}
-
-export function ritualDay(now = Date.now()) {
-  return Math.floor((now + 28800000) / dayMs);
-}
-
-function ritualView(record, day) {
-  const value = record.value?.day === day ? record.value : { day, question: 0, date: 0 };
-  return { ...value, revision: record.revision };
+  return json({ pet: petView(saved.value, saved.revision), now });
 }
 
 export async function routeRitual(request, env, access) {
   const key = "room.ritual";
   const record = await sharedRecord(env, access, key);
-  const day = ritualDay();
-  const previous = ritualView(record, day);
+  const day = dayNumber();
+  const previous = ritualView(record.value, day, record.revision);
   if (request.method === "GET") return json({ ritual: previous });
   if (request.method !== "PUT") reject(405, "不支持此操作。");
   requirePermissions(access, ["notesEdit"]);
   const input = await bodyJson(request, 4096);
   expectRevision(input, record);
   if (input.day !== day) reject(409, "日期已变化，请同步后重试。");
-  if (!["question", "date"].includes(input.kind)) reject(400, "请选择有效的每日互动。");
-  const value = { day, question: previous.question, date: previous.date };
-  value[input.kind] = (value[input.kind] + 1) % 14;
+  const value = nextRitual(previous, input.kind);
+  if (!value) reject(400, "请选择有效的每日互动。");
   const saved = await saveShared(request, env, access, { key, value, expected: record.revision });
-  return json({ ritual: ritualView(saved, day) });
+  return json({ ritual: ritualView(saved.value, day, saved.revision) });
 }
 
 function signalKey(seat) { return "room.signal." + seat; }
@@ -88,7 +70,7 @@ export async function routeSignal(request, env, access) {
   if (!feelings.includes(input.kind)) reject(400, "请选择有效的心动信号。");
   const sentAt = Date.now();
   const previous = signalView(records.own, pair);
-  if (previous && sentAt < previous.sentAt + 8000) reject(429, "请稍后再发送心动信号。");
+  if (signalResting(previous, sentAt)) reject(429, "请稍后再发送心动信号。");
   const value = { pair: pair.ids, kind: input.kind, sentAt };
   const entry = { key: signalKey(pair.seat), value, expected: records.own.revision,
     permission: "notesCreate" };

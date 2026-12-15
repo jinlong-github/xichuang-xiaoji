@@ -32,3 +32,32 @@ export const dateIdeas = [
   ["给彼此推荐一本书、一首歌或一处小店。", "Recommend a book, a song or a little shop to each other."],
   ["留出十分钟，认真听听彼此今天的故事。", "Spend ten minutes really listening to each other's day."]
 ];
+
+const dayMilliseconds = 86400000;
+
+export function dayNumber(now = Date.now()) {
+  return Math.floor((now + 8 * 3600000) / dayMilliseconds);
+}
+
+export function dayDate(day) {
+  return new Date(day * dayMilliseconds).toISOString().slice(0, 10);
+}
+
+export function dailyChoice(pool, day, offset = 0) {
+  if (!pool.length) return undefined;
+  const index = ((day + offset) % pool.length + pool.length) % pool.length;
+  return pool[index];
+}
+
+export function ritualView(value, day, revision = value?.revision ?? null) {
+  const today = value?.day === day ? value : { day, question: 0, date: 0 };
+  return { ...today, revision };
+}
+
+export function nextRitual({ day, question, date }, kind) {
+  const pool = kind === "question" ? questions : kind === "date" ? dateIdeas : null;
+  if (!pool) return null;
+  const value = { day, question, date };
+  value[kind] = (value[kind] + 1) % pool.length;
+  return value;
+}

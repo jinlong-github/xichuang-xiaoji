@@ -4,10 +4,10 @@ longlong 和 jingjing 的照片手账，仓库沿用「西窗小记」名称。
 可以记录双方的回忆与照片，查看时光轴、纪念日和共同日历，也可以一起玩五子棋和军棋。
 
 [打开正式账号站](https://xichuang-xiaoji.charming09.chatgpt.site/)
-· [免登录试玩](https://jinlong-github.github.io/xichuang-xiaoji/)
+· [构建免登录预览](docs/deployment.md#github-pages-静态开发预览)
 · [使用注意事项](docs/launch-readiness.md#使用注意事项)
 
-正式站仅管理员和受邀成员可写，新记录默认私密。GitHub Pages 只在当前浏览器保存试玩数据，
+正式站仅管理员和受邀成员可写，新记录默认私密。静态预览只在当前浏览器保存试玩数据，
 不上传、不跨设备，也不会自动迁到正式站。Sites 与腾讯云的账号和数据各自独立。
 临时回收站刷新即清空，重要照片请另存原图。
 
@@ -46,6 +46,6 @@ python3 scripts/build-offline.py ../xichuang-offline/index.html
 ## 代码目录
 
 - `demo/`：共用前端、游戏和公开示例图；`server/`：共用 API。
-- `app/`、`sites/`、`worker/`：Sites 页面、身份与 Worker；`tencent/`：腾讯云适配。
-- `db/`、`drizzle/`：Sites 数据表与迁移；`scripts/`、`tests/`：构建与验证。
+- `app/`：Sites 页面；`sites/`：Worker、身份、连接器与数据表；`drizzle/`：迁移。
+- `tencent/`：腾讯云适配；`scripts/`、`tests/`：构建与验证。
 - `docs/`：使用、维护与示例；`artwork/`：不进发布包的开场原图。

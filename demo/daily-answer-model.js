@@ -1,6 +1,5 @@
-import { questions } from "./together-data.js";
+import { questions, dailyChoice, dayDate, dayNumber } from "./together-data.js";
 
-const dayMs = 86400000;
 export const answerLimit = 600;
 
 function problem(status, message) {
@@ -10,18 +9,9 @@ function problem(status, message) {
 }
 
 export function answerTopic(ritual, now) {
-  const day = Math.floor((now + 28800000) / dayMs);
+  const day = dayNumber(now);
   const offset = ritual?.day === day ? ritual.question : 0;
-  return { day, offset, prompt: questionAt(day, offset) };
-}
-
-export function questionAt(day, offset) {
-  const index = ((day + offset) % questions.length + questions.length) % questions.length;
-  return questions[index];
-}
-
-export function answerDate(day) {
-  return new Date(day * dayMs).toISOString().slice(0, 10);
+  return { day, offset, prompt: dailyChoice(questions, day, offset) };
 }
 
 function ownAnswer(entries, offset) {
@@ -58,7 +48,7 @@ export function answerHistory(days, ownFor, otherFor) {
     const other = otherFor(day);
     const offsets = [...new Set([...own, ...other].map(entry => entry.offset))]
       .sort((a, b) => a - b);
-    return offsets.map(offset => ({ day, offset, prompt: questionAt(day, offset),
+    return offsets.map(offset => ({ day, offset, prompt: dailyChoice(questions, day, offset),
       ...visibleAnswers(own, other, offset) }));
   });
 }
@@ -68,6 +58,6 @@ export function answerDays(day) {
 }
 
 export function answerMemory(topic, slot, english = false) {
-  return { title: topic.prompt[english ? 1 : 0], date: answerDate(topic.day),
+  return { title: topic.prompt[english ? 1 : 0], date: dayDate(topic.day),
     [slot === "longlong" ? "mine" : "yours"]: topic.own };
 }

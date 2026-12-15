@@ -1,20 +1,8 @@
+import { dayNumber, dayDate, dailyChoice, nextRitual } from "./together-data.js";
 import { questions, dateIdeas } from "./together-data.js";
 import { canReadPrivate } from "./access.js";
 import { mountSharedChannel, sharedText } from "./shared-channel.js";
 import { mountDailyAnswers } from "./daily-answer-ui.js";
-
-const dayMilliseconds = 86400000;
-const beijingOffset = 8 * 3600000;
-
-export function dayNumber(now = Date.now()) {
-  return Math.floor((now + beijingOffset) / dayMilliseconds);
-}
-
-export function dailyChoice(pool, day, offset = 0) {
-  if (!pool.length) return undefined;
-  const index = ((day + offset) % pool.length + pool.length) % pool.length;
-  return pool[index];
-}
 
 function localToday(state) {
   const day = dayNumber();
@@ -29,7 +17,7 @@ function choice(state) {
 function draw(state) {
   const value = choice(state);
   const { member, editable, busy, fresh, message } = state.meta;
-  const date = new Date(value.day * dayMilliseconds).toISOString().slice(0, 10);
+  const date = dayDate(value.day);
   const time = state.host.querySelector("[data-together-date]");
   time.dateTime = date;
   time.textContent = date.replaceAll("-", " · ");
@@ -52,8 +40,7 @@ function bindCard(state, entry, write) {
     if (state.meta.member) {
       if (state.shared) state.channel.put({ kind, day: state.shared.day });
     } else {
-      const local = localToday(state);
-      local[kind] = (local[kind] + 1) % pool.length;
+      state.local = nextRitual(localToday(state), kind);
       draw(state);
     }
   });

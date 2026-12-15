@@ -18,15 +18,15 @@
 
 ## GitHub Pages 静态开发预览
 
-[打开当前开发站](https://jinlong-github.github.io/xichuang-xiaoji/)。
-发布源为独立 `gh-pages` 分支根目录；只含 `demo/` 前端和版本标记，不含服务端或真实数据。
+静态预览为可选构建，只含 `demo/` 前端和版本标记，不含服务端或真实数据。
 使用最新已回归的 main 构建：
 
 ```sh
 node scripts/build-static-preview.mjs ../xichuang-static-preview
 ```
 
-输出目录须为空；将生成内容发布到 `gh-pages` 根目录。
+输出目录须为空。构建不会自动发布。如需上线，须另设 `gh-pages` 分支，
+将生成内容放在分支根目录，配置 Pages 从该目录发布。仅有 main 时不能按此方式更新预览。
 静态入口固定开发体验，禁止网络 API 请求，不能切入正式账户；
 原正式部署、接口和数据库均不改动。验收 HTTPS 入口与 `version.json` 的源码 SHA、
 图片及 JS/CSS 文件，并检查部署工作流成功。同源 IndexedDB 数据在更新后保留。
@@ -35,6 +35,8 @@ node scripts/build-static-preview.mjs ../xichuang-static-preview
 ## Sites
 
 ### 构建与发布
+
+Vite 使用 `sites/worker.ts` 作为入口，连接器和身份适配与它同目录。
 
 ```sh
 npm run install:ci
@@ -55,7 +57,7 @@ Sites 受管环境中的 `npm run dev` / `npm run build` 自动选择 Sites；�
 
 - 将 `ACCESS_ADMIN_EMAIL` 配入 Sites 运行环境秘密，用于首次管理员绑定。
   既有环境保留秘密配置、数据库和已绑定席位，不重新初始化。
-- D1 迁移与快照保存在 `drizzle/`，结构定义在 `db/schema.ts`。
+- D1 迁移与快照保存在 `drizzle/`，结构定义在 `sites/schema.ts`。
   发布前应用对应版本的迁移；既有迁移不重写，结构变化追加新迁移。
 - 平台托管入口验证身份，业务适配只读取平台验证的身份头；登录和退出使用顶层导航。
   不将这套身份头规则用于自建的腾讯云入口。
