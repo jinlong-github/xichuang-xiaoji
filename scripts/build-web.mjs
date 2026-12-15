@@ -7,6 +7,7 @@ import { build, transform } from "esbuild";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const demo = resolve(root, "demo");
 const features = new Map([
+  ["entrance.css", "entrance"],
   ["games.css", "game"], ["gomoku.css", "game"], ["junqi.css", "junqi"],
   ["activities.css", "photo"], ["arcade.css", "arcade"]
 ]);

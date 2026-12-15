@@ -58,15 +58,22 @@ async function profile(browser, url, packed) {
     assert.ok(!paths.some(path => path.includes("entrance-cinematic.")));
     if (packed) {
       const portraitPath = "/assets/couple-portrait.webp";
+      assert.ok(!paths.some(path => /\/entrance-[\w-]+\.css$/.test(path)),
+        "Account must not download the cinematic stylesheet");
       assert.ok(!paths.includes(portraitPath), "Account must not load the hidden home portrait");
       assert.ok(!paths.some(path => /\/game-[\w-]+\.css$/.test(path)));
       await page.locator('[data-view="game"]').click();
       await page.locator("#game-tab-gomoku").waitFor();
       assert.ok(!paths.includes(portraitPath), "Games must not load the hidden home portrait");
+      assert.ok(!paths.some(path => /\/entrance-[\w-]+\.css$/.test(path)),
+        "Games must not download the cinematic stylesheet");
       assert.ok(paths.some(path => /\/game-[\w-]+\.css$/.test(path)));
       await page.locator('[data-view="home"]').click();
       await page.locator(".dashboard-event-card").first().waitFor();
       await page.locator("#entrance-replay").waitFor();
+      assert.equal(paths.filter(path => /\/entrance-[\w-]+\.css$/.test(path)).length, 1);
+      assert.ok(await page.locator('link[data-feature-style="entrance"]').evaluate(link => !!link.sheet),
+        "Opening Home loads the cinematic stylesheet before making Replay available");
       await page.locator(".hero-portrait img").evaluate(image => image.decode());
       assert.ok(paths.includes(portraitPath), "Opening Home must load the portrait");
       await checkRoseStyle(page, 390);

@@ -32,7 +32,10 @@ const aliases = { timeline: "memory-timeline", journal: "desk", birthday: "day",
 const deskPage = document.querySelector('[data-page="desk"]');
 const game = document.querySelector("#game");
 const homePage = document.querySelector('[data-page="home"]');
-const entranceFeature = lazyModule(() => import("./entrance.js"));
+const entranceFeature = lazyModule(async () => {
+  const [entrance] = await Promise.all([import("./entrance.js"), featureStyle("entrance")]);
+  return entrance;
+});
 const journalFeature = lazyModule(() => import("./journal.js"));
 const companionFeature = lazyModule(() => import("./companion.js"));
 const lifeFeature = lazyModule(() => import("./life-panel.js"));
