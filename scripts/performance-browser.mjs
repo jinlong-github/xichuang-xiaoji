@@ -40,3 +40,38 @@ export async function checkRenderingPerformance(page) {
   await card.dispose();
   console.log("PASS: deferred album/planet rendering, stable recap and independent search");
 }
+
+export async function checkOffscreenClock(page) {
+  const clock = page.locator(".love-clock");
+  const seconds = clock.locator('[data-elapsed="seconds"]');
+  await clock.scrollIntoViewIfNeeded();
+  const initial = await seconds.innerText();
+  await page.waitForFunction(value =>
+    document.querySelector('.love-clock [data-elapsed="seconds"]').textContent !== value, initial);
+  await page.locator("#memory-timeline").evaluate(node =>
+    node.scrollIntoView({ block: "start", behavior: "instant" }));
+  await clock.evaluate(node => new Promise(resolve => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) return;
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(node);
+  }));
+  const writes = await seconds.evaluate(node => new Promise(resolve => {
+    let count = 0;
+    const observer = new MutationObserver(records => { count += records.length; });
+    observer.observe(node, { childList: true });
+    setTimeout(() => { observer.disconnect(); resolve(count); }, 4200);
+  }));
+  console.log("HOME_CLOCK_OFFSCREEN_WRITES", writes);
+  assert.equal(writes, 0, "No clock writes while reading lower home content");
+  const paused = await seconds.innerText();
+  await clock.scrollIntoViewIfNeeded();
+  await page.waitForFunction(value => {
+    const start = Date.parse(document.querySelector("#encounter-start").dateTime);
+    const actual = document.querySelector('.love-clock [data-elapsed="seconds"]').textContent;
+    const expected = Math.floor((Date.now() - start) / 1000) % 60;
+    return actual !== value && Number(actual) === expected;
+  }, paused, { timeout: 1500 });
+}

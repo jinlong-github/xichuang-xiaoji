@@ -31,18 +31,25 @@ export function mountLoveClock(host, start) {
   const events = new AbortController();
   const options = { signal: events.signal };
   let timer = null;
+  let inViewport = typeof IntersectionObserver !== "function";
   const stop = () => {
     if (timer !== null) clearInterval(timer);
     timer = null;
   };
   const tick = () => paintClock(cells, start);
   const sync = () => {
-    const visible = !document.hidden && !home?.hidden &&
+    const visible = inViewport && !document.hidden && !home?.hidden &&
       document.documentElement.dataset.introActive !== "true";
     if (!visible) return stop();
     tick();
     if (timer === null) timer = setInterval(tick, 1000);
   };
+  const viewport = typeof IntersectionObserver === "function" ?
+    new IntersectionObserver(([entry]) => {
+      inViewport = entry.isIntersecting;
+      sync();
+    }) : null;
+  viewport?.observe(host);
   const observer = typeof MutationObserver === "function" && home ?
     new MutationObserver(sync) : null;
   observer?.observe(home, { attributes: true, attributeFilter: ["hidden"] });
@@ -54,6 +61,7 @@ export function mountLoveClock(host, start) {
     stop();
     events.abort();
     observer?.disconnect();
+    viewport?.disconnect();
     mounted.delete(host);
   };
   mounted.set(host, dispose);

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { checkVisual } from "./visual-browser.mjs";
-import { checkRenderingPerformance } from "./performance-browser.mjs";
+import { checkRenderingPerformance, checkOffscreenClock } from "./performance-browser.mjs";
 import { checkStartupPerformance } from "./startup-browser.mjs";
 import { checkLife } from "./life-browser.mjs";
 import { checkDates, seedLegacyDate } from "./date-browser.mjs";
@@ -218,6 +218,7 @@ try {
   await seedLegacyDate(page, url);
   await checkHome(page);
   await checkRenderingPerformance(page);
+  await checkOffscreenClock(page);
   await checkHeartPreference(page);
   await checkNotes(page);
   await checkRoom(page, partner);
