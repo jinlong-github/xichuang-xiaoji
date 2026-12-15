@@ -6,7 +6,7 @@ import { createMarkdown, findNotes, parseNote } from "../demo/markdown.js";
 import { readFolder } from "../demo/note-files.js";
 import { archiveNotes } from "../demo/note-archive.js";
 
-const fixture = readFileSync(new URL("../examples/first-memory.md", import.meta.url), "utf8");
+const fixture = readFileSync(new URL("../docs/first-memory.md", import.meta.url), "utf8");
 
 function file(path, contents, type = "") {
   const blob = new Blob([contents], { type });

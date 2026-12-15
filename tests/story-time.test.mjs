@@ -50,7 +50,7 @@ test("relative moments cross years and keep Beijing civil dates", () => {
 });
 
 test("the downloadable example preserves its simulated time and validates optional times", () => {
-  const source = readFileSync(new URL("../examples/first-memory.md", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../docs/first-memory.md", import.meta.url), "utf8");
   const parsed = parseNote("first-memory.md", source);
   const rain = notes.find(note => note.id === "rain");
   assert.equal(parsed.date, rain.date);
