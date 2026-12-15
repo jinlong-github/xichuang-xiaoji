@@ -393,3 +393,20 @@ test("identity changes during a read or ZIP build suppress the pending output", 
   assert.equal(downloads, 0);
   assert.equal(d.control("[data-latest-source]").textContent, "");
 });
+
+test("deleting a refreshed note passes its downloaded photos to the open editor", async t => {
+  const d = desk(t);
+  const old = existing("v1", "保留原图");
+  const asset = { id: "photo1", path: "photos/original.jpg", url: "/api/photos/photo1" };
+  old.assets.push(asset);
+  d.editor.open(old);
+  d.input("mine", "继续写");
+  const blob = new Blob(["原图"]);
+  const deleted = { ...old, assets: [{ ...asset, blob }] };
+  assert.equal(d.editor.removed(deleted), true);
+  await d.submit();
+  const { note } = d.commits[0];
+  assert.notEqual(note.id, old.id);
+  assert.equal(note.fields.mine, "继续写");
+  assert.equal(note.assets[0].blob, blob);
+});

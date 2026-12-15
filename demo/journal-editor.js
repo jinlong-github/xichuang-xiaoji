@@ -274,13 +274,22 @@ async function saveEditor(state, event) {
     note.published ? "已保存并公开，游客现在可以浏览。" : "已保存为私密记录，仅成员和管理员可见。");
 }
 
+function recoveredPhotos(previous, downloaded) {
+  return previous.map(asset => {
+    if (asset.blob || !asset.id) return asset;
+    return downloaded.find(photo =>
+      photo.id === asset.id && photo.path === asset.path && photo.blob) || asset;
+  });
+}
+
 function removeFromEditor(state, note) {
   const session = state.session;
   if (session?.note?.id !== note.id) return;
   if (session.changes) {
-    // Keep unsaved text and its original photo as a new draft when its source is deleted.
+    // The refreshed list may contain a different object than the open editor session.
     const raw = !session.note.fields && state.form.elements.source;
-    session.note = { assets: session.note.assets, ...(raw ? { raw: true, path: note.path } : {}) };
+    const assets = recoveredPhotos(session.note.assets, note.assets);
+    session.note = { assets, ...(raw ? { raw: true, path: session.note.path } : {}) };
     session.conflict = session.stale = false;
     clearReview(state.form);
     describeForm(state.form, session.note);
