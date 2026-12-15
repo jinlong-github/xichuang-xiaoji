@@ -96,8 +96,13 @@ function start(view, day, seed) {
 function focus(view, i) {
   view.cells[view.cursor].tabIndex = -1;
   view.cursor = i;
-  view.cells[i].tabIndex = 0;
-  view.cells[i].focus({ preventScroll: true });
+  const cell = view.cells[i];
+  cell.tabIndex = 0;
+  cell.focus({ preventScroll: true });
+  const { top, bottom } = cell.getBoundingClientRect();
+  if (top < 4 || bottom > window.innerHeight - 4) {
+    cell.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+  }
 }
 
 function press(view, i) {
@@ -121,9 +126,12 @@ function navigate(event, view, i) {
   if (view.cells[next]) focus(view, next);
 }
 
-function makeBoard(view) {
+function makeBoard(view, titleId, helpId) {
   const board = element("div", "arcade-board");
   board.dataset.kind = view.id;
+  board.setAttribute("role", "group");
+  board.setAttribute("aria-labelledby", titleId);
+  board.setAttribute("aria-describedby", helpId);
   view.cells = Array.from({ length: view.id === "pairs" ? 12 : 9 }, (_, i) => {
     const button = element("button", "arcade-cell");
     button.type = "button";
@@ -162,7 +170,10 @@ export function mountArcade(root, id) {
   const view = { id, cursor: 0, title: element("h3"), status: element("p", "arcade-status"),
     record: element("p", "arcade-best") };
   view.status.setAttribute("role", "status");
-  play.append(view.status, makeBoard(view));
+  const keys = element("p", "arcade-keys", ["方向键选格，回车或空格操作。",
+    "Arrow keys to move. Enter or Space to play."]);
+  keys.id = root.id + "-keys";
+  play.append(view.status, makeBoard(view, root.getAttribute("aria-labelledby"), keys.id), keys);
   info.append(view.title, element("p", "", rules[id]), view.record, makeActions(view),
     element("small", "", ["按北京时间出题，换一局进入练习。纪录仅在本浏览器共享。",
       "Beijing time. Shuffle for practice. Records are shared only within this browser."]));

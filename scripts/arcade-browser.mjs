@@ -75,7 +75,36 @@ async function measure(page) {
   assert.equal(stats.eager, 0);
 }
 
+async function checkCompactHint(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 350 }, hasTouch: true });
+  try {
+    await page.goto(url + "#game");
+    const panel = await select(page, "lights");
+    const hint = panel.getByRole("button", {name: "提示", exact: true});
+    const board = panel.getByRole("group", {name: /小窗点灯/});
+    const help = await board.getAttribute("aria-describedby");
+    assert.match(await panel.locator("#" + help).innerText(), /方向键/);
+    await hint.evaluate(button => button.scrollIntoView({ block: "start", behavior: "instant" }));
+    await hint.tap();
+    const target = panel.locator("[data-hint]");
+    await target.waitFor();
+    assert.ok(await target.evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      return button === document.activeElement && rect.top >= 0 && rect.bottom <= innerHeight;
+    }), "Hint brings the keyboard focus to a fully visible tile in a short viewport");
+    await page.keyboard.press("Space");
+    assert.equal(await target.count(), 0);
+    await hint.evaluate(button => button.scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.keyboard.press("Home");
+    assert.ok(await board.locator("[tabindex='0']").evaluate(button => {
+      const rect = button.getBoundingClientRect();
+      return button === document.activeElement && rect.top >= 0 && rect.bottom <= innerHeight;
+    }), "Board keyboard navigation brings the active cell into the viewport");
+  } finally { await page.close(); }
+}
+
 export async function checkArcade(browser, url) {
+  await checkCompactHint(browser, url);
   for (const width of [320, 390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: width < 400 });
     const errors = [];
