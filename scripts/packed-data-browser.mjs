@@ -70,9 +70,9 @@ async function verifyPagination(page) {
   await page.locator('[data-el="search"]').fill("");
   await page.locator('[data-view="album"]').click();
   await page.waitForFunction(() => document.querySelectorAll(".album-card").length === 24);
-  await page.locator('#album [data-page-step="1"]').click();
+  await page.locator('#album-list [data-page-step="1"]').click();
   assert.equal(await page.locator(".album-card").count(), 24);
-  await page.locator('#album [data-page-step="1"]').click();
+  await page.locator('#album-list [data-page-step="1"]').click();
   await page.waitForFunction(() => {
     const count = document.querySelectorAll(".album-card").length;
     return count > 0 && count <= 24;

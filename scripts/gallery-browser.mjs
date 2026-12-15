@@ -239,7 +239,7 @@ async function checkComposition(page) {
   const search = page.locator("[data-album-search]");
   await search.fill("");
   const result = await search.evaluate(field => {
-    const root = document.querySelector("#album");
+    const root = document.querySelector("#album-list");
     const count = () => root.querySelectorAll(".album-card").length;
     const observer = new MutationObserver(() => {});
     observer.observe(root, { childList: true });
@@ -301,7 +301,36 @@ async function checkReview(page) {
   assert.equal(await review.locator(".date-memory-row").count(), 0);
 }
 
+async function checkAlbumEntry(browser, url) {
+  for (const [width, height] of [[320, 350], [390, 540], [1440, 900]]) {
+    const page = await browser.newPage({
+      viewport: { width, height }, hasTouch: width <= 390, reducedMotion: "reduce"
+    });
+    try {
+      await page.goto(url + "#album");
+      await checkAlbumHeading(page);
+      await page.locator('#account-entry').click();
+      await page.locator("#account-title").waitFor();
+      await page.locator('.primary-nav a[data-view="album"]').click();
+      await checkAlbumHeading(page);
+    } finally { await page.close(); }
+  }
+}
+
+async function checkAlbumHeading(page) {
+  await page.locator(".album-card").first().waitFor();
+  const metrics = await page.locator("#album-title").evaluate(async heading => {
+    // Let Chromium finish fragment scrolling and painting after hydration.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const { top, bottom } = heading.getBoundingClientRect();
+    return { top, bottom, height: innerHeight, scroll: scrollY };
+  });
+  assert.ok(metrics.top >= 0 && metrics.bottom <= metrics.height && metrics.scroll <= 1,
+    "Album entry should show the heading without a fragment jump: " + JSON.stringify(metrics));
+}
+
 export async function checkGallery(browser, url) {
+  await checkAlbumEntry(browser, url);
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   try {
     const page = await context.newPage();

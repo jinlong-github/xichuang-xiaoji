@@ -236,14 +236,14 @@ function drawAlbum() {
   });
   if (!view.total) gallery.append(lifeLabel("p", "empty", "没有符合条件的照片。",
     "No matching photos."));
-  replacePage(document.querySelector("#album"), gallery, view, page => {
+  replacePage(document.querySelector("#album-list"), gallery, view, page => {
     albumPage = page;
     drawAlbum();
   });
 }
 
 export function renderAlbum(notes) {
-  albumFilter ||= mountAlbumFilter(document.querySelector("#album"), () => {
+  albumFilter ||= mountAlbumFilter(document.querySelector("#album-list"), () => {
     albumPage = 0;
     drawAlbum();
   });

@@ -8,7 +8,7 @@ async function route(page, name) {
 
 export async function checkRenderingPerformance(page) {
   await page.locator(".dashboard-event-card").first().waitFor();
-  assert.equal(await page.locator("#album .album-card").count(), 0);
+  assert.equal(await page.locator("#album-list .album-card").count(), 0);
   assert.equal(await page.locator("#planet > *").count(), 0);
   assert.equal(await page.locator("#online-games > *").count(), 0);
   assert.equal(await page.locator("#companions > *").count(), 0);
@@ -29,7 +29,7 @@ export async function checkRenderingPerformance(page) {
   });
   assert.equal(chapterStable, true, "Search must not rebuild the chapter");
   await route(page, "album");
-  await page.locator("#album .album-card").first().waitFor();
+  await page.locator("#album-list .album-card").first().waitFor();
   assert.equal(await page.locator(".page-art").count(), 1);
   await route(page, "planet");
   await page.locator("#planet .planet-dot").first().waitFor({ state: "attached" });
