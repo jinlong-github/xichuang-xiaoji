@@ -1,5 +1,6 @@
 .game-switcher {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
   max-width: 100%;
   gap: .6rem;
@@ -16,7 +17,6 @@
   justify-content: center;
   min-width: 0;
   min-height: 4.25rem;
-  flex: 1 1 0;
   gap: .6rem;
   padding: .65rem .85rem;
   border: 1px solid transparent;
@@ -72,8 +72,6 @@
 }
 @media (max-width: 35rem) {
   .game-switcher {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
     width: 100%;
     gap: .15rem;
     margin-bottom: 1.4rem;

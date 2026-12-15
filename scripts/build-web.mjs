@@ -6,7 +6,10 @@ import { build, transform } from "esbuild";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const demo = resolve(root, "demo");
-const gameStyles = new Set(["activities.css", "games.css", "gomoku.css", "junqi.css"]);
+const features = new Map([
+  ["games.css", "game"], ["gomoku.css", "game"], ["junqi.css", "junqi"],
+  ["activities.css", "photo"], ["arcade.css", "arcade"]
+]);
 
 async function hashedFile(output, name, extension, content) {
   const hash = createHash("sha256").update(content).digest("hex").slice(0, 16);
@@ -23,7 +26,7 @@ async function bundleScripts(output) {
     entryNames: "[name]-[hash]",
     chunkNames: "chunk-[hash]",
     bundle: true, splitting: true, format: "esm", target: "es2022",
-    minify: true, legalComments: "eof", metafile: true, write: false
+    charset: "utf8", minify: true, legalComments: "eof", metafile: true, write: false
   });
   await Promise.all(result.outputFiles.map(file => writeFile(file.path, file.contents)));
   const entry = Object.entries(result.metafile.outputs)
@@ -39,19 +42,21 @@ async function bundleStyles(output, html) {
   const pattern = /<link rel="stylesheet" href="([\w-]+\.css)">/g;
   const names = [...html.matchAll(pattern)].map(match => match[1]);
   if (!names.length) throw Error("Missing style entries");
-  const groups = [names.filter(name => !gameStyles.has(name)),
-    names.filter(name => gameStyles.has(name))];
-  const files = await Promise.all(groups.map(async (group, index) => {
+  const groups = ["style", ...new Set(features.values())];
+  const files = await Promise.all(groups.map(async key => {
+    const group = names.filter(name => (features.get(name) || "style") === key);
     const contents = await Promise.all(group.map(name => readFile(resolve(demo, name), "utf8")));
     const result = await transform(contents.join("\n"), { loader: "css", minify: true });
-    return hashedFile(output, index ? "game" : "style", "css", result.code);
+    return hashedFile(output, key, "css", result.code);
   }));
   let first = true;
   const page = html.replace(pattern, () => {
     if (!first) return "";
     first = false;
-    return '<link rel="stylesheet" href="' + files[0] + '">\n' +
-      '  <link rel="stylesheet" data-feature-style="game" data-href="' + files[1] + '">';
+    return files.map((file, i) => {
+      const attr = i ? 'data-feature-style="' + groups[i] + '" data-href' : "href";
+      return '<link rel="stylesheet" ' + attr + '="' + file + '">';
+    }).join("\n  ");
   });
   return { page, files };
 }

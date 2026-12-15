@@ -1,3 +1,4 @@
+import { checkArcade } from "./arcade-browser.mjs";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -82,6 +83,7 @@ try {
   const baseline = await profile(browser, url + "raw/", false);
   const packed = await profile(browser, url, true);
   assert.ok(packed.code < baseline.code * .4, JSON.stringify({ baseline, packed }));
+  await checkArcade(browser, url);
   await checkPackedData(browser, url);
   await checkCoupleWorkflows(browser, url);
   await checkMailbox(browser, url);

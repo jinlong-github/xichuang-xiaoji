@@ -1,6 +1,4 @@
 import { mountGomoku } from "./gomoku-ui.js";
-import { mountJunqi } from "./junqi-ui.js";
-import { renderGame } from "./activities.js";
 
 const mounted = new WeakMap();
 const choices = [
@@ -9,10 +7,19 @@ const choices = [
   { id: "junqi", title: "军棋翻棋", en: "Junqi",
     detail: "翻开未知，步步为营", description: "Reveal your pieces and find their flag" },
   { id: "photo", title: "回忆猜图", en: "Photo memories",
-    detail: "这张照片，你还记得吗", description: "Do you remember where we were?" }
+    detail: "这张照片，你还记得吗", description: "Do you remember where we were?" },
+  { id: "pairs", title: "心有灵犀", en: "Perfect pairs",
+    detail: "轮流翻牌，找出六对", description: "Take turns finding pairs" },
+  { id: "lights", title: "小窗点灯", en: "Window lights",
+    detail: "让九扇小窗一起亮起", description: "Light every window" },
+  { id: "slide", title: "数字归家", en: "Slide home",
+    detail: "移动方块，排好一到八", description: "Slide the tiles into order" }
 ];
 
 const drawings = {
+  pairs: '<path d="M14 24 4 14C-2 6 9 0 14 8 19 0 30 6 24 14Z"/><path d="M10 14h8"/>',
+  lights: '<path d="M4 24V12a10 10 0 0 1 20 0v12ZM14 2v22M4 13h20"/>',
+  slide: '<path d="M4 4h8v8H4zM16 4h8v8h-8zM4 16h8v8H4zM16 20h8l-3-3m3 3-3 3"/>',
   gomoku: '<path d="M5 9h18M5 19h18M9 5v18M19 5v18" opacity=".45"/>' +
     '<circle cx="9" cy="9" r="4" fill="currentColor"/>' +
     '<circle cx="19" cy="19" r="4" fill="var(--surface)"/>',
@@ -42,14 +49,35 @@ function label(tag, chinese, english, style) {
   return item;
 }
 
+async function loadPanel(target, id, context) {
+  const { panel } = target;
+  target.started = true;
+  if (id === "gomoku") return mountGomoku(panel);
+  panel.setAttribute("aria-busy", "true");
+  panel.replaceChildren(label("p", "正在准备棋盘…", "Getting ready…"));
+  try {
+    const feature = id === "junqi" || id === "photo" ? id : "arcade";
+    const code = feature === "junqi" ? import("./junqi-ui.js") :
+      feature === "photo" ? import("./activities.js") : import("./arcade.js");
+    const [module] = await Promise.all([code, context.featureStyle(feature)]);
+    panel.replaceChildren();
+    if (feature === "junqi") module.mountJunqi(panel);
+    if (feature === "photo") module.renderGame(panel, context);
+    if (feature === "arcade") module.mountArcade(panel, id);
+  } catch {
+    target.started = false;
+    const retry = label("button", "加载失败，点击重试", "Load failed. Retry", "button");
+    retry.type = "button";
+    retry.onclick = () => loadPanel(target, id, context);
+    panel.replaceChildren(retry);
+  } finally {
+    panel.removeAttribute("aria-busy");
+  }
+}
+
 function select(view, id, focus = false) {
   const target = view.panels.get(id);
-  if (!target.mounted) {
-    if (id === "gomoku") mountGomoku(target.panel);
-    if (id === "junqi") mountJunqi(target.panel);
-    if (id === "photo") renderGame(target.panel, view.context);
-    target.mounted = true;
-  }
+  if (!target.started) loadPanel(target, id, view.context);
   for (const [key, entry] of view.panels) {
     entry.panel.hidden = key !== id;
     entry.button.setAttribute("aria-selected", String(key === id));
@@ -102,7 +130,7 @@ export function mountGames(container, context) {
     panel.setAttribute("role", "tabpanel");
     panel.setAttribute("aria-labelledby", button.id);
     panel.hidden = true;
-    view.panels.set(game.id, { button, panel, mounted: false });
+    view.panels.set(game.id, { button, panel, started: false });
     switcher.append(button);
     content.append(panel);
   });

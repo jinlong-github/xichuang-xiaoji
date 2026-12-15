@@ -37,12 +37,14 @@ const journalFeature = lazyModule(() => import("./journal.js"));
 const companionFeature = lazyModule(() => import("./companion.js"));
 const lifeFeature = lazyModule(() => import("./life-panel.js"));
 const gameFeature = lazyModule(async () => {
-  await featureStyle("game");
-  return import("./games.js");
+  const [games] = await Promise.all([import("./games.js"), featureStyle("game")]);
+  return games;
 });
 const onlineFeature = lazyModule(async () => {
-  await featureStyle("game");
-  return import("./online-games.js");
+  const [online] = await Promise.all([
+    import("./online-games.js"), featureStyle("game"), featureStyle("junqi")
+  ]);
+  return online;
 });
 let refreshDesk;
 let offerPlan;
@@ -70,6 +72,7 @@ let contentIdentity;
 let contentSlot;
 let privateAccess = false;
 const gameContext = {
+  featureStyle,
   notes, photoURL: path => path,
   openNote: id => openNote(notes.find(note => note.id === id))
 };

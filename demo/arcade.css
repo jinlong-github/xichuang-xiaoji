@@ -1,0 +1,61 @@
+.arcade {
+  display: grid;
+  grid-template-columns: minmax(0, 24rem) minmax(15rem, 22rem);
+  justify-content: center;
+  align-items: center;
+  gap: clamp(1.2rem, 4vw, 3.5rem);
+}
+.arcade-play { min-width: 0; }
+.arcade-status {
+  text-align: center;
+  font-weight: 650;
+  color: var(--accent-deep);
+  margin: 0 0 .65rem;
+}
+.arcade-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.3rem, 1vw, .65rem);
+  padding: clamp(.45rem, 1.5vw, 1rem);
+  border-radius: 1.5rem;
+  background: linear-gradient(150deg, var(--sweet), var(--sweet-lilac));
+  box-shadow: var(--shadow);
+}
+.arcade-board[data-kind="pairs"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.arcade-cell {
+  padding: 0;
+  min-width: 0;
+  min-height: 44px;
+  aspect-ratio: 1;
+  border-radius: clamp(.6rem, 2vw, 1.1rem);
+  color: var(--accent-deep);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 3px 0 var(--line);
+  font: 650 clamp(1.3rem, 6vw, 2.25rem)/1 system-ui, sans-serif;
+  touch-action: manipulation;
+}
+.arcade-cell[data-face="back"] {
+  background: repeating-linear-gradient(45deg, var(--sweet) 0 3px, var(--surface) 3px 8px);
+}
+.arcade-cell[data-face="found"] { background: var(--sweet); box-shadow: none; }
+.arcade-cell[data-face="gap"] { background: transparent; box-shadow: inset 0 2px 6px var(--line); }
+.arcade-board[data-kind="lights"] .arcade-cell { border-radius: 50% 50% .6rem .6rem; }
+.arcade-cell[data-face="night"] { background: #41435f; color: #e4e4f8; }
+.arcade-cell[data-face="sun"] {
+  background: radial-gradient(#fffde4, #ffdc90);
+  box-shadow: 0 0 .8rem #ffcc5788;
+  color: #874520;
+}
+.arcade-cell:focus-visible, .arcade-cell[data-hint] {
+  outline: 3px solid var(--accent-deep);
+  outline-offset: 2px;
+}
+.arcade-cell:active { box-shadow: none; }
+.arcade-info { padding: clamp(.9rem, 2vw, 1.4rem); min-width: 0; }
+.arcade-info h3, .arcade-info p { margin: 0 0 .65rem; }
+.arcade-info small { display: block; color: var(--muted); margin: .7rem 0 0; }
+.arcade-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 44rem) {
+  .arcade { grid-template-columns: minmax(0, 22rem); }
+}
