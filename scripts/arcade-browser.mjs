@@ -29,8 +29,7 @@ async function checkPairs(page) {
   assert.match(await panel.locator(".arcade-status").innerText(), /6 : 0/);
 }
 
-async function checkLights(page) {
-  const panel = await select(page, "lights");
+async function solveLights(panel) {
   const hint = panel.locator(".arcade-actions button").first();
   for (let i = 0; i < 9 && await hint.isEnabled(); i++) {
     await hint.click();
@@ -38,6 +37,11 @@ async function checkLights(page) {
   }
   assert.equal(await panel.locator('[data-face="sun"]').count(), 9);
   assert.ok(await hint.isDisabled());
+}
+
+async function checkLights(page) {
+  const panel = await select(page, "lights");
+  await solveLights(panel);
   if (!page.url().startsWith("file:")) {
     const best = await panel.locator(".arcade-best").innerText();
     assert.match(best, /本机最佳|Device best/);
@@ -103,8 +107,64 @@ async function checkCompactHint(browser, url) {
   } finally { await page.close(); }
 }
 
+async function checkLightsResult(page) {
+  const panel = await select(page, "lights");
+  const share = panel.getByRole("button", {name: "复制成绩"});
+  assert.ok(!await share.isVisible());
+  await page.clock.setFixedTime(new Date("2026-12-31T16:00:01Z"));
+  await solveLights(panel);
+  await share.tap();
+  const summary = panel.locator(".arcade-share textarea");
+  await summary.waitFor();
+  assert.ok(await summary.evaluate(node =>
+    node.readOnly && node.selectionEnd === node.value.length));
+  assert.match(await summary.inputValue(), /^小窗点灯 · 2026-12-31（北京时间） · \d+ 步 · 使用了提示$/);
+  await panel.getByRole("button", {name: "换一局"}).click();
+  await solveLights(panel);
+  assert.ok(!await share.isVisible());
+  await panel.getByRole("button", {name: "今日题"}).click();
+  assert.match(await panel.locator(".arcade-best").innerText(), /^2027-01-01/);
+}
+
+async function checkSlideResult(page) {
+  await page.clock.setFixedTime(new Date("2026-12-31T15:59:59Z"));
+  const panel = await select(page, "slide");
+  const tiles = panel.locator(".arcade-cell");
+  // A fixed legal path for the December 31 deal, using zero-based tile positions.
+  const moves = [6, 3, 4, 5, 8, 7, 4, 5, 2, 1, 0, 3, 6, 7, 4, 1, 0, 3, 6, 7, 8];
+  for (const tile of moves) await tiles.nth(tile).tap();
+  assert.match(await panel.locator(".arcade-status").innerText(), /过关/);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true,
+      value: { writeText: async value => { window.copiedResult = value; } } });
+  });
+  await panel.getByRole("button", {name: "复制成绩"}).tap();
+  assert.equal(await page.evaluate(() => window.copiedResult),
+    "数字归家 · 2026-12-31（北京时间） · 21 步");
+  assert.equal(await panel.locator(".arcade-share textarea").isVisible(), false);
+  assert.match(await panel.locator(".arcade-share [role=status]").innerText(), /已复制/);
+}
+
+export async function checkArcadeShare(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true });
+  try {
+    await page.clock.setFixedTime(new Date("2026-12-31T15:59:59Z"));
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", { configurable: true,
+        value: { writeText: async () => { throw new DOMException("Denied", "NotAllowedError"); } }
+      });
+    });
+    await page.goto(url + "#game");
+    await page.locator(".gomoku-point").first().waitFor();
+    await checkLightsResult(page);
+    await checkSlideResult(page);
+    console.log("PASS: daily result, midnight, hint, blocked clipboard, practice exclusion");
+  } finally { await page.close(); }
+}
+
 export async function checkArcade(browser, url) {
   await checkCompactHint(browser, url);
+  await checkArcadeShare(browser, url);
   for (const width of [320, 390, 1440]) {
     const page = await browser.newPage({ viewport: { width, height: 844 }, hasTouch: width < 400 });
     const errors = [];

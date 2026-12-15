@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { deal, playArcade, dailyBest } from "../demo/arcade-model.js";
+import { deal, playArcade, dailyBest, dailyResult } from "../demo/arcade-model.js";
 import { beijingDay } from "../demo/story-time.js";
 
 test("deals are repeatable across devices and roll over at Beijing midnight", () => {
@@ -90,4 +90,19 @@ test("one local record per game; stale tabs, invalid JSON and blocked storage ar
   data.set([...data.keys()][0], "!");
   assert.equal(best("2026-01-02", 8), 8);
   assert.equal(dailyBest("pairs", "2026-01-02", 10, () => { throw Error(); }), null);
+});
+
+
+test("only completed daily puzzles share current steps and the original challenge date", () => {
+  const lights = { ...deal("lights", 1), won: true, steps: 5, name: "PRIVATE" };
+  assert.deepEqual(dailyResult(lights, "2026-12-31", true), [
+    "小窗点灯 · 2026-12-31（北京时间） · 5 步 · 使用了提示",
+    "Window lights · 2026-12-31 (Beijing time) · 5 moves · Used a hint"
+  ]);
+  assert.doesNotMatch(dailyResult(lights, "2026-12-31", false)[0], /提示/);
+  const slide = { id: "slide", won: true, steps: 19 };
+  assert.match(dailyResult(slide, "2026-12-31", false)[0], /数字归家.+19 步$/);
+  assert.equal(dailyResult(lights, null, true), null);
+  assert.equal(dailyResult({ ...lights, won: false }, "2026-12-31", true), null);
+  assert.equal(dailyResult({ ...lights, id: "pairs" }, "2026-12-31", false), null);
 });

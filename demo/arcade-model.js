@@ -114,3 +114,12 @@ export function dailyBest(id, date, steps, storage = () => localStorage) {
     return null;
   }
 }
+
+// Share only a completed puzzle's round, not the browser's stored best or current date.
+export function dailyResult({ id, won, steps }, date, usedHint) {
+  if (!won || !date || (id !== "lights" && id !== "slide")) return null;
+  const [zh, en] = id === "lights" ? ["小窗点灯", "Window lights"] : ["数字归家", "Slide home"];
+  const hint = id === "lights" && usedHint;
+  return [zh + " · " + date + "（北京时间） · " + steps + " 步" + (hint ? " · 使用了提示" : ""),
+    en + " · " + date + " (Beijing time) · " + steps + " moves" + (hint ? " · Used a hint" : "")];
+}

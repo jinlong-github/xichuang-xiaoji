@@ -61,6 +61,20 @@
 .arcade-info { padding: clamp(.9rem, 2vw, 1.4rem); min-width: 0; }
 .arcade-info h3, .arcade-info p { margin: 0 0 .65rem; }
 .arcade-info small { display: block; color: var(--muted); margin: .7rem 0 0; }
+.arcade-share { margin: 0 0 .75rem; }
+.arcade-share p { margin: .35rem 0 0; }
+.arcade-share p:empty { margin: 0; }
+.arcade-share textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: .35rem 0 0;
+  padding: .55rem;
+  font: inherit;
+  border-radius: .5rem;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: var(--paper);
+}
 .arcade-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 @media (max-width: 44rem) {
   .arcade { grid-template-columns: minmax(0, 22rem); }

@@ -1,4 +1,4 @@
-import { deal, playArcade, dailyBest } from "./arcade-model.js";
+import { deal, playArcade, dailyBest, dailyResult } from "./arcade-model.js";
 import { beijingDay } from "./story-time.js";
 
 const rules = {
@@ -76,6 +76,9 @@ function refresh(view) {
   view.cells.forEach((cell, i) => paintCell(view, cell, i));
   write(view.status, ...status(state, view.hint));
   view.help.disabled = state.won;
+  const result = dailyResult(state, day, view.usedHint);
+  view.share.root.hidden = !result;
+  if (!result) resetShare(view.share);
   if (!day) return write(view.record, "练习不计入纪录", "Practice is unranked");
   const unit = state.id === "pairs" ? " 轮" : " 步";
   const zh = best ? "本机最佳 " + best + unit : state.won ? "未保存纪录" : "本机暂无纪录";
@@ -87,6 +90,7 @@ function start(view, day, seed) {
   view.day = day;
   view.seed = seed;
   view.hint = null;
+  view.usedHint = false;
   view.state = deal(view.id, seed);
   view.best = day ? dailyBest(view.id, day) : null;
   write(view.title, ...(day ? ["每日挑战", "Daily challenge"] : ["自由练习", "Practice"]));
@@ -153,6 +157,7 @@ function makeActions(view) {
   const practice = () => start(view, null, Math.random());
   const reset = () => start(view, view.day, view.seed);
   view.help = control("提示", "Hint", () => {
+    view.usedHint = true;
     view.hint = view.state.solution[0];
     focus(view, view.hint);
     refresh(view);
@@ -163,6 +168,46 @@ function makeActions(view) {
   return actions;
 }
 
+function resetShare(share) {
+  share.text.hidden = true;
+  share.text.value = "";
+  share.status.textContent = "";
+}
+
+async function copyResult(view) {
+  const round = view.state;
+  const copy = dailyResult(round, view.day, view.usedHint);
+  if (!copy) return;
+  const value = copy[document.documentElement.lang === "en" ? 1 : 0];
+  const { text, status } = view.share;
+  try {
+    await navigator.clipboard.writeText(value);
+    if (view.state !== round) return;
+    resetShare(view.share);
+    write(status, "已复制成绩", "Result copied");
+  } catch {
+    if (view.state !== round) return;
+    text.value = value;
+    text.hidden = false;
+    write(status, "无法自动复制，请手动复制框内文字。", "Copy the text below manually.");
+    text.focus();
+    text.select();
+  }
+}
+
+function makeShare(view) {
+  const root = element("div", "arcade-share");
+  const text = element("textarea");
+  text.readOnly = true;
+  text.rows = 2;
+  text.setAttribute("aria-label", "可手动复制的成绩");
+  text.dataset.englishLabel = "Result text to copy manually";
+  const status = element("p");
+  status.setAttribute("role", "status");
+  root.append(control("复制成绩", "Copy result", () => copyResult(view)), status, text);
+  return { root, text, status };
+}
+
 export function mountArcade(root, id) {
   const play = element("div", "arcade-play");
   const info = element("div", "panel arcade-info");
@@ -170,11 +215,13 @@ export function mountArcade(root, id) {
   const view = { id, cursor: 0, title: element("h3"), status: element("p", "arcade-status"),
     record: element("p", "arcade-best") };
   view.status.setAttribute("role", "status");
+  view.share = makeShare(view);
   const keys = element("p", "arcade-keys", ["方向键选格，回车或空格操作。",
     "Arrow keys to move. Enter or Space to play."]);
   keys.id = root.id + "-keys";
   play.append(view.status, makeBoard(view, root.getAttribute("aria-labelledby"), keys.id), keys);
-  info.append(view.title, element("p", "", rules[id]), view.record, makeActions(view),
+  info.append(view.title, element("p", "", rules[id]), view.record, view.share.root,
+    makeActions(view),
     element("small", "", ["按北京时间出题，换一局进入练习。纪录仅在本浏览器共享。",
       "Beijing time. Shuffle for practice. Records are shared only within this browser."]));
   layout.append(play, info);
