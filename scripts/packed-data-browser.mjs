@@ -112,6 +112,47 @@ async function verifyPagination(page) {
   });
 }
 
+async function verifyPlanetPagination(page) {
+  await page.locator('[data-view="planet"]').click();
+  const list = page.locator(".planet-list");
+  const entries = list.locator("button");
+  const first = entries.first();
+  const count = page.locator("[data-planet-count]");
+  const next = page.locator('[data-planet-page="1"]');
+  const previous = page.locator('[data-planet-page="-1"]');
+  await page.waitForFunction(() => document.querySelector("[data-planet-count]")?.textContent === "1 / 4");
+  const original = await first.innerText();
+  const turn = async (button, destination, keyboard) => {
+    await list.evaluate(node => { node.scrollTop = node.scrollHeight; });
+    await button.scrollIntoViewIfNeeded();
+    if (keyboard) await button.press("Enter");
+    else await button.click();
+    assert.equal(await count.innerText(), destination + " / 4");
+    assert.ok(await first.evaluate(entry => {
+      const rect = entry.getBoundingClientRect();
+      return entry === document.activeElement && entry.parentElement.scrollTop === 0 &&
+        rect.top >= 0 && rect.bottom <= innerHeight &&
+        entry.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+    }), "Explicit planet pagination should reset the inner scroller and focus the new first entry");
+    if (keyboard) {
+      await page.keyboard.press("Tab");
+      const target = destination === 4 ? previous : entries.nth(1);
+      assert.ok(await target.evaluate(node => node === document.activeElement));
+    }
+  };
+  for (const number of [2, 3, 4]) await turn(next, number, true);
+  assert.equal(await next.isDisabled(), true);
+  for (const number of [3, 2, 1]) await turn(previous, number, false);
+  assert.equal(await previous.isDisabled(), true);
+  assert.equal(await first.innerText(), original);
+  await first.press("Enter");
+  const reader = page.locator("#reader");
+  await reader.waitFor();
+  await page.keyboard.press("Escape");
+  await reader.waitFor({ state: "hidden" });
+  assert.ok(await first.evaluate(node => node === document.activeElement));
+}
+
 async function upload(page) {
   await page.locator('[data-view="desk"]').click();
   await page.locator('[data-do="write"]').click();
@@ -141,6 +182,7 @@ export async function checkPackedData(browser, url) {
     await page.goto(url + "#desk");
     await verifyDeskSearch(page);
     await verifyPagination(page);
+    await verifyPlanetPagination(page);
     const state = await verifyStore(page);
     assert.equal(state.count, 65);
     assert.ok(state.separated && state.anniversary);

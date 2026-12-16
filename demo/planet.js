@@ -81,7 +81,7 @@ function drawList(state, notes) {
     button.addEventListener("click", () => state.open(note));
     return button;
   });
-  state.root.querySelector(".planet-list").replaceChildren(...items);
+  state.list.replaceChildren(...items);
 }
 
 function draw(state) {
@@ -156,10 +156,24 @@ function bindOrbit(state) {
   });
 }
 
+function focusFirstEntry(list) {
+  const first = list.firstElementChild;
+  if (!first) return;
+  list.scrollTop = 0;
+  first.focus({ preventScroll: true });
+  const { top, bottom } = first.getBoundingClientRect();
+  const inset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingBlockStart) || 0;
+  // Scroll the page, not the nested list, if the entry or its focus ring would be clipped.
+  if (top < inset + 4 || bottom > window.innerHeight) {
+    list.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+  }
+}
+
 export function mountPlanet(root, open) {
   if (!root) return () => {};
   root.innerHTML = markup;
-  const state = { root, open, notes: [], page: 0, yaw: .7, pitch: .15, points: [],
+  const state = { root, open, list: root.querySelector(".planet-list"),
+    notes: [], page: 0, yaw: .7, pitch: .15, points: [],
     dots: [], urls: [] };
   bindOrbit(state);
   for (const button of root.querySelectorAll("[data-rotate]")) {
@@ -172,6 +186,8 @@ export function mountPlanet(root, open) {
     button.addEventListener("click", () => {
       state.page += Number(button.dataset.planetPage);
       draw(state);
+      // The list has its own scroll position. Move to the first entry only on navigation.
+      focusFirstEntry(state.list);
     });
   }
   draw(state);
