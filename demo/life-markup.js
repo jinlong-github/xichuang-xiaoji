@@ -72,6 +72,8 @@ export const lifeMarkup = `<div class="life-intro">
           data-english-text="This month">本月计划</button>
         <button type="button" class="text-button" data-plan-scope="all"
           data-english-text="All dates">全部日期</button>
+        <button type="button" class="text-button life-plan-jump" data-plan-jump
+          aria-controls="life-plan-list" translate="no" hidden></button>
       </div>
     </div>
     <form class="room-form life-plan-form" data-plan-form>
@@ -102,7 +104,7 @@ export const lifeMarkup = `<div class="life-intro">
     </form>
   </div>
   <div class="life-section-head life-list-head">
-    <h3 data-plan-list-title translate="no"></h3>
+    <h3 data-plan-list-title translate="no" tabindex="-1"></h3>
     <label class="life-filter"><span data-english-text="Status">状态</span>
       <select data-plan-filter>
         <option value="all" data-english-text="All">全部</option>
@@ -111,7 +113,7 @@ export const lifeMarkup = `<div class="life-intro">
         <option value="overdue" data-english-text="Past due">待回顾</option>
       </select></label>
   </div>
-  <div data-plan-list class="life-plan-list"></div>
+  <div id="life-plan-list" data-plan-list class="life-plan-list"></div>
   <p class="room-status" role="status" data-plan-status></p>
 </section>
 <section class="life-mood room-card" aria-labelledby="life-mood-title">

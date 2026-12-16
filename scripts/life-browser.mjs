@@ -25,6 +25,34 @@ async function createPlan(page) {
   return date;
 }
 
+async function checkDayPlanJump(page, date) {
+  const viewport = page.viewportSize();
+  const jump = page.locator("[data-plan-jump]");
+  const heading = page.locator("[data-plan-list-title]");
+  const filter = page.locator("[data-plan-filter]");
+  const title = page.locator('[data-plan-form] [name="title"]');
+  try {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await title.fill("Keep this unsaved draft");
+    assert.equal(await jump.textContent(), "查看 1 项计划");
+    await jump.press("Enter");
+    assert.match(await heading.textContent(), new RegExp(date));
+    assert.ok(await heading.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return node === document.activeElement && rect.top >= 0 && rect.bottom <= innerHeight &&
+        node.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2));
+    }), "A selected day's plans should open in view without moving or replacing the draft");
+    assert.equal(await title.inputValue(), "Keep this unsaved draft");
+    await filter.selectOption("done");
+    assert.equal(await jump.isVisible(), false);
+    await filter.selectOption("all");
+    await jump.waitFor();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    assert.equal(await jump.isVisible(), false, "Desktop does not need the compact shortcut");
+    await page.locator("[data-plan-cancel]").click();
+  } finally { await page.setViewportSize(viewport); }
+}
+
 async function sharePlan(page, partner, date) {
   await openLife(partner);
   const card = partner.locator(".life-plan-card").filter({ hasText: "Plan QA · dinner" });
@@ -78,6 +106,7 @@ export async function checkLife(page, partner) {
   await page.bringToFront();
   await openLife(page);
   const date = await createPlan(page);
+  await checkDayPlanJump(page, date);
   await partner.bringToFront();
   await sharePlan(page, partner, date);
   await checkMoods(page, partner);

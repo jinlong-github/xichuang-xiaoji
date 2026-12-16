@@ -185,6 +185,11 @@ function bindCalendar(state) {
       redraw(state);
     });
   }
+  root.querySelector("[data-plan-jump]").addEventListener("click", () => {
+    const heading = root.querySelector("[data-plan-list-title]");
+    heading.focus({ preventScroll: true });
+    heading.parentElement.scrollIntoView({ block: "start", behavior: "instant" });
+  });
   root.querySelector("[data-plan-filter]").addEventListener("change", event => {
     state.filter = event.target.value;
     redraw(state);

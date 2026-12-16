@@ -75,7 +75,8 @@
 .life-plan-form select, .life-filter select { max-width: 100%; min-width: 0;
   border: 1px solid var(--line); border-radius: .75rem;
   padding: .6rem .65rem; background: var(--paper); color: var(--ink); }
-.life-list-head { margin-block: 1.2rem .65rem; }
+.life-list-head { margin-block: 1.2rem .65rem; scroll-margin-block-start: .75rem; }
+.life-plan-jump { display: none; }
 .life-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem;
   color: var(--muted); font-size: .82rem; }
 .life-plan-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
@@ -121,6 +122,7 @@
 .life-planner button:disabled, .life-mood button:disabled, .life-mood fieldset:disabled {
   opacity: .55; cursor: default; }
 @media (max-width: 52rem) {
+  .life-plan-jump { display: inline-block; }
   .life-planner-grid, .life-mood-grid, .life-home-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 34rem) {

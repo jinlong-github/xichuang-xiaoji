@@ -52,6 +52,12 @@ export function renderPlans(root, state, actions) {
     state.scope === "month" ? [state.month + " 的计划", state.month + " plans"] :
       [state.day + " 的计划", "Plans for " + state.day];
   sharedText(heading, ...name);
+  const jump = root.querySelector("[data-plan-jump]");
+  jump.hidden = state.scope !== "day" || !visible.length;
+  if (!jump.hidden) {
+    const count = visible.length;
+    sharedText(jump, "查看 " + count + " 项计划", "View " + count + (count === 1 ? " plan" : " plans"));
+  }
   const list = root.querySelector("[data-plan-list]");
   if (!state.data) {
     list.replaceChildren(lifeLabel("p", "life-hint", "正在读取计划…", "Loading plans…"));
