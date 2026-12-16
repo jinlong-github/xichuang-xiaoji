@@ -39,7 +39,8 @@ export function pagination(view, select) {
 export function replacePage(host, content, view, select) {
   const navigate = page => {
     select(page);
-    const focus = host.querySelector('[data-page-step]:not(:disabled)');
+    // The viewport returns to the results, not the pager below them.
+    const focus = host.querySelector('button:enabled');
     focus?.focus({ preventScroll: true });
     host.scrollIntoView?.({ block: "start", behavior: "instant" });
   };

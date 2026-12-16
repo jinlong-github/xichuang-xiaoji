@@ -70,8 +70,17 @@ async function verifyPagination(page) {
   await page.locator('[data-el="search"]').fill("");
   await page.locator('[data-view="album"]').click();
   await page.waitForFunction(() => document.querySelectorAll(".album-card").length === 24);
-  await page.locator('#album-list [data-page-step="1"]').click();
-  assert.equal(await page.locator(".album-card").count(), 24);
+  const next = page.locator('#album-list [data-page-step="1"]');
+  await next.focus();
+  await page.keyboard.press("Enter");
+  const cards = page.locator(".album-card");
+  assert.equal(await cards.count(), 24);
+  assert.ok(await cards.first().evaluate(card => {
+    const rect = card.getBoundingClientRect();
+    return document.activeElement === card && rect.top < innerHeight && rect.bottom > 0;
+  }), "Page change should focus the first visible photo, not the offscreen pager");
+  await page.keyboard.press("Tab");
+  assert.ok(await cards.nth(1).evaluate(card => card === document.activeElement));
   await page.locator('#album-list [data-page-step="1"]').click();
   await page.waitForFunction(() => {
     const count = document.querySelectorAll(".album-card").length;
