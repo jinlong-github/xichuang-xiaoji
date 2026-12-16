@@ -80,20 +80,23 @@ function refresh(view) {
   view.share.root.hidden = !result;
   if (!result) resetShare(view.share);
   if (!day) return write(view.record, "练习不计入纪录", "Practice is unranked");
+  if (view.replay) return write(view.record, day + " · 不计入纪录", day + " · Unranked");
   const unit = state.id === "pairs" ? " 轮" : " 步";
   const zh = best ? "本机最佳 " + best + unit : state.won ? "未保存纪录" : "本机暂无纪录";
   const en = best ? "Device best: " + best : state.won ? "Not saved" : "No device record yet";
   write(view.record, day + " · " + zh, day + " · " + en);
 }
 
-function start(view, day, seed) {
+function start(view, day, seed, replay = false) {
   view.day = day;
+  view.replay = replay;
   view.seed = seed;
   view.hint = null;
   view.usedHint = false;
   view.state = deal(view.id, seed);
-  view.best = day ? dailyBest(view.id, day) : null;
-  write(view.title, ...(day ? ["每日挑战", "Daily challenge"] : ["自由练习", "Practice"]));
+  view.best = day && !replay ? dailyBest(view.id, day) : null;
+  if (replay) write(view.title, "昨日挑战补玩", "Yesterday’s challenge");
+  else write(view.title, ...(day ? ["每日挑战", "Daily challenge"] : ["自由练习", "Practice"]));
   refresh(view);
 }
 
@@ -118,7 +121,7 @@ function press(view, i) {
   if (next === view.state) return;
   view.state = next;
   view.hint = null;
-  if (next.won && view.day) view.best = dailyBest(view.id, view.day, next.steps);
+  if (next.won && view.day && !view.replay) view.best = dailyBest(view.id, view.day, next.steps);
   focus(view, i);
   refresh(view);
 }
@@ -160,7 +163,7 @@ function makeActions(view) {
     start(view, day, day);
   };
   const practice = () => start(view, null, Math.random());
-  const reset = () => start(view, view.day, view.seed);
+  const reset = () => start(view, view.day, view.seed, view.replay);
   view.help = control("提示", "Hint", () => {
     view.usedHint = true;
     view.hint = view.state.solution[0];
@@ -170,6 +173,10 @@ function makeActions(view) {
   if (view.id === "lights") actions.append(view.help);
   actions.append(control("重来", "Restart", reset), control("换一局", "Shuffle", practice),
     control("今日题", "Today", daily));
+  if (view.id !== "pairs") actions.append(control("补玩昨天", "Replay yesterday", () => {
+    const day = beijingDay(Date.now() - 86_400_000);
+    start(view, day, day, true);
+  }));
   return actions;
 }
 
