@@ -3,7 +3,7 @@
 }
 .planet-stage {
   position: relative; min-width: 0; aspect-ratio: 1; align-self: start; overflow: hidden;
-  isolation: isolate; touch-action: none; user-select: none; cursor: grab;
+  isolation: isolate; touch-action: pan-y pinch-zoom; user-select: none; cursor: grab;
   border: 1px solid #675174;
   border-radius: 1.5rem;
   background:

@@ -1,5 +1,6 @@
 import { checkArcade } from "./arcade-browser.mjs";
 import assert from "node:assert/strict";
+import { checkPlanetGestures } from "./planet-gesture-browser.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
@@ -101,6 +102,7 @@ try {
   assert.ok(packed.code < baseline.code * .4, JSON.stringify({ baseline, packed }));
   await checkCompactTimelineFilters(browser, url);
   await checkArcade(browser, url);
+  await checkPlanetGestures(browser, url);
   await checkPackedData(browser, url);
   await checkCoupleWorkflows(browser, url);
   await checkMailbox(browser, url);

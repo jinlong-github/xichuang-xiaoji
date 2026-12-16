@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { checkPlanetGestures } from "./planet-gesture-browser.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
@@ -215,6 +216,7 @@ async function checkAccount() {
 try {
   await checkStartupPerformance(browser, url);
   await checkOffscreenClock(browser, url);
+  await checkPlanetGestures(browser, url);
   const page = await context.newPage();
   const partner = await context.newPage();
   watch(page); watch(partner);

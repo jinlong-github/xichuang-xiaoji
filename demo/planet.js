@@ -11,8 +11,8 @@ const markup = `<div class="planet-layout">
   <section class="planet-journal">
     <p class="section-kicker" translate="no">OUR CONSTELLATION</p>
     <h2 data-english-text="Every memory is a little star">每一段回忆，都是一颗星。</h2>
-    <p class="muted" data-english-text="Drag to rotate. Open any memory from the list below.">
-      拖动星球或使用方向键旋转，也可以直接点击下方回忆。</p>
+    <p class="muted" data-english-text="Drag or use the arrow keys to rotate. On touch, start by swiping sideways.">
+      拖动星球或使用方向键旋转。触屏请先横向滑动。</p>
     <div class="room-actions">
       <button type="button" class="text-button" data-rotate="-1"
         data-english-text="Rotate left">向左转</button>
@@ -125,13 +125,19 @@ function bindOrbit(state) {
   stage.addEventListener("pointerdown", event => {
     if (!event.isPrimary || event.button !== 0) return;
     state.suppressClick = false;
-    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, distance: 0 };
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, distance: 0,
+      touch: event.pointerType === "touch", startX: event.clientX, startY: event.clientY };
   });
   stage.addEventListener("pointermove", event => {
-    if (!drag || drag.id !== event.pointerId) return;
+    if (!drag || drag.id !== event.pointerId || drag.scrolling) return;
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     drag.distance += Math.abs(dx) + Math.abs(dy);
     if (drag.distance > 6) {
+      if (drag.touch && !state.suppressClick &&
+        Math.abs(event.clientY - drag.startY) >= Math.abs(event.clientX - drag.startX)) {
+        drag.scrolling = true;
+        return;
+      }
       stage.setPointerCapture(event.pointerId);
       state.suppressClick = true;
       queueRotation(state, dx * .012, dy * .012);
