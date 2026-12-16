@@ -25,7 +25,7 @@ function clearJournal(state, root) {
   state.readVersion++;
   state.importVersion++;
   state.urls.splice(0).forEach(url => URL.revokeObjectURL(url));
-  state.index = state.indexDrafts = state.indexFolder = null;
+  state.index = state.indexDrafts = state.indexFolder = state.detailNote = null;
   state.drafts = [];
   state.folder = [];
   state.looseFiles = [];
@@ -179,7 +179,7 @@ function listRow(state, note) {
   return row;
 }
 
-function redraw(state) {
+function redraw(state, keepDetail = false) {
   if (!canUseDesk(state)) return;
   const stage = state.ui.stage.value;
   if (state.indexDrafts !== state.drafts || state.indexFolder !== state.folder) {
@@ -193,8 +193,6 @@ function redraw(state) {
   const view = memoryPage(notes, page);
   const selected = notes[selectedIndex] || view.items[0];
   state.selected = selected?.id;
-  state.urls.forEach(url => URL.revokeObjectURL(url));
-  state.urls = [];
   state.ui.list.replaceChildren(...view.items.map(note => listRow(state, note)));
   state.ui.pages.replaceChildren(pagination(view, page => {
     state.selected = notes[page * memoryPageSize]?.id;
@@ -202,6 +200,10 @@ function redraw(state) {
     state.ui.list.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
   }));
   state.ui.count.textContent = "共 " + notes.length + " 篇";
+  // Filtering may change the directory without changing the open memory or its photos.
+  if (keepDetail && selected && state.detailNote === selected) return;
+  state.detailNote = selected;
+  state.urls.splice(0).forEach(url => URL.revokeObjectURL(url));
   state.ui.detail.replaceChildren();
   if (selected) return showNote(state, selected);
   const search = state.ui.search.value.trim() || stage !== "all";
@@ -288,8 +290,9 @@ function bind(state, root) {
     get(kind).onclick = () => input.click();
     input.onchange = () => loadSelection(state, input);
   }
-  state.query = committedSearch(state.ui.search, () => redraw(state));
-  state.ui.stage.onchange = () => redraw(state);
+  const updateFilter = () => redraw(state, true);
+  state.query = committedSearch(state.ui.search, updateFilter);
+  state.ui.stage.onchange = updateFilter;
 }
 
 function syncPermissions(state, root) {

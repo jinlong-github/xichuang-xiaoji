@@ -60,6 +60,30 @@ async function verifyStore(page) {
   });
 }
 
+async function verifyDeskSearch(page) {
+  const detail = page.locator('[data-el="detail"]');
+  const search = page.locator('[data-el="search"]');
+  const image = detail.locator("img").first();
+  await detail.getByRole("heading", { name: "QA memory 00" }).waitFor();
+  const photo = await image.elementHandle();
+  try {
+    const src = await photo.getAttribute("src");
+    await search.fill("QA memory 0");
+    assert.equal(await page.locator('[data-el="list"] button').count(), 10);
+    await search.fill("QA memory 00");
+    assert.equal(await page.locator('[data-el="list"] button').count(), 1);
+    assert.ok(await photo.evaluate(node => node.isConnected),
+      "Keeping the selected note must not detach and reload its photo");
+    assert.equal(await image.getAttribute("src"), src);
+    await search.fill("QA memory 64");
+    await detail.getByRole("heading", { name: "QA memory 64" }).waitFor();
+    assert.ok(!await photo.evaluate(node => node.isConnected));
+    assert.notEqual(await image.getAttribute("src"), src);
+  } finally { await photo.dispose(); }
+  await search.fill("QA memory 00");
+  await search.fill("");
+}
+
 async function verifyPagination(page) {
   await page.locator('[data-el="list"]').getByText("QA memory 00", { exact: true }).waitFor();
   const first = page.locator('[data-el="pages"] [data-page-step="1"]');
@@ -115,6 +139,7 @@ export async function checkPackedData(browser, url) {
     page.on("pageerror", error => errors.push(error.message));
     await seed(page, url);
     await page.goto(url + "#desk");
+    await verifyDeskSearch(page);
     await verifyPagination(page);
     const state = await verifyStore(page);
     assert.equal(state.count, 65);
