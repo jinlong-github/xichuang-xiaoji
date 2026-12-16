@@ -30,7 +30,7 @@ function fitDisplayPanel(details) {
     if (!details.open || frame) return;
     frame = requestAnimationFrame(() => { frame = 0; fit(); });
   };
-  details.addEventListener("toggle", schedule);
+  details.addEventListener("toggle", fit);
   window.addEventListener("resize", schedule);
   window.addEventListener("scroll", schedule, { passive: true });
   viewport?.addEventListener("resize", schedule);

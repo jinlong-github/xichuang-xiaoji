@@ -23,13 +23,13 @@ async function checkDisplayScroll(page, { width, height, scale, sheet }) {
   const panel = page.locator(".display-panel");
   await trigger.press("Enter");
   await panel.waitFor();
-  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())));
-  const fits = await panel.evaluate(el => {
+  await page.waitForFunction(({ height, sheet }) => {
+    const el = document.querySelector(".display-panel");
     const { top, bottom } = el.getBoundingClientRect();
-    return top >= 0 && bottom <= innerHeight && el.scrollHeight > el.clientHeight;
-  });
-  assert.ok(fits, "Mobile appearance settings should scroll inside the visible viewport");
-  assert.equal(await panel.getAttribute("data-sheet"), String(sheet));
+    return el.dataset.sheet === String(sheet) &&
+      parseFloat(el.style.getPropertyValue("--display-height")) === height &&
+      top >= 0 && bottom <= innerHeight && el.scrollHeight > el.clientHeight;
+  }, { height, sheet });
   const language = panel.locator('select[name="language"]');
   await language.focus();
   assert.ok(await language.evaluate(el => {
