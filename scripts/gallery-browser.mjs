@@ -160,6 +160,40 @@ async function checkCompactReader(page) {
   assert.equal(await page.locator("[data-photo-position]").textContent(), "1 / 2");
 }
 
+async function checkPhotoSwipe(page) {
+  const session = await page.context().newCDPSession(page);
+  const image = page.locator('#reader-content > img');
+  const position = page.locator("[data-photo-position]");
+  const swipe = async (dx, dy = 0) => {
+    const rect = await image.boundingBox();
+    const x = rect.x + rect.width * (dx < 0 ? .72 : .28);
+    const y = rect.y + rect.height * .63;
+    const send = (type, i) => session.send("Input.dispatchTouchEvent", {
+      type, touchPoints: type === "touchEnd" ? [] : [{ x: x + dx * i / 8, y: y + dy * i / 8 }]
+    });
+    await send("touchStart", 0);
+    for (let i = 1; i <= 8; i++) await send("touchMove", i);
+    await send("touchEnd", 0);
+  };
+  try {
+    await session.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 2 });
+    await swipe(-105);
+    assert.equal(await position.textContent(), "2 / 2");
+    await swipe(-105);
+    assert.equal(await position.textContent(), "2 / 2", "Swiping at the last photo must not wrap");
+    await swipe(105);
+    assert.equal(await position.textContent(), "1 / 2");
+    await swipe(-20);
+    assert.equal(await position.textContent(), "1 / 2");
+    await swipe(-15, -85);
+    await page.waitForFunction(() => document.querySelector("#reader").scrollTop > 15);
+    assert.equal(await position.textContent(), "1 / 2", "Vertical swipes should scroll, not navigate");
+  } finally {
+    await session.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+    await session.detach();
+  }
+}
+
 async function checkAlbum(page) {
   await route(page, "album", "[data-album-search]");
   await page.locator("[data-album-source]").selectOption("personal");
@@ -182,6 +216,7 @@ async function checkAlbum(page) {
   assert.equal(await page.locator("[data-photo-position]").textContent(), "1 / 2");
   await checkCompactReader(page);
   await page.setViewportSize({ width: 320, height: 350 });
+  await checkPhotoSwipe(page);
   const compactNav = page.locator(".reader-toolbar .photo-navigation");
   await compactNav.waitFor();
   await page.locator(".reader-close").click();

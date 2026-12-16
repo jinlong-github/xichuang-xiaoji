@@ -17,7 +17,7 @@ const compactPhotoReader = window.matchMedia("(max-width: 60rem) and (max-height
 const readerUrls = [];
 const albumUrls = [];
 let albumPage = 0, albumFilter;
-let activePhoto, stopReadingPhoto, photoControls;
+let activePhoto, stopReadingPhoto, photoControls, photoSwipe;
 
 const readerSize = "(max-width: 46rem) 90vw, 41rem";
 const sheetSize = "(max-width: 51.99rem) 92vw, (max-width: 70rem) 41vw, 28rem";
@@ -271,6 +271,31 @@ dialog.addEventListener("keydown", event => {
 });
 
 
+function finishPhotoSwipe(event) {
+  const start = photoSwipe;
+  photoSwipe = null;
+  if (!start || event.touches.length || activePhoto !== start.photo || !dialog.open ||
+      (window.visualViewport?.scale || 1) > 1 || Math.abs(dialog.scrollTop - start.scroll) > 4) return;
+  const touch = Array.from(event.changedTouches).find(item => item.identifier === start.id);
+  if (!touch) return;
+  const dx = touch.clientX - start.x, dy = touch.clientY - start.y;
+  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  openPhoto(activePhoto.note, activePhoto.index + (dx < 0 ? 1 : -1));
+}
+
+dialog.addEventListener("touchstart", event => {
+  photoSwipe = null;
+  const touch = event.touches[0];
+  if (event.touches.length !== 1 || dialog.dataset.view !== "photo" ||
+      !activePhoto || photoCount(activePhoto.note) < 2 ||
+      !event.target.matches("#reader-content > img") || (window.visualViewport?.scale || 1) > 1) return;
+  photoSwipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY,
+    scroll: dialog.scrollTop, photo: activePhoto };
+  // Listen on the starting image even if the original later replaces its thumbnail.
+  event.target.addEventListener("touchend", finishPhotoSwipe, { once: true, passive: true });
+}, { passive: true });
+dialog.addEventListener("touchcancel", () => { photoSwipe = null; }, { passive: true });
+
 dialog.querySelector(".reader-close").addEventListener("click", () => dialog.close());
 dialog.addEventListener("click", event => {
   if (event.target !== dialog) return;
@@ -282,6 +307,7 @@ dialog.addEventListener("click", event => {
 dialog.addEventListener("close", () => {
   if (dialog.open) return;
   activePhoto = undefined;
+  photoSwipe = null;
   reader.replaceChildren();
   delete dialog.dataset.englishLabel;
   dialog.setAttribute("aria-label", "阅读回忆");
