@@ -211,8 +211,14 @@ function letterCard(letter, actions, opened) {
     controls.append(action("撤回情书", "Withdraw letter", "notesDelete",
       () => actions.withdraw(letter)));
   } else {
-    if (!letter.readAt) controls.append(action("确认已读", "Mark as read", "notesEdit",
-      () => actions.read(letter)));
+    if (!letter.readAt) {
+      const markRead = action("确认已读", "Mark as read", "notesEdit", () =>
+        actions.read(letter, () => {
+          // Move focus before this control is disabled and then removed.
+          if (document.activeElement === markRead) summary.focus();
+        }));
+      controls.append(markRead);
+    }
     const reply = action("回复", "Reply", "notesCreate", () => actions.reply(letter));
     reply.dataset.roomCompose = "";
     controls.append(reply);
@@ -221,7 +227,10 @@ function letterCard(letter, actions, opened) {
   return card;
 }
 
-function drawMailbox(host, pages, items, actions, state, key) {
+function drawMailbox(host, pages, items, actions, state, key, filter) {
+  const focused = document.activeElement;
+  const letterId = focused?.matches("summary") && host.contains(focused)
+    ? focused.parentElement.dataset.letterId : null;
   const opened = new Set([...host.querySelectorAll("details[open]")].map(n => n.dataset.letterId));
   const page = roomPage(items, state[key]);
   state[key] = page.page;
@@ -229,6 +238,11 @@ function drawMailbox(host, pages, items, actions, state, key) {
   if (!cards.length) cards.push(el("p", "没有符合条件的情书。", "No matching letters.", "room-empty"));
   host.replaceChildren(...cards);
   pages.replaceChildren(pagination(page, next => actions.page(key, next)));
+  if (letterId) {
+    const target = cards.find(card => card.dataset.letterId === letterId)?.querySelector("summary") ||
+      host.querySelector("summary") || filter;
+    target.focus();
+  }
 }
 
 export function drawLetters(view, items, actions, state) {
@@ -239,9 +253,9 @@ export function drawLetters(view, items, actions, state) {
     unread + " 封未确认已读 / 共 " + received.length + " 封";
   const visible = filterLetters(items, view.letterSearch.value, view.letterFilter.value);
   drawMailbox(view.inbox, view.inboxPages, visible.filter(l => l.direction === "received"),
-    actions, state, "inboxPage");
+    actions, state, "inboxPage", view.letterFilter);
   drawMailbox(view.outbox, view.outboxPages, visible.filter(l => l.direction === "sent"),
-    actions, state, "outboxPage");
+    actions, state, "outboxPage", view.letterFilter);
 }
 
 export function roomStatus(target, cn, en = cn) {

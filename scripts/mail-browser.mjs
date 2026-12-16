@@ -33,8 +33,16 @@ async function checkReceipt(page, partner) {
   await inbox.waitFor({ timeout: 20000 });
   await inbox.locator("summary").click();
   assert.equal(await inbox.locator('[data-letter-read="false"]').count(), 1);
-  await inbox.getByRole("button", { name: "确认已读" }).click();
+  await inbox.getByRole("button", { name: "确认已读" }).press("Enter");
   await inbox.locator('[data-letter-read="true"]').waitFor();
+  assert.ok(await inbox.locator("summary").evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    return document.activeElement === node && node.parentElement.open &&
+      rect.top < innerHeight && rect.bottom > 0;
+  }), "Confirming a letter should keep keyboard focus on its visible, open summary");
+  await partner.keyboard.press("Tab");
+  assert.ok(await inbox.getByRole("button", { name: "回复" })
+    .evaluate(node => document.activeElement === node));
   await page.bringToFront();
   const outbox = letter(page, "outbox", "QA letter");
   await outbox.locator('[data-letter-read="true"]').waitFor({ timeout: 20000 });
@@ -75,6 +83,22 @@ async function checkReply(page, partner) {
   await page.locator("[data-letter-filter]").selectOption("all");
 }
 
+async function checkReadFilter(page, partner) {
+  await page.bringToFront();
+  await write(page, "QA filtered letter", "A second synthetic delivery.");
+  await partner.bringToFront();
+  const inbox = letter(partner, "inbox", "QA filtered letter");
+  await inbox.waitFor({ timeout: 20000 });
+  const filter = partner.locator("[data-letter-filter]");
+  await filter.selectOption("unread");
+  await inbox.locator("summary").click();
+  await inbox.getByRole("button", { name: "确认已读" }).press("Enter");
+  await inbox.waitFor({ state: "detached" });
+  assert.ok(await filter.evaluate(node => document.activeElement === node),
+    "If the confirmed letter leaves the filtered inbox, return focus to the filter");
+  await filter.selectOption("all");
+}
+
 async function checkWishes(page) {
   const form = page.locator("[data-wish-form]");
   for (const title of ["QA wish ocean", "QA wish mountain"]) {
@@ -104,6 +128,7 @@ export async function checkMailbox(browser, url) {
     await start(partner, url, true);
     await checkReceipt(page, partner);
     await checkReply(page, partner);
+    await checkReadFilter(page, partner);
     await checkWishes(page);
     assert.deepEqual(errors, []);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),

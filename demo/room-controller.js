@@ -61,7 +61,7 @@ function actionsFor(state) {
     toggle: wish => changeWish(state, wish, { done: !wish.done }),
     edit: wish => beginEdit(state, wish), remove: wish => deleteWish(state, wish),
     plan: wish => { if (current(state) && can("notesCreate")) state.plan(wishPlan(wish)); },
-    withdraw: letter => withdraw(state, letter), read: letter => markRead(state, letter),
+    withdraw: letter => withdraw(state, letter), read: (letter, before) => markRead(state, letter, before),
     reply: letter => beginReply(state, letter),
     page: (key, next) => { state[key] = next; draw(state); }
   };
@@ -107,6 +107,7 @@ function responseError(status, error, sending) {
 async function mutate(state, operation) {
   if (!current(state) || state.busy || state.loading || !can(operation.permission)) return;
   state.busy = true;
+  operation.before?.();
   syncControls(state);
   try {
     const response = await apiFetch(operation.path, { method: operation.method,
@@ -225,10 +226,10 @@ function beginReply(state, letter) {
   form.elements.message.focus();
 }
 
-function markRead(state, letter) {
+function markRead(state, letter, before) {
   return mutate(state, { path: letterPath + "/" + letter.id, method: "PATCH",
     permission: "notesEdit", body: { revision: letter.revision, action: "read" },
-    status: state.view.letterStatus, success: ["已确认阅读。", "Marked as read."],
+    status: state.view.letterStatus, success: ["已确认阅读。", "Marked as read."], before,
     apply: result => {
       state.letters = state.letters.map(item => item.id === letter.id ? result.letter : item);
     } });
