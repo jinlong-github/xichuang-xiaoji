@@ -16,7 +16,7 @@ const readerToolbar = dialog.querySelector(".reader-toolbar");
 const compactPhotoReader = window.matchMedia("(max-width: 60rem) and (max-height: 34rem)");
 const readerUrls = [];
 const albumUrls = [];
-let albumPage = 0, albumFilter;
+let albumPage = 0, albumFilter, displayedAlbum;
 let activePhoto, stopReadingPhoto, photoControls, photoSwipe;
 
 const readerSize = "(max-width: 46rem) 90vw, 41rem";
@@ -216,11 +216,16 @@ function openPhoto(note, index = 0, step = 0) {
   if (step) focusPhotoStep(step);
 }
 
-function drawAlbum() {
-  albumUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
-  const gallery = node("div", "", "album-grid");
+function drawAlbum(reusePage = false) {
   const view = memoryPage(albumFilter.visible(), albumPage);
   albumPage = view.page;
+  // A filter can update the count without changing this page or its pagination.
+  if (reusePage && displayedAlbum?.page === view.page && displayedAlbum.pages === view.pages &&
+      displayedAlbum.items.length === view.items.length &&
+      view.items.every((note, index) => note === displayedAlbum.items[index])) return;
+  displayedAlbum = view;
+  albumUrls.splice(0).forEach(url => URL.revokeObjectURL(url));
+  const gallery = node("div", "", "album-grid");
   view.items.forEach(note => {
     const button = action("", () => openPhoto(note), "album-card");
     const text = node("span", "", "album-copy");
@@ -245,7 +250,7 @@ function drawAlbum() {
 export function renderAlbum(notes) {
   albumFilter ||= mountAlbumFilter(document.querySelector("#album-list"), () => {
     albumPage = 0;
-    drawAlbum();
+    drawAlbum(true);
   });
   albumFilter.set(notes);
   drawAlbum();

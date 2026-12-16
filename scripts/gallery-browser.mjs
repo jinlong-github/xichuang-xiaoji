@@ -301,11 +301,12 @@ async function checkComposition(page) {
     field.value = "日落海岸";
     composition("compositionend");
     const cancelled = [count(), redraws()];
+    const committedCard = root.querySelector(".album-card");
     composition("compositionstart");
     field.value = "Sunset Beach";
     composition("compositionend");
     input("ＳＵＮＳＥＴ BEACH");
-    const equivalent = [count(), redraws()];
+    const equivalent = [count(), redraws(), committedCard.isConnected];
     input("");
     const cleared = [count(), redraws()];
     observer.disconnect();
@@ -315,7 +316,7 @@ async function checkComposition(page) {
   assert.deepEqual(result.during, [result.initial, 0, true]);
   assert.deepEqual(result.committed, [1, 1]);
   assert.deepEqual(result.cancelled, [1, 0]);
-  assert.deepEqual(result.equivalent, [1, 1]);
+  assert.deepEqual(result.equivalent, [1, 0, true]);
   assert.deepEqual(result.cleared, [result.initial, 1]);
 }
 

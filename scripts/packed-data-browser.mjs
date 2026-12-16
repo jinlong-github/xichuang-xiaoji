@@ -112,6 +112,34 @@ async function verifyPagination(page) {
   });
 }
 
+async function verifyAlbumFilterReuse(page) {
+  const search = page.locator("[data-album-search]");
+  const source = page.locator("[data-album-source]");
+  const count = page.locator("[data-album-count]");
+  const cards = page.locator(".album-card");
+  const pager = page.locator("#album-list nav span");
+  const cover = cards.first().locator("img");
+  await source.selectOption("personal");
+  assert.equal(await pager.textContent(), "1 / 3");
+  const first = await cover.elementHandle();
+  try {
+    const src = await first.getAttribute("src");
+    await search.fill("QA m");
+    await search.fill("QA memory");
+    assert.equal(await cards.count(), 24);
+    assert.match(await count.textContent(), /^65 段回忆/);
+    assert.ok(await first.evaluate(image => image.isConnected),
+      "Filtering without changing a page must keep its existing photos");
+    assert.equal(await cover.getAttribute("src"), src);
+    await search.fill("QA memory 0");
+    assert.equal(await cards.count(), 10);
+    assert.equal(await pager.count(), 0);
+    assert.ok(!await first.evaluate(image => image.isConnected));
+  } finally { await first.dispose(); }
+  await search.fill("");
+  await source.selectOption("all");
+}
+
 async function verifyPlanetPagination(page) {
   await page.locator('[data-view="planet"]').click();
   const list = page.locator(".planet-list");
@@ -182,6 +210,7 @@ export async function checkPackedData(browser, url) {
     await page.goto(url + "#desk");
     await verifyDeskSearch(page);
     await verifyPagination(page);
+    await verifyAlbumFilterReuse(page);
     await verifyPlanetPagination(page);
     const state = await verifyStore(page);
     assert.equal(state.count, 65);
