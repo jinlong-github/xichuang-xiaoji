@@ -21,12 +21,19 @@ function cookieResponse(value, age) {
   return response;
 }
 
-export async function resolveIdentity(request, db) {
-  const token = cookieToken(request);
-  if (!token) return null;
+function scopedDigest(token, native) {
+  return digest(native ? "miniprogram:" + token : token);
+}
+
+export async function resolveSessionToken(db, token, native = false) {
+  if (typeof token !== "string" || !/^[\w-]{43}$/.test(token)) return null;
   return statement(db, "SELECT a.subject AS id,a.email FROM login_sessions s " +
     "JOIN login_accounts a ON a.subject=s.subject WHERE s.token_hash=? AND s.expires_at>?",
-  digest(token), Date.now()).first();
+  scopedDigest(token, native), Date.now()).first();
+}
+
+export function resolveIdentity(request, db) {
+  return resolveSessionToken(db, cookieToken(request));
 }
 
 const dummy = { salt: "unregistered-account", digest: "0".repeat(128) };
@@ -42,7 +49,7 @@ async function verifyPassword(password, account) {
   }
 }
 
-export async function login(request, db) {
+export async function issueSession(request, db, native = false) {
   const { email, password } = await bodyJson(request, 4096);
   if (typeof email !== "string" || email.length > 320 || typeof password !== "string" ||
     password.length > 256 || !password.length) reject(400, "请填写邮箱和密码。");
@@ -57,15 +64,23 @@ export async function login(request, db) {
     statement(db, "DELETE FROM login_sessions WHERE expires_at<=?", now),
     statement(db, "INSERT INTO login_sessions (token_hash,subject,expires_at) " +
       "SELECT ?,subject,? FROM login_accounts WHERE subject=? AND digest=?",
-    digest(token), now + lifetime * 1000, account.subject, account.digest)
+    scopedDigest(token, native), now + lifetime * 1000, account.subject, account.digest)
   ]);
   if (!writes[1].meta.changes) reject(401, "凭据已更新，请重新登录。");
+  return { token, expiresAt: now + lifetime * 1000 };
+}
+
+export async function login(request, db) {
+  const { token } = await issueSession(request, db);
   return cookieResponse(token, lifetime);
 }
 
-export async function logout(request, db) {
-  const token = cookieToken(request);
+export async function revokeSession(db, token, native = false) {
   if (token) await statement(db, "DELETE FROM login_sessions WHERE token_hash=?",
-    digest(token)).run();
+    scopedDigest(token, native)).run();
+}
+
+export async function logout(request, db) {
+  await revokeSession(db, cookieToken(request));
   return cookieResponse("", 0);
 }

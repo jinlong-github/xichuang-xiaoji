@@ -1,0 +1,42 @@
+<view class="wrap">
+  <text class="kicker">记 录 此 刻</text>
+  <text class="heading">写小记</text>
+  <text wx:if="{{error}}" class="error">{{error}}</text>
+  <view wx:if="{{ready}}" class="card">
+    <text class="label">标题</text>
+    <input value="{{fields.title}}" data-field="title" maxlength="180" bindinput="field" />
+    <text class="label">日期 · 北京时间</text>
+    <picker mode="date" value="{{fields.date}}" data-field="date" bindchange="field">
+      <view class="field">{{fields.date}}</view>
+    </picker>
+    <text class="label">时间（可选）</text>
+    <picker mode="time" value="{{fields.time || '12:00'}}" data-field="time" bindchange="field">
+      <view class="field">{{fields.time || '选择时间'}}</view>
+    </picker>
+    <text class="label">地点</text>
+    <input value="{{fields.place}}" data-field="place" maxlength="180" bindinput="field" />
+    <text class="label">标签（用逗号分隔）</text>
+    <input value="{{fields.tags}}" data-field="tags" maxlength="500" bindinput="field" />
+    <text class="label">正文 · 支持原有 Markdown</text>
+    <textarea value="{{fields.body}}" data-field="body" maxlength="100000" bindinput="field" />
+    <text class="label">我的回忆</text>
+    <textarea value="{{fields.mine}}" data-field="mine" maxlength="10000" bindinput="field" />
+    <text class="label">你的回忆</text>
+    <textarea value="{{fields.yours}}" data-field="yours" maxlength="10000" bindinput="field" />
+    <text wx:if="{{storedCount}}" class="muted">原有 {{storedCount}} 张照片。要移除照片，请删除正文中的对应图片引用。</text>
+    <view wx:for="{{fresh}}" wx:key="name" class="row between">
+      <image class="mini-photo" src="{{item.local}}" mode="aspectFill" />
+      <button class="btn secondary" data-i="{{index}}" bindtap="discard" disabled="{{busy}}">
+        移除
+      </button>
+    </view>
+    <button wx:if="{{canUpload}}" class="btn secondary" bindtap="choose" disabled="{{busy}}">
+      添加照片
+    </button>
+    <view class="row between" wx:if="{{canPublish}}">
+      <text>公开小记（默认私密）</text>
+      <switch checked="{{fields.published}}" bindchange="published" color="#9d493e" />
+    </view>
+    <button class="btn" loading="{{busy}}" disabled="{{busy}}" bindtap="save">保存</button>
+  </view>
+</view>

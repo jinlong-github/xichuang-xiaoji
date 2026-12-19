@@ -1,0 +1,29 @@
+<view class="wrap">
+  <text class="kicker">西 窗 小 记</text>
+  <text class="heading">我们的时光集</text>
+  <text class="subtitle">把想念、照片和日常，留在同一本手账里。</text>
+  <view wx:if="{{!connected}}" class="card muted">示例预览 · 内容为虚构，不上传或同步。</view>
+  <view wx:elif="{{!signedIn}}" class="card">
+    <text class="subtitle">登录后查看已有小记。</text>
+    <button class="btn" bindtap="account">去登录</button>
+  </view>
+  <view wx:if="{{!connected || signedIn}}" class="row">
+    <input placeholder="搜索标题、日期、地点或正文" value="{{query}}" bindinput="query" />
+    <button wx:if="{{canCreate}}" class="btn" bindtap="create">＋ 写小记</button>
+  </view>
+  <text wx:if="{{error}}" class="error">{{error}}</text>
+  <text wx:if="{{busy}}" class="muted">正在读取小记…</text>
+  <text wx:if="{{!busy && !error && (signedIn || !connected) && !cards.length}}" class="muted">
+    {{query ? '没有匹配的小记' : '这里还没有小记'}}
+  </text>
+  <view wx:for="{{cards}}" wx:key="id" class="card entry" bindtap="open" data-id="{{item.id}}">
+    <image wx:if="{{item.cover}}" class="cover" src="{{item.cover}}" mode="aspectFill" />
+    <view class="row between">
+      <text class="muted">{{item.date}} {{item.place}}</text>
+      <text class="muted">{{item.published ? '公开' : '私密'}}</text>
+    </view>
+    <text class="title">{{item.title}}</text>
+    <view class="excerpt">{{item.excerpt}}</view>
+    <text wx:if="{{item.photoCount}}" class="muted">{{item.photoCount}} 张照片</text>
+  </view>
+</view>

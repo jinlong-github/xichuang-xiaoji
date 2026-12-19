@@ -1,0 +1,21 @@
+page { background: #faf4e9; color: #342a27; font-size: 29rpx; }
+.wrap { padding: 32rpx 30rpx 72rpx; }
+.kicker { display: block; color: #8a5145; letter-spacing: 5rpx; font-size: 22rpx; }
+.heading { display: block; font-size: 58rpx; font-weight: 650; margin: 10rpx 0 14rpx; }
+.subtitle, .muted { color: #706159; font-size: 26rpx; line-height: 1.55; }
+.card { background: #fffaf3; border: 1rpx solid #e7d7c9; border-radius: 20rpx;
+  padding: 26rpx; margin: 24rpx 0; }
+.row { display: flex; gap: 14rpx; align-items: center; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.title { display: block; font-size: 34rpx; font-weight: 650; }
+.error { display: block; color: #963f35; margin: 20rpx 0; line-height: 1.45; }
+.btn { background: #9d493e; color: #fffaf3; border-radius: 12rpx; margin: 12rpx 0;
+  font-size: 27rpx; line-height: 2.4; padding: 0 24rpx; }
+.secondary { background: #efe2d3; color: #62463c; }
+button[disabled] { opacity: .6; }
+input, textarea, .field { padding: 16rpx; background: #fffdfa; border: 1rpx solid #e7d7c9;
+  border-radius: 12rpx; margin: 12rpx 0 20rpx; box-sizing: border-box; width: 100%; }
+input { min-height: 72rpx; }
+textarea { min-height: 190rpx; }
+.label { display: block; color: #62463c; font-size: 25rpx; }
+.body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }

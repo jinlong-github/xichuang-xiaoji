@@ -1,0 +1,20 @@
+<view class="wrap">
+  <text class="kicker">账 户 与 隐 私</text>
+  <text class="heading">我的</text>
+  <view wx:if="{{!connected}}" class="card">
+    <text class="title">示例模式</text>
+    <text class="subtitle">没有连接同步服务。示例不包含账号资料，不上传数据。</text>
+  </view>
+  <view wx:elif="{{access.authenticated}}" class="card">
+    <text class="title">{{access.user.email}}</text>
+    <text class="subtitle">{{access.canReadPrivate ? '已获得私密内容查看权限' : '仅能查看公开小记'}}</text>
+    <button class="btn secondary" loading="{{busy}}" bindtap="logout">退出登录</button>
+  </view>
+  <view wx:else class="card">
+    <text class="subtitle">用腾讯云版网站的邮箱和密码登录。</text>
+    <input placeholder="邮箱" value="{{email}}" maxlength="320" bindinput="email" />
+    <input placeholder="密码" value="{{password}}" password maxlength="256" bindinput="password" />
+    <button class="btn" loading="{{busy}}" disabled="{{busy}}" bindtap="login">登录</button>
+  </view>
+  <text wx:if="{{error}}" class="error">{{error}}</text>
+</view>

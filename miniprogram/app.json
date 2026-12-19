@@ -1,0 +1,28 @@
+{
+  "pages": [
+    "pages/home/index",
+    "pages/detail/index",
+    "pages/editor/index",
+    "pages/calendar/index",
+    "pages/game/index",
+    "pages/account/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "我们的时光集",
+    "navigationBarBackgroundColor": "#faf4e9",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#faf4e9"
+  },
+  "tabBar": {
+    "color": "#706159",
+    "selectedColor": "#9d493e",
+    "backgroundColor": "#fffaf3",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "时光集" },
+      { "pagePath": "pages/calendar/index", "text": "日历" },
+      { "pagePath": "pages/game/index", "text": "棋馆" },
+      { "pagePath": "pages/account/index", "text": "我的" }
+    ]
+  },
+  "sitemapLocation": "sitemap.json"
+}

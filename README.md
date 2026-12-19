@@ -11,6 +11,10 @@ longlong 和 jingjing 的照片手账，仓库沿用「西窗小记」名称。
 不上传、不跨设备，也不会自动迁到正式站。Sites 与腾讯云的账号和数据各自独立。
 临时回收站刷新即清空，重要照片请另存原图。
 
+## 微信小程序
+
+微信开发者工具导入仓库根目录即可预览示例。使用真实数据的配置见[小程序开发与部署](docs/miniprogram.md)。
+
 ## 文档
 
 | 要做什么 | 看这里 |
@@ -46,6 +50,7 @@ python3 scripts/build-offline.py ../xichuang-offline/index.html
 ## 代码目录
 
 - `demo/`：共用前端、游戏和公开示例图；`server/`：共用 API。
+- `miniprogram/`：原生小程序；与腾讯云 Web 版共用数据与业务规则。
 - `app/`：Sites 页面；`sites/`：Worker、身份、连接器与数据表；`drizzle/`：迁移。
 - `tencent/`：腾讯云适配；`scripts/`、`tests/`：构建与验证。
 - `docs/`：使用、维护与示例；`artwork/`：不进发布包的开场原图。

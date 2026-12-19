@@ -1,0 +1,5 @@
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4rpx; }
+.date-cell { min-width: 0; text-align: center; line-height: 56rpx; position: relative; }
+.selected { background: #9d493e; color: #fffaf3; border-radius: 10rpx; }
+.dot { position: absolute; font-size: 22rpx; bottom: -12rpx; left: 46%; }
+.record { border-top: 1rpx solid #eadbcd; padding: 16rpx 0; margin: 10rpx 0; }

@@ -1,0 +1,87 @@
+<view class="wrap">
+  <text class="kicker">把 日 子 圈 起 来</text>
+  <text class="heading">共同日历</text>
+  <text wx:if="{{error}}" class="error">{{error}}。另有改动时，请先刷新再提交。</text>
+  <view class="card">
+    <view class="row between">
+      <button class="btn secondary" bindtap="prev">上月</button>
+      <text class="title">{{month}}</text>
+      <button class="btn secondary" bindtap="next">下月</button>
+    </view>
+    <view class="week">
+      <text class="date-cell muted" wx:for="{{dayNames}}" wx:key="*this">{{item}}</text>
+      <view class="date-cell {{day === item.day ? 'selected' : ''}}" wx:for="{{calendar}}"
+        wx:key="key" data-day="{{item.day}}" bindtap="pick">
+        {{item.label}}<text wx:if="{{item.hasItems}}" class="dot">•</text>
+      </view>
+    </view>
+  </view>
+  <view class="row">
+    <button wx:if="{{connected}}" class="btn secondary" bindtap="refresh" disabled="{{busy}}">
+      刷新
+    </button>
+    <button wx:if="{{connected && !perms.notesCreate && error}}" class="btn secondary"
+      bindtap="account">我的账户</button>
+  </view>
+  <view class="card">
+    <text class="title">{{day}} · 计划</text>
+    <view wx:for="{{dayPlans}}" wx:key="id" class="record">
+      <text>{{item.done ? '✓ ' : ''}}{{item.title}}</text>
+      <view class="muted">{{item.place}} {{item.detail}}</view>
+      <view class="row">
+        <button wx:if="{{perms.notesEdit}}" class="btn secondary" bindtap="toggle"
+          disabled="{{busy}}" data-id="{{item.id}}">{{item.done ? '取消完成' : '标记完成'}}</button>
+        <button wx:if="{{perms.notesEdit}}" class="btn secondary" bindtap="edit"
+          data-type="plan" data-id="{{item.id}}">编辑</button>
+        <button wx:if="{{perms.notesDelete}}" class="btn secondary" bindtap="remove"
+          disabled="{{busy}}" data-type="plan" data-id="{{item.id}}">删除</button>
+      </view>
+    </view>
+    <text wx:if="{{!dayPlans.length}}" class="muted">当天还没有计划。</text>
+    <button wx:if="{{perms.notesCreate}}" class="btn" bindtap="newForm" data-type="plan">
+      新增计划
+    </button>
+  </view>
+  <view class="card">
+    <text class="title">特别日子</text>
+    <view wx:for="{{upcoming}}" wx:key="id" class="record">
+      <text>{{item.name}}</text>
+      <view class="muted">{{item.target}} · {{item.countdown}}</view>
+      <view wx:if="{{perms.anniversaryManage && !item.fixed}}" class="row">
+        <button class="btn secondary" bindtap="edit" data-type="date" data-id="{{item.id}}">
+          编辑
+        </button>
+        <button wx:if="{{item.kind !== 'anniversary'}}" class="btn secondary" bindtap="remove"
+          disabled="{{busy}}" data-type="date" data-id="{{item.id}}">删除</button>
+      </view>
+    </view>
+    <button wx:if="{{perms.anniversaryManage}}" class="btn" bindtap="newForm" data-type="date">
+      新增特别日子
+    </button>
+  </view>
+  <view wx:if="{{form}}" class="card">
+    <text class="title">{{form.id ? '编辑' : '新增'}}{{form.type === 'plan' ? '计划' : '特别日子'}}</text>
+    <input placeholder="名称" value="{{form.title}}" data-field="title"
+      maxlength="{{form.type === 'plan' ? 120 : 60}}" bindinput="field" />
+    <picker mode="date" value="{{form.date}}" data-field="date" bindchange="field">
+      <view class="field">{{form.date}}</view>
+    </picker>
+    <picker range="{{kindNames}}" value="{{form.kind}}" data-field="kind" bindchange="field">
+      <view class="field">{{kindNames[form.kind]}}</view>
+    </picker>
+    <block wx:if="{{form.type === 'plan'}}">
+      <input placeholder="地点" value="{{form.place}}" data-field="place" maxlength="80"
+        bindinput="field" />
+      <textarea placeholder="详情" value="{{form.detail}}" data-field="detail" maxlength="600"
+        bindinput="field" />
+    </block>
+    <view wx:else class="row between">
+      <text>每年重复</text>
+      <switch checked="{{form.annual}}" data-field="annual" bindchange="field" />
+    </view>
+    <view class="row">
+      <button class="btn" bindtap="save" disabled="{{busy}}">保存</button>
+      <button class="btn secondary" bindtap="closeForm">取消</button>
+    </view>
+  </view>
+</view>

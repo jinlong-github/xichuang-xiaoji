@@ -7,7 +7,7 @@ import { readPhoto } from "./photos.js";
 import { updatePermissions } from "./user-permissions.js";
 import { routeRoom } from "./room.js";
 
-async function dispatch(request, env, access, path) {
+export async function dispatch(request, env, access, path) {
   const method = request.method;
   if (path === "/api/maintenance/photos" && method === "POST") {
     return maintainPhotos(env, access);

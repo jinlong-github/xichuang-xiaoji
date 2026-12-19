@@ -3,6 +3,7 @@ import { handleApi } from "../server/router.js";
 import { database, createPool } from "./postgres.js";
 import { bucket } from "./cos.js";
 import { resolveIdentity, login, logout } from "./auth.js";
+import { handleMiniApi } from "./mini-api.js";
 import { staticSite } from "./static.js";
 import { sendResponse } from "./http-response.js";
 
@@ -30,7 +31,12 @@ async function serve(input) {
   for (const key of [...headers.keys()]) if (key.startsWith("x-scf-")) headers.delete(key);
   const body = ["GET", "HEAD"].includes(input.method) ? undefined : input;
   const request = new Request(url, { method: input.method, headers, body, duplex: "half" });
-  return handleApi(request, { ...base, BUCKET });
+  const env = { ...base, BUCKET };
+  if (url.pathname.startsWith("/api/mini/")) {
+    return process.env.MINIPROGRAM_ENABLED === "1" ? handleMiniApi(request, env) :
+      new Response(null, { status: 404 });
+  }
+  return handleApi(request, env);
 }
 
 createServer(async (input, output) => {

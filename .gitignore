@@ -52,3 +52,6 @@ yarn-error.log*
 !.env.example
 
 /.generated/
+
+# WeChat DevTools machine-local settings
+/project.private.config.json

@@ -1,0 +1,2 @@
+.album { width: 100%; height: 560rpx; background: #f0e4d8; border-radius: 18rpx; }
+.photo { width: 100%; height: 100%; }
