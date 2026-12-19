@@ -1,1 +1,25 @@
-.mini-photo { width: 140rpx; height: 100rpx; border-radius: 10rpx; }
+.editor { padding-bottom: 200rpx; }
+.title-input { height: 110rpx; font-size: 39rpx; font-family: Georgia, "Songti SC", serif;
+  margin-top: 32rpx; }
+.metadata { display: flex; gap: 35rpx; font-size: 25rpx; color: #9c6a50; }
+.place { margin-top: 28rpx; font-size: 26rpx; height: 55rpx; }
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12rpx; margin: 24rpx 0; }
+.photo-item, .add-photo { height: 218rpx; border-radius: 10rpx; overflow: hidden;
+  position: relative; background: #ece3d4; margin: 0; }
+.photo-item image { width: 100%; height: 100%; }
+.add-photo { display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #a3896f; font-size: 22rpx; border: 1rpx dashed #bca58e; line-height: 1.4; padding: 12rpx; }
+.plus { display: block; font-size: 50rpx; margin-bottom: 5rpx; }
+.photo-tools { position: absolute; bottom: 0; display: flex; width: 100%;
+  background: rgba(35,25,15,.5); }
+.photo-tools button { flex: 1; color: white; background: transparent; font-size: 20rpx;
+  padding: 8rpx 0; line-height: 1.5; }
+.placeholder { font-size: 22rpx; color: #9e8a70; display: block;
+  text-align: center; padding: 60rpx 0; }
+.prose-input { min-height: 220rpx; background: transparent; border: 0;
+  border-bottom: 1rpx solid #ddd2c2;
+  border-radius: 0; padding: 10rpx 0 24rpx; }
+.privacy .caption { display: block; font-size: 20rpx; margin-top: 8rpx; max-width: 440rpx; }
+.savebar { position: fixed; left: 0; right: 0; bottom: 0; padding: 20rpx 36rpx;
+  background: rgba(250,247,240,.97); border-top: 1rpx solid #e2d7c7; }
+.savebar button { width: 100%; }

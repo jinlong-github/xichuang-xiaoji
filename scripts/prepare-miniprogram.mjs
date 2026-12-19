@@ -1,7 +1,6 @@
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 
-const names = ["markdown", "story-time", "participants", "life-model", "date-model",
-  "gomoku", "junqi"];
+const names = ["markdown", "story-time", "participants"];
 const root = new URL("../", import.meta.url);
 const dir = new URL("miniprogram/lib/shared/", root);
 const check = process.argv.includes("--check");

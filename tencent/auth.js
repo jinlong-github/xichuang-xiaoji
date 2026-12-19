@@ -49,7 +49,7 @@ async function verifyPassword(password, account) {
   }
 }
 
-export async function issueSession(request, db, native = false) {
+export async function verifiedAccount(request, db) {
   const { email, password } = await bodyJson(request, 4096);
   if (typeof email !== "string" || email.length > 320 || typeof password !== "string" ||
     password.length > 256 || !password.length) reject(400, "请填写邮箱和密码。");
@@ -58,6 +58,11 @@ export async function issueSession(request, db, native = false) {
   await throttle(db, "login:" + (account?.subject ?? "unknown"), 10);
   const verified = await verifyPassword(password, account);
   if (!verified || !account) reject(401, "邮箱或密码错误。");
+  return account;
+}
+
+export async function issueSession(request, db, native = false) {
+  const account = await verifiedAccount(request, db);
   const token = randomBytes(32).toString("base64url");
   const now = Date.now();
   const writes = await db.batch([

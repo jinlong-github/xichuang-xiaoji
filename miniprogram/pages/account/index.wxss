@@ -1,0 +1,9 @@
+.avatar { width: 90rpx; height: 90rpx; border-radius: 50%; background: #e8d9c7; color: #8f4b36;
+  line-height: 90rpx; text-align: center; font-family: serif; font-size: 39rpx;
+  margin-bottom: 24rpx; }
+.gap { margin: 24rpx 0; }
+.logout { margin: 26rpx auto 0; }
+.consent { display: flex; align-items: center; color: #8f7d6a; font-size: 23rpx;
+  margin-top: 40rpx; }
+.consent checkbox { transform: scale(.8); margin-left: -8rpx; }
+.fine-print { margin-top: 32rpx; font-size: 22rpx; }

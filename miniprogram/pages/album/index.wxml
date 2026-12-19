@@ -1,0 +1,33 @@
+<view class="screen">
+  <text class="eyebrow">COLLECTING LITTLE MOMENTS</text>
+  <text class="display">照片里，
+都是好日子。</text>
+  <text class="caption">{{!connected ? '虚构示例 · ' : ''}}不用整理成故事，也值得被记住。</text>
+  <view class="rule"></view>
+  <view wx:if="{{locked}}" class="panel">
+    <text class="caption">照片仅对有权限的账号开放。</text>
+    <button class="primary" bindtap="account">微信登录</button>
+  </view>
+  <block wx:else>
+    <view class="row between album-head">
+      <text class="section-title">照片墙</text>
+      <text class="caption">已载入 {{tiles.length}} 张</text>
+    </view>
+    <view class="grid">
+      <view wx:for="{{tiles}}" wx:key="key" class="tile" bindtap="open" data-index="{{index}}">
+        <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
+        <text wx:else class="placeholder">{{item.failed ? '点按重试' : '正在洗印…'}}</text>
+        <view class="tile-copy">
+          <text>{{item.title}}</text>
+          <text class="tile-date">{{item.date}}</text>
+        </view>
+      </view>
+    </view>
+    <page-state loading="{{busy && !tiles.length}}" error="{{error}}"
+      empty="{{!busy && !error && !tiles.length}}" title="把今天拍下来"
+      hint="小记里的照片，会一起出现在这里。" bindretry="reload" />
+    <button wx:if="{{more && !error}}" class="text-button load" disabled="{{busy}}" bindtap="more">
+      {{busy ? '正在载入…' : '载入更多照片 ↓'}}
+    </button>
+  </block>
+</view>

@@ -15,6 +15,7 @@ COPY package.json ./
 COPY demo/ demo/
 COPY server/ server/
 COPY tencent/*.js tencent/
+COPY tencent/mini/ tencent/mini/
 COPY tencent/public/ tencent/public/
 COPY --from=assets /app/dist/site/ dist/site/
 USER node

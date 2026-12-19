@@ -1,42 +1,79 @@
-<view class="wrap">
-  <text class="kicker">记 录 此 刻</text>
-  <text class="heading">写小记</text>
-  <text wx:if="{{error}}" class="error">{{error}}</text>
-  <view wx:if="{{ready}}" class="card">
-    <text class="label">标题</text>
-    <input value="{{fields.title}}" data-field="title" maxlength="180" bindinput="field" />
-    <text class="label">日期 · 北京时间</text>
-    <picker mode="date" value="{{fields.date}}" data-field="date" bindchange="field">
-      <view class="field">{{fields.date}}</view>
-    </picker>
-    <text class="label">时间（可选）</text>
-    <picker mode="time" value="{{fields.time || '12:00'}}" data-field="time" bindchange="field">
-      <view class="field">{{fields.time || '选择时间'}}</view>
-    </picker>
-    <text class="label">地点</text>
-    <input value="{{fields.place}}" data-field="place" maxlength="180" bindinput="field" />
-    <text class="label">标签（用逗号分隔）</text>
-    <input value="{{fields.tags}}" data-field="tags" maxlength="500" bindinput="field" />
-    <text class="label">正文 · 支持原有 Markdown</text>
-    <textarea value="{{fields.body}}" data-field="body" maxlength="100000" bindinput="field" />
-    <text class="label">我的回忆</text>
-    <textarea value="{{fields.mine}}" data-field="mine" maxlength="10000" bindinput="field" />
-    <text class="label">你的回忆</text>
-    <textarea value="{{fields.yours}}" data-field="yours" maxlength="10000" bindinput="field" />
-    <text wx:if="{{storedCount}}" class="muted">原有 {{storedCount}} 张照片。要移除照片，请删除正文中的对应图片引用。</text>
-    <view wx:for="{{fresh}}" wx:key="name" class="row between">
-      <image class="mini-photo" src="{{item.local}}" mode="aspectFill" />
-      <button class="btn secondary" data-i="{{index}}" bindtap="discard" disabled="{{busy}}">
-        移除
+<view class="screen editor">
+  <text class="eyebrow">A PAGE FOR US</text>
+  <text class="display">{{fields.revision ? '再添一笔回忆。' : '今天，想记住什么？'}}</text>
+  <text class="caption">{{draftStatus}}</text>
+  <page-state loading="{{busy && !ready}}" error="{{!ready ? error : ''}}" />
+  <block wx:if="{{ready}}">
+    <input class="title-input" value="{{fields.title}}" placeholder="给这页回忆起个名字"
+      data-field="title" bindinput="field" maxlength="180" disabled="{{busy}}" />
+    <view class="metadata">
+      <picker mode="date" value="{{fields.date}}" data-field="date" bindchange="field">
+        <text>◷ {{fields.date}}</text>
+      </picker>
+      <picker mode="time" value="{{fields.time || '12:00'}}" data-field="time" bindchange="field">
+        <text>{{fields.time || '添加时间'}}</text>
+      </picker>
+    </view>
+    <input class="place" value="{{fields.place}}" placeholder="⌖ 在什么地方？（可选）"
+      data-field="place" bindinput="field" maxlength="180" disabled="{{busy}}" />
+    <view class="rule"></view>
+    <view class="row between">
+      <text class="section-title">这一刻的照片</text>
+      <text class="caption">{{photos.length}} / 8</text>
+    </view>
+    <view class="photo-grid">
+      <view class="photo-item" wx:for="{{photos}}" wx:key="key">
+        <image wx:if="{{item.local || item.src}}" src="{{item.local || item.src}}"
+          mode="aspectFill" />
+        <text wx:else class="placeholder">已有照片</text>
+        <view class="photo-tools" wx:if="{{permissions.photosManage || !connected}}">
+          <button wx:if="{{index > 0}}" data-index="{{index}}" catchtap="movePhoto"
+            disabled="{{busy}}">前移</button>
+          <button data-index="{{index}}" catchtap="removePhoto" disabled="{{busy}}">移除</button>
+        </view>
+      </view>
+      <button wx:if="{{photos.length < 8 && (permissions.photosManage || !connected)}}"
+        class="add-photo" bindtap="choose" disabled="{{busy}}">
+        <text class="plus">＋</text><text>选几张照片</text>
       </button>
     </view>
-    <button wx:if="{{canUpload}}" class="btn secondary" bindtap="choose" disabled="{{busy}}">
-      添加照片
-    </button>
-    <view class="row between" wx:if="{{canPublish}}">
-      <text>公开小记（默认私密）</text>
-      <switch checked="{{fields.published}}" bindchange="published" color="#9d493e" />
+    <text class="caption">单张不超过 8 MiB，失败可继续上传；第一张是封面。</text>
+    <block wx:if="{{!fields.raw}}">
+      <text class="label">LONGLONG 的回忆</text>
+      <textarea class="field prose-input" placeholder="写下当时的心情，或者一个想记住的小细节…"
+        value="{{fields.mine}}" data-field="mine" bindinput="field" maxlength="100000"
+        disabled="{{busy}}" auto-height />
+      <text class="label">JINGJING 的回忆</text>
+      <textarea class="field prose-input" placeholder="也给另一种视角留一点位置。"
+        value="{{fields.yours}}" data-field="yours" bindinput="field" maxlength="100000"
+        disabled="{{busy}}" auto-height />
+    </block>
+    <block wx:else>
+      <text class="label">原始 Markdown 正文</text>
+      <text class="caption">这是导入的小记，保留原格式；已移除的配图引用会在保存时一并清理。</text>
+      <textarea class="field prose-input" value="{{fields.body}}" data-field="body"
+        bindinput="field" maxlength="100000" disabled="{{busy}}" auto-height />
+    </block>
+    <text class="label">标签 · 可选</text>
+    <input class="field" placeholder="用逗号分隔，比如：旅行，日常"
+      value="{{fields.tags}}" data-field="tags" bindinput="field" maxlength="500"
+      disabled="{{busy}}" />
+    <view class="privacy panel row between">
+      <view><text>{{fields.published ? '公开小记' : '只属于我们'}}</text>
+        <text class="caption">默认私密；公开后，站点访客也可能看到。</text></view>
+      <switch wx:if="{{permissions.notesPublish}}" checked="{{fields.published}}"
+        color="#9c4a39" bindchange="published" disabled="{{busy}}" />
     </view>
-    <button class="btn" loading="{{busy}}" disabled="{{busy}}" bindtap="save">保存</button>
-  </view>
+    <text wx:if="{{conflict}}" class="error">
+      另一端已修改原小记。这份草稿未覆盖它，请先核对最新内容。
+    </text>
+    <text wx:if="{{error}}" class="error">{{error}}</text>
+    <text wx:if="{{busy}}" class="caption">{{progress}}</text>
+    <button class="text-button" bindtap="discard" disabled="{{busy}}">丢弃这份本机草稿</button>
+    <view class="savebar safe-bottom">
+      <button class="primary" bindtap="submit" loading="{{busy}}" disabled="{{busy || conflict}}">
+        {{connected ? '保存这一页' : '示例模式 · 不上传'}}
+      </button>
+    </view>
+  </block>
 </view>

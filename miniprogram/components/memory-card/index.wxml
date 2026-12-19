@@ -1,0 +1,17 @@
+<view class="memory">
+  <view wx:if="{{note.assets.length}}" class="cover" bindtap="open">
+    <image wx:if="{{src}}" src="{{src}}" mode="aspectFill" />
+    <text wx:elif="{{!photoError}}" class="waiting">正在洗印这张回忆…</text>
+    <view wx:else class="waiting" catchtap="load">照片未加载 · 点此重试</view>
+    <text class="count">{{note.assets.length}} 张照片</text>
+  </view>
+  <view class="copy" bindtap="open">
+    <text class="meta">{{note.date}}<text wx:if="{{note.place}}"> · {{note.place}}</text></text>
+    <text class="title">{{note.title}}</text>
+    <text class="excerpt">{{note.excerpt}}</text>
+    <view class="footer">
+      <text>{{note.published ? '公开小记' : '只属于我们'}}</text>
+      <text>翻开这页 ↗</text>
+    </view>
+  </view>
+</view>

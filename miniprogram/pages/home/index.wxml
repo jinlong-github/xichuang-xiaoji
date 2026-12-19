@@ -1,29 +1,41 @@
-<view class="wrap">
-  <text class="kicker">西 窗 小 记</text>
-  <text class="heading">我们的时光集</text>
-  <text class="subtitle">把想念、照片和日常，留在同一本手账里。</text>
-  <view wx:if="{{!connected}}" class="card muted">示例预览 · 内容为虚构，不上传或同步。</view>
-  <view wx:elif="{{!signedIn}}" class="card">
-    <text class="subtitle">登录后查看已有小记。</text>
-    <button class="btn" bindtap="account">去登录</button>
+<view class="screen">
+  <view class="masthead">
+    <view><text class="eyebrow">XICHUANG · OUR DAYS</text>
+      <text class="display">慢慢过日子，
+好好记下来。</text></view>
+    <text class="seal">西窗
+小记</text>
   </view>
-  <view wx:if="{{!connected || signedIn}}" class="row">
-    <input placeholder="搜索标题、日期、地点或正文" value="{{query}}" bindinput="query" />
-    <button wx:if="{{canCreate}}" class="btn" bindtap="create">＋ 写小记</button>
+  <text class="caption">那些不起眼的瞬间，后来都闪着光。</text>
+  <view wx:if="{{!connected}}" class="demo">示例手账 · 虚构故事，不会上传或同步</view>
+  <view class="welcome" wx:if="{{locked}}">
+    <text class="section-title">回忆在这里等你</text>
+    <text class="caption">登录后，翻开属于你们的照片和小记。</text>
+    <button class="primary" bindtap="account">微信登录</button>
   </view>
-  <text wx:if="{{error}}" class="error">{{error}}</text>
-  <text wx:if="{{busy}}" class="muted">正在读取小记…</text>
-  <text wx:if="{{!busy && !error && (signedIn || !connected) && !cards.length}}" class="muted">
-    {{query ? '没有匹配的小记' : '这里还没有小记'}}
-  </text>
-  <view wx:for="{{cards}}" wx:key="id" class="card entry" bindtap="open" data-id="{{item.id}}">
-    <image wx:if="{{item.cover}}" class="cover" src="{{item.cover}}" mode="aspectFill" />
-    <view class="row between">
-      <text class="muted">{{item.date}} {{item.place}}</text>
-      <text class="muted">{{item.published ? '公开' : '私密'}}</text>
+  <block wx:else>
+    <view class="searchbar">
+      <text class="search-icon">⌕</text>
+      <input placeholder="寻找一个日子、一处地方…" value="{{query}}" bindinput="query"
+        bindconfirm="search" confirm-type="search" maxlength="120" />
+      <button wx:if="{{query}}" class="text-button" bindtap="clear">清除</button>
+      <button wx:else class="text-button" bindtap="search">寻找</button>
     </view>
-    <text class="title">{{item.title}}</text>
-    <view class="excerpt">{{item.excerpt}}</view>
-    <text wx:if="{{item.photoCount}}" class="muted">{{item.photoCount}} 张照片</text>
-  </view>
+    <view class="section-head row between">
+      <text class="section-title">{{query ? '找到的回忆' : '最近的回忆'}}</text>
+      <button wx:if="{{permission.notesCreate || !connected}}" class="text-button"
+        bindtap="compose">
+        ＋ 写小记
+      </button>
+    </view>
+    <memory-card wx:for="{{rows}}" wx:key="id" note="{{item}}" bindopen="open" />
+    <page-state loading="{{busy && !rows.length}}" error="{{error}}"
+      empty="{{!busy && !error && !rows.length}}"
+      title="{{query ? '这次没有找到' : '第一页，留给今天'}}"
+      hint="{{query ? '换个词，再找找看。' : '写下第一篇小记，让回忆从这里开始。'}}" bindretry="reload" />
+    <button wx:if="{{more && !error}}" class="text-button load" disabled="{{busy}}" bindtap="more">
+      {{busy ? '正在翻页…' : '再往前翻一页 ↓'}}
+    </button>
+    <text wx:if="{{!more && rows.length}}" class="end">— 回忆不必多，珍贵就好 —</text>
+  </block>
 </view>

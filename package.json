@@ -16,9 +16,11 @@
     "build:tencent": "npm run build:assets && npm install --prefix tencent --omit=dev --ignore-scripts --no-package-lock",
     "start": "node tencent/server.js",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "test:tencent": "node --test tencent/integration.test.js",
+    "test:tencent": "node --test tencent/*.test.js",
     "test": "node --test tests/*.test.*",
-    "regression": "node scripts/regression.mjs"
+    "regression": "node scripts/regression.mjs",
+    "test:miniprogram": "node --test tests/miniprogram*.test.mjs",
+    "build:miniprogram": "node scripts/prepare-miniprogram.mjs && node scripts/check-miniprogram.mjs"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

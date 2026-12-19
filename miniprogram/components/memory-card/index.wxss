@@ -1,0 +1,15 @@
+.memory { background: #fffcf6; border: 1rpx solid #e7dfd3; border-radius: 18rpx;
+  overflow: hidden; margin: 0 0 28rpx; }
+.cover { height: 380rpx; position: relative; background: #e8e1d5; }
+.cover image { width: 100%; height: 100%; }
+.waiting { position: absolute; top: 45%; width: 100%; text-align: center;
+  color: #9b8a76; font-size: 24rpx; }
+.count { position: absolute; bottom: 20rpx; right: 20rpx; background: rgba(45,35,25,.5);
+  color: #fff; font-size: 20rpx; padding: 8rpx 14rpx; border-radius: 24rpx; }
+.copy { padding: 28rpx; }
+.meta { font-size: 20rpx; color: #a08c78; letter-spacing: 2rpx; }
+.title { display: block; font-family: Georgia, "Songti SC", serif; font-size: 39rpx;
+  color: #3c322a; margin: 13rpx 0; line-height: 1.4; }
+.excerpt { display: block; color: #8d8073; font-size: 25rpx; line-height: 1.65; }
+.footer { display: flex; justify-content: space-between; border-top: 1rpx solid #ede6da;
+  margin-top: 25rpx; padding-top: 20rpx; font-size: 20rpx; color: #9c4a39; }

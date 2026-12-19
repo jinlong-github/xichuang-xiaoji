@@ -1,1 +1,5 @@
-{"enablePullDownRefresh":true}
+{
+  "navigationBarTitleText": "我们的时光集",
+  "enablePullDownRefresh": true,
+  "usingComponents": { "memory-card": "/components/memory-card/index" }
+}

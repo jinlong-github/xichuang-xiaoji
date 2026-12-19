@@ -1,34 +1,45 @@
-<view class="wrap">
-  <text class="kicker">相 册 小 记</text>
-  <text wx:if="{{error}}" class="error">{{error}}</text>
-  <text wx:if="{{busy && !note}}" class="muted">正在读取…</text>
+<view class="detail">
+  <page-state loading="{{busy && !note}}" error="{{error}}" bindretry="reload" />
   <block wx:if="{{note}}">
-    <text class="heading">{{note.title}}</text>
-    <text class="subtitle">{{note.date}} {{note.time}} · {{note.place || '未填写地点'}}</text>
-    <view class="row" wx:if="{{note.tags.length}}">
-      <text wx:for="{{note.tags}}" wx:key="*this" class="muted">#{{item}}</text>
+    <view wx:if="{{photos.length}}" class="album">
+      <swiper current="{{current}}" bindchange="swipe" class="photos">
+        <swiper-item wx:for="{{photos}}" wx:key="id">
+          <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" bindtap="preview"
+            data-index="{{index}}" />
+          <view wx:else class="missing" bindtap="preview" data-index="{{index}}">
+            {{item.failed ? '照片没有加载成功，点此重试' : '正在洗印这张回忆…'}}
+          </view>
+        </swiper-item>
+      </swiper>
+      <view class="photo-counter">{{current + 1}} / {{photos.length}} · 点按看原图</view>
     </view>
-    <view wx:if="{{note.body}}" class="card body">{{note.body}}</view>
-    <view wx:if="{{note.fields.mine}}" class="card">
-      <text class="title">我的回忆</text><view class="body">{{note.fields.mine}}</view>
-    </view>
-    <view wx:if="{{note.fields.yours}}" class="card">
-      <text class="title">你的回忆</text><view class="body">{{note.fields.yours}}</view>
-    </view>
-    <swiper wx:if="{{photos.length}}" class="album" indicator-dots="{{photos.length > 1}}">
-      <swiper-item wx:for="{{photos}}" wx:key="index">
-        <image src="{{item.src}}" class="photo" mode="aspectFit" bindtap="preview"
-          data-index="{{item.index}}" />
-      </swiper-item>
-    </swiper>
-    <text wx:if="{{photoError}}" class="error">有照片未能加载。</text>
-    <view class="row">
-      <button wx:if="{{canEdit}}" class="btn secondary" bindtap="edit" disabled="{{busy}}">
-        编辑
-      </button>
-      <button wx:if="{{canDelete}}" class="btn secondary" bindtap="remove" disabled="{{busy}}">
-        删除
-      </button>
+    <view class="screen">
+      <text class="eyebrow">{{note.date}} {{note.time}}</text>
+      <text class="display">{{note.title}}</text>
+      <view class="row between">
+        <text class="caption">⌖ {{note.place || '在一起的某个地方'}}</text>
+        <text class="pill">{{note.published ? '公开小记' : '只属于我们'}}</text>
+      </view>
+      <view class="tags"><text wx:for="{{note.tags}}" wx:key="*this"># {{item}}</text></view>
+      <view class="rule"></view>
+      <block wx:if="{{note.fields}}">
+        <view class="voice" wx:if="{{note.fields.mine}}">
+          <text class="speaker">LONGLONG 的回忆</text>
+          <text class="prose" selectable>{{note.fields.mine}}</text>
+        </view>
+        <view class="voice second" wx:if="{{note.fields.yours}}">
+          <text class="speaker">JINGJING 的回忆</text>
+          <text class="prose" selectable>{{note.fields.yours}}</text>
+        </view>
+      </block>
+      <text wx:else class="prose" selectable>{{note.body}}</text>
+      <view class="row between actions" wx:if="{{canEdit || canDelete}}">
+        <button wx:if="{{canEdit}}" class="secondary" bindtap="edit">编辑这一页</button>
+        <button wx:if="{{canDelete}}" class="text-button" bindtap="remove" disabled="{{busy}}">
+          删除小记
+        </button>
+      </view>
+      <text class="end">把小事，写成我们的故事。</text>
     </view>
   </block>
 </view>

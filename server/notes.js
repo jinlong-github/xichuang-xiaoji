@@ -20,12 +20,18 @@ function outputNote(row, photos, compact) {
   return note;
 }
 
-async function visibleNotes(env, subject, cursor) {
+async function visibleNotes(env, subject, cursor, search, pageSize) {
   const after = cursor ? " AND (created_at<? OR (created_at=? AND id>?))" : "";
   const values = cursor ? [cursor.created_at, cursor.created_at, cursor.id] : [];
-  const sql = "SELECT * FROM access_notes WHERE (published=1 OR " + writer + ")" + after +
+  const match = search ? " AND lower(source) LIKE ?" : "";
+  const term = search ? ["%" + search.toLowerCase()
+    .replaceAll("!", "!!").replaceAll("%", "!%").replaceAll("_", "!_") + "%"] : [];
+  const condition = match ? match + " ESCAPE '!'" : "";
+  const sql = "SELECT * FROM access_notes WHERE (published=1 OR " + writer + ")" +
+    condition + after +
     " ORDER BY created_at DESC,id LIMIT ?";
-  return (await statement(env.DB, sql, subject, ...values, notePageSize + 1).all()).results;
+  const result = await statement(env.DB, sql, subject, ...term, ...values, pageSize + 1).all();
+  return result.results;
 }
 
 async function visiblePhotoGroups(env, subject, rows) {
@@ -41,34 +47,48 @@ async function visiblePhotoGroups(env, subject, rows) {
   return grouped;
 }
 
-export async function listNotes(request, env, access) {
+function noteCard(note) {
+  const { id, title, date, time = "", place, tags, published, assets } = note;
+  const excerpt = (note.fields?.mine || note.body || "")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/^#+\s*/gm, "").trim().slice(0, 90);
+  return { id, title, date, time, place, tags, published, assets, excerpt };
+}
+
+export async function listNotes(request, env, access, cards = false) {
   const query = new URL(request.url).searchParams;
   const cursor = validateDomain(() => parseNoteCursor(query.get("cursor")));
   const subject = access.user?.id || "";
-  const rows = await visibleNotes(env, subject, cursor);
-  const page = rows.slice(0, notePageSize);
-  const nextCursor = rows.length > notePageSize ? noteCursor(page.at(-1)) : null;
+  const search = (query.get("q") || "").trim();
+  if (search.length > 120) reject(400, "搜索词最多 120 字。");
+  const pageSize = cards ? 12 : notePageSize;
+  const rows = await visibleNotes(env, subject, cursor, search, pageSize);
+  const page = rows.slice(0, pageSize);
+  const nextCursor = rows.length > pageSize ? noteCursor(page.at(-1)) : null;
   if (!page.length) return json({ notes: [], nextCursor });
   const grouped = await visiblePhotoGroups(env, subject, page);
-  const compact = request.headers.get("X-Journal-Format") === "compact";
+  const compact = !cards && request.headers.get("X-Journal-Format") === "compact";
   const notes = page.map(row => outputNote(row, grouped.get(row.id) || [], compact));
-  return json({ notes, nextCursor });
+  return json({ notes: cards ? notes.map(noteCard) : notes, nextCursor });
 }
 
 function noteWrite(env, data, access) {
   const now = Date.now();
+  const guard = data.claimGuard || { sql: "1=1", values: [] };
+  const permitted = permissionGuard(data.required) + " AND (" + guard.sql + ")";
   const values = [data.path, data.note.source, JSON.stringify(data.fields), data.revision,
     Number(data.published), access.user.id, now];
   if (data.expected) {
     const sql = "UPDATE access_notes SET path=?,source=?,fields_json=?,revision=?,published=?," +
-      "updated_by=?,updated_at=? WHERE id=? AND revision=? AND " + permissionGuard(data.required);
-    return statement(env.DB, sql, ...values, data.id, data.expected, access.user.id);
+      "updated_by=?,updated_at=? WHERE id=? AND revision=? AND " + permitted;
+    return statement(env.DB, sql, ...values, data.id, data.expected,
+      access.user.id, ...guard.values);
   }
   const sql = "INSERT INTO access_notes " +
     "(path,source,fields_json,revision,published,updated_by,updated_at,id,created_by,created_at) " +
-    "SELECT ?,?,?,?,?,?,?,?,?,? WHERE " + permissionGuard(data.required) +
+    "SELECT ?,?,?,?,?,?,?,?,?,? WHERE " + permitted +
     " ON CONFLICT DO NOTHING";
-  return statement(env.DB, sql, ...values, data.id, access.user.id, now, access.user.id);
+  return statement(env.DB, sql, ...values, data.id, access.user.id, now,
+    access.user.id, ...guard.values);
 }
 
 function photoWrites(env, data) {
@@ -100,7 +120,8 @@ async function persistNote(env, data, access) {
   let result;
   try {
     result = await env.DB.batch([noteWrite(env, data, access),
-      ...jobs, ...photoWrites(env, data), noteAudit(env, data, access)]);
+      ...jobs, ...photoWrites(env, data), noteAudit(env, data, access),
+      ...(data.extraWrites || [])]);
   } catch (error) {
     // A lost COMMIT acknowledgement can leave the new rows durably committed.
     if (!error.commitUncertain) await discardUploads(env, saved);
@@ -118,6 +139,12 @@ export async function putNote(request, env, access, identifier) {
   requireWrite(access);
   const id = noteIdentifier(identifier);
   const data = await noteInput(request, env, id);
+  return putValidatedNote(request, env, access, data);
+}
+
+export async function putValidatedNote(request, env, access, data) {
+  requireWrite(access);
+  const id = data.id;
   data.required = await notePermissions(env, data);
   requirePermissions(access, data.required);
   if (!await persistNote(env, data, access)) {
@@ -160,4 +187,14 @@ export async function deleteNote(request, env, access, identifier) {
   }
   await drainPhotos(env);
   return json({ deleted: id });
+}
+
+export async function getNote(env, access, identifier) {
+  const id = noteIdentifier(identifier);
+  const subject = access.user?.id || "";
+  const row = await statement(env.DB, "SELECT * FROM access_notes WHERE id=? AND " +
+    "(published=1 OR " + writer + ")", id, subject).first();
+  if (!row) reject(404, "小记不存在或无权查看。");
+  const groups = await visiblePhotoGroups(env, subject, [row]);
+  return json({ note: outputNote(row, groups.get(id) || [], false) });
 }

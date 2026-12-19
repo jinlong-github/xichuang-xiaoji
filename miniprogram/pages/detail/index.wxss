@@ -1,2 +1,16 @@
-.album { width: 100%; height: 560rpx; background: #f0e4d8; border-radius: 18rpx; }
-.photo { width: 100%; height: 100%; }
+.album { position: relative; }
+.photos { height: 700rpx; background: #e5ddce; }
+.photos image { width: 100%; height: 100%; }
+.missing { padding: 260rpx 30rpx; text-align: center; color: #9b866e; }
+.photo-counter { position: absolute; right: 26rpx; bottom: 28rpx;
+  background: rgba(35,30,22,.55); color: #fff6e9; border-radius: 30rpx;
+  font-size: 21rpx; padding: 12rpx 20rpx; }
+.tags { display: flex; gap: 18rpx; margin: 24rpx 0; color: #a0846b; font-size: 22rpx; }
+.voice { margin: 0 0 44rpx; padding-left: 26rpx; border-left: 3rpx solid #ac7159; }
+.voice.second { border-color: #a5a38b; }
+.speaker { display: block; color: #9c735e; font-size: 20rpx; letter-spacing: 2rpx;
+  margin-bottom: 18rpx; }
+.prose { display: block; white-space: pre-wrap; font-size: 30rpx; line-height: 1.9;
+  color: #51473d; word-break: break-all; }
+.actions { margin: 70rpx 0 30rpx; }
+.end { display: block; color: #b1a28e; text-align: center; font-size: 21rpx; margin: 50rpx 0; }

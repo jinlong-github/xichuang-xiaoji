@@ -1,71 +1,172 @@
+import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import test from "node:test";
-import game from "../miniprogram/lib/game.js";
-import calendar from "../miniprogram/lib/calendar.js";
-import { multipart, maxPayload } from "../miniprogram/lib/multipart.js";
-import { parseNote, createMarkdown } from "../miniprogram/lib/shared/markdown.js";
+import { harness } from "./miniprogram-harness.mjs";
 
 const root = new URL("../", import.meta.url);
-const read = path => readFile(new URL(path, root), "utf8");
+const plain = value => JSON.parse(JSON.stringify(value));
 
-test("developer tools and tab pages are importable, with native view bindings", async () => {
-  const config = JSON.parse(await read("project.config.json"));
-  const app = JSON.parse(await read("miniprogram/app.json"));
-  assert.equal(config.compileType, "miniprogram");
-  for (const tab of app.tabBar.list) assert.ok(app.pages.includes(tab.pagePath));
-  for (const page of app.pages) {
-    const prefix = config.miniprogramRoot + page;
-    const view = await read(prefix + ".wxml");
-    const source = await read(prefix + ".js");
-    assert.match(source, /\bPage\(/);
-    for (const [, handler] of view.matchAll(/bind\w+="(\w+)"/g)) {
-      assert.match(source, new RegExp("\\b" + handler + "\\("));
-    }
-  }
-});
-
-test("native build keeps common Web business logic in sync", () => {
+test("native entrypoints, handlers, models, and syntax validate without a framework build", () => {
   execFileSync(process.execPath, ["scripts/prepare-miniprogram.mjs", "--check"], { cwd: root });
+  execFileSync(process.execPath, ["scripts/check-miniprogram.mjs"], { cwd: root });
 });
 
-test("UTF-8 multipart sends private notes and photo bytes to the existing parser", async () => {
-  const source = createMarkdown({ title: "西窗 🌿", date: "2026-01-02", place: "海边", tags: [],
-    body: "留下一张照片。\n![](photo.png)" });
-  const note = { source, path: "entry.md", published: false,
-    assets: [{ path: "photo.png", field: "photo0" }], revision: null };
-  const bytes = Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  const file = { field: "photo0", extension: "png", type: "image/png", buffer: bytes.buffer };
-  const form = multipart(note, [file], "example-boundary");
-  const response = new Response(form.data, { headers: { "content-type": form.type } });
-  const parsed = await response.formData();
-  assert.deepEqual(JSON.parse(parsed.get("note")), note);
-  assert.deepEqual(new Uint8Array(await parsed.get("photo0").arrayBuffer()), bytes);
-  assert.equal(parseNote("entry.md", source).photos[0].path, "photo.png");
-  assert.throws(() => multipart(note, [{ ...file, buffer: new ArrayBuffer(maxPayload) }],
-    "example-boundary"), /最多 7 MiB/);
+test("demo home and album expose actual native page flows, not a web-view", async () => {
+  const h = harness();
+  const home = h.open("home");
+  await home.reload();
+  assert.equal(home.data.rows.length, 3);
+  home.query({ detail: { value: "咖啡" } });
+  await home.search();
+  assert.equal(home.data.rows.length, 1);
+  await home.clear();
+  assert.equal(home.data.rows.length, 3);
+  const album = h.open("album");
+  await album.reload();
+  assert.equal(album.data.tiles.length, 4);
+  assert.ok(album.data.tiles.every(tile => tile.src.startsWith("/assets/")));
 });
 
-test("native board reuses Gomoku win rules and masks unturned Junqi pieces", () => {
-  let state = game.start("gomoku");
-  for (const index of [0, 15, 1, 16, 2, 17, 3, 18, 4]) {
-    state = game.apply("gomoku", state, game.action("gomoku", state, -1, index)).state;
-  }
-  assert.equal(game.summary("gomoku", state), "黑棋获胜");
-  assert.equal(game.boardView("gomoku", state).filter(cell => cell.line).length, 5);
-  const junqi = game.start("junqi");
-  assert.ok(game.boardView("junqi", junqi).every(cell => cell.style === "hidden"));
-  const flip = game.apply("junqi", junqi, game.action("junqi", junqi, -1, 0));
-  assert.ok(flip.state.board[0].faceUp);
+test("editor preserves imported Markdown and relative photos, removes only selected local refs",
+() => {
+  const model = harness().load("lib/editor-model");
+  const original = { id: "id", path: "journal/one.md", revision: "r1", title: "原题",
+    date: "2026-01-01", tags: [], body: "原文\n![保留](../keep.jpg)\n![移除](drop.jpg)",
+    published: false };
+  const fields = model.initial(original);
+  const data = model.payload(fields, [{ id: "k", path: "keep.jpg" },
+    { upload: { id: "new" }, path: "journal/new.jpg" }]);
+  assert.ok(data.source.includes("![保留](../keep.jpg)"));
+  assert.ok(!data.source.includes("![移除]"));
+  assert.ok(data.source.includes("![小记配图](new.jpg)"));
+  assert.equal(data.revision, "r1");
+  assert.equal(data.fields, null);
+  assert.deepEqual(plain(data.assets), [{ id: "k" }, { id: "new" }]);
 });
 
-test("calendar marks selected date and recurring leap-day occurrences", () => {
-  const item = { id: "ann", name: "纪念日", kind: "anniversary",
-    month: 2, day: 29, repeat: "annual" };
-  const plan = { id: "p", date: "2025-02-28" };
-  const view = calendar.view("2025-02", plan.date, [plan], [item]);
-  assert.deepEqual(view.dayPlans, [plan]);
-  assert.ok(view.calendar.find(cell => cell.day === plan.date).hasItems);
-  assert.equal(calendar.editDate(item, 2025).date, "2000-02-29");
+test("structured editor retains both writers, privacy and photo order without duplicate prose",
+() => {
+  const h = harness(), model = h.load("lib/editor-model");
+  const fields = { ...model.initial(), title: "一起看海", mine: "L 的回忆", yours: "J 的回忆" };
+  const result = model.payload(fields, [{ id: "one", path: "one.jpg" },
+    { id: "two", path: "two.jpg" }]);
+  assert.equal(result.published, false);
+  assert.equal(result.revision, null);
+  assert.equal(result.source.match(/L 的回忆/g).length, 1);
+  assert.ok(result.source.indexOf("one.jpg") < result.source.indexOf("two.jpg"));
+  assert.throws(() => model.payload({ ...fields, mine: "", yours: "" }, []), /至少/);
+});
+
+test("drafts are isolated by account and clear only that account's persisted photos", () => {
+  const h = harness({ connected: true });
+  const api = h.load("lib/transport"), drafts = h.load("lib/drafts");
+  const session = subject => ({ subject, token: subject.repeat(43),
+    expiresAt: Date.now() + 100000 });
+  api.store(session("a"));
+  drafts.save("new", { fields: { mine: "私密 A" }, photos: [] });
+  api.store(session("b"));
+  assert.equal(drafts.read("new"), null);
+  drafts.save("new", { fields: { mine: "私密 B" }, photos: [] });
+  drafts.clearAccount();
+  assert.equal(drafts.read("new"), null);
+  api.store(session("a"));
+  assert.equal(drafts.read("new").fields.mine, "私密 A");
+});
+
+test("stale network results are rejected after an account switch", async () => {
+  let finish;
+  const h = harness({ connected: true, wx: { request: options => { finish = options.success; } } });
+  const api = h.load("lib/transport");
+  api.store({ token: "a".repeat(43), subject: "a", expiresAt: Date.now() + 100000 });
+  const pending = api.request("/notes");
+  api.store({ token: "b".repeat(43), subject: "b", expiresAt: Date.now() + 100000 });
+  finish({ statusCode: 200, data: { notes: [{ title: "A only" }] } });
+  await assert.rejects(pending, /账号已变化/);
+});
+
+test("failed upload retry reuses the checkpoint, stable note ID, and revision", async () => {
+  const calls = [], checkpoints = [];
+  let failures = 1;
+  const api = { scope: () => "owner", upload: async (path, form, progress) => {
+    calls.push({ path, form });
+    if (path === "second" && failures--) throw Error("offline");
+    progress({ progress: 100 });
+    return { id: path, path: form.path, expiresAt: Date.now() + 1000000 };
+  }, request: async (url, options) => {
+    calls.push({ url, options });
+    return { note: { id: "draft:one" } };
+  }};
+  const h = harness({ overrides: { "lib/transport.js": api } });
+  const model = h.load("lib/editor-model"), saver = h.load("lib/save-note");
+  const fields = { ...model.initial(), id: "draft:one", title: "hello", mine: "mine" };
+  const photos = [{ local: "first", path: "first.jpg" }, { local: "second", path: "second.jpg" }];
+  await assert.rejects(saver.save(fields, photos, () => {},
+    checkpoint => checkpoints.push(plain(checkpoint))), /offline/);
+  await saver.save(fields, checkpoints[0], () => {}, () => {});
+  assert.equal(calls.filter(call => call.path === "first").length, 1);
+  const write = calls.find(call => call.url);
+  assert.equal(write.url, "/notes/draft%3Aone");
+  assert.equal(write.options.data.revision, null);
+});
+
+test("photo selection obtains privacy consent before opening album and persists selected files",
+async () => {
+  const order = [];
+  const h = harness({ wx: {
+    requirePrivacyAuthorize: ({ success }) => { order.push("privacy"); success(); },
+    chooseMedia: ({ success }) => {
+      order.push("choose"); success({ tempFiles: [{ size: 100, tempFilePath: "tmp" }] });
+    },
+    getImageInfo: ({ success }) => success({ type: "jpeg", width: 100, height: 100 }),
+    saveFile: ({ success }) => { order.push("persist"); success({ savedFilePath: "saved" }); }
+  } });
+  const photos = await h.load("lib/pick-photo").pick(1, "dir/note.md");
+  assert.deepEqual(order, ["privacy", "choose", "persist"]);
+  assert.equal(photos[0].local, "saved");
+  assert.ok(photos[0].path.startsWith("dir/"));
+});
+
+test("server conflict keeps draft intact and never silently retries with a newer revision",
+async () => {
+  const calls = [];
+  const h = harness({ overrides: { "lib/transport.js": {
+    scope: () => "a", request: async (url, data) => {
+      calls.push({ url, data }); throw Object.assign(Error("conflict"), { status: 409 });
+    }
+  } } });
+  const fields = { ...h.load("lib/editor-model").initial(), title: "test", mine: "text",
+    revision: "old" };
+  const save = h.load("lib/save-note").save;
+  await assert.rejects(save(fields, [], () => {}, () => {}), { status: 409 });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].data.data.revision, "old");
+});
+
+test("a lost save response reconciles structured fields without duplicate writes", async () => {
+  let actual, requests = 0;
+  const h = harness({ overrides: { "lib/transport.js": {
+    scope: () => "a", connected: true,
+    request: async (url, options) => {
+      if (!options) return { note: actual };
+      requests++;
+      actual = { id: "draft:one", source: options.data.source, published: false,
+        fields: { ...options.data.fields, title: "标题", date: "2026-01-01", place: "" } };
+      throw Error("response lost");
+    }
+  } } });
+  const fields = { ...h.load("lib/editor-model").initial(), id: "draft:one",
+    title: "标题", mine: "不会重复", date: "2026-01-01" };
+  const note = await h.load("lib/save-note").save(fields, [], () => {}, () => {});
+  assert.equal(note.id, fields.id);
+  assert.equal(requests, 1);
+});
+
+test("feed cards omit full Markdown and large structured fields from setData payloads", () => {
+  const note = { id: "big", title: "big", date: "2026-01-01", place: "", published: false,
+    assets: [], source: "a".repeat(100000), fields: { mine: "a".repeat(100000) } };
+  const result = harness().load("lib/notes").card(note);
+  assert.equal(result.source, undefined);
+  assert.equal(result.fields, undefined);
+  assert.equal(result.excerpt.length, 90);
+  assert.ok(JSON.stringify(result).length < 1000);
 });

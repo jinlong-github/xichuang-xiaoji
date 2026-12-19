@@ -1,0 +1,12 @@
+.album-head { margin-bottom: 24rpx; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16rpx; }
+.tile { height: 420rpx; background: #e8e1d5; border-radius: 14rpx; overflow: hidden;
+  position: relative; }
+.tile:nth-child(3n) { grid-column: span 2; height: 400rpx; }
+.tile image { width: 100%; height: 100%; }
+.tile-copy { position: absolute; bottom: 0; left: 0; right: 0; padding: 55rpx 22rpx 22rpx;
+  background: linear-gradient(transparent, rgba(30,26,20,.6)); color: #fff8ee; font-size: 26rpx; }
+.tile-date { display: block; font-size: 18rpx; opacity: .8; margin-top: 8rpx; }
+.placeholder { position: absolute; top: 40%; width: 100%; text-align: center;
+  font-size: 22rpx; color: #97836e; }
+.load { width: 100%; padding: 40rpx; text-align: center; }

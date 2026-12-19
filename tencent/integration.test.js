@@ -10,7 +10,6 @@ import { database } from "./postgres.js";
 import { passwordHash } from "./password.js";
 import { resolveIdentity, login, logout } from "./auth.js";
 import { staticSite } from "./static.js";
-import { handleMiniApi } from "./mini-api.js";
 import { call, claim, fixture, noteForm, people, png, write } from "../tests/access-fixtures.mjs";
 
 async function environment(t) {
@@ -310,55 +309,4 @@ test("PostgreSQL read receipts and replies preserve original sender identity", a
   const removed = await call(env, path + "/" + letter.id, { user: "longlong", method: "DELETE",
     body: { revision: read.body.letter.revision } });
   assert.equal(removed.status, 200);
-});
-
-function miniCall(env, path, { method = "GET", token, body, headers = {} } = {}) {
-  const outgoing = { "X-Xichuang-Client": "miniprogram", ...headers };
-  if (token) outgoing.Authorization = "Bearer " + token;
-  if (body && !(body instanceof FormData)) {
-    outgoing["Content-Type"] = "application/json";
-    body = JSON.stringify(body);
-  }
-  return handleMiniApi(new Request("https://journal.example/api/mini" + path, {
-    method, body, headers: outgoing
-  }), env);
-}
-
-async function miniLogin(env, email) {
-  const response = await miniCall(env, "/login", { method: "POST",
-    body: { email, password: "test-password" } });
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get("Set-Cookie"), null);
-  assert.equal(response.headers.get("Cache-Control"), "no-store");
-  const { token, expiresAt } = await response.json();
-  assert.match(token, /^[\w-]{43}$/);
-  assert.ok(expiresAt > Date.now());
-  return token;
-}
-
-test("native sessions isolate cookie credentials while syncing the same private notes", async t => {
-  const env = await environment(t);
-  const web = await signIn(env, "owner@example.test");
-  await post(env, "/api/session/claim-admin", web);
-  const webToken = web.cookie.split("=")[1];
-  assert.equal((await miniCall(env, "/session", { token: webToken })).status, 401);
-  assert.equal((await miniCall(env, "/session", { headers: web })).status, 403);
-  const token = await miniLogin(env, "owner@example.test");
-  const guest = await miniLogin(env, "member@example.test");
-  const webWithNative = { cookie: "__Host-xichuang=" + token };
-  assert.equal((await call(env, "/api/session", { headers: webWithNative })).body.authenticated,
-    false);
-  const note = await miniCall(env, "/notes/mini-note", { method: "PUT", token, body: noteForm() });
-  assert.equal(note.status, 201);
-  const saved = (await note.json()).note;
-  assert.equal(saved.published, false);
-  const webNotes = (await call(env, "/api/notes", { headers: web })).body.notes;
-  assert.equal(webNotes[0].revision, saved.revision);
-  assert.deepEqual((await (await miniCall(env, "/notes", { token: guest })).json()).notes, []);
-  assert.equal((await miniCall(env, "/notes/mini-note",
-    { method: "PUT", token, body: noteForm() })).status, 409);
-  assert.equal((await miniCall(env, "/users", { token })).status, 404);
-  assert.equal((await miniCall(env, "/logout", { method: "POST", token })).status, 200);
-  assert.equal((await miniCall(env, "/notes", { token })).status, 401);
-  assert.equal((await call(env, "/api/session", { headers: web })).body.authenticated, true);
 });

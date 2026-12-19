@@ -1,20 +1,52 @@
-<view class="wrap">
-  <text class="kicker">账 户 与 隐 私</text>
-  <text class="heading">我的</text>
-  <view wx:if="{{!connected}}" class="card">
-    <text class="title">示例模式</text>
-    <text class="subtitle">没有连接同步服务。示例不包含账号资料，不上传数据。</text>
+<view class="screen">
+  <text class="eyebrow">A LITTLE SPACE FOR TWO</text>
+  <text class="display">只属于我们。</text>
+  <text class="caption">同一份回忆，在手机和网站之间相遇。</text>
+  <view wx:if="{{!connected}}" class="panel">
+    <text class="section-title">正在翻阅示例手账</text>
+    <view class="caption gap">这些照片和故事都是虚构示例，没有连接到你的账号或数据。</view>
+    <button class="secondary" bindtap="home">继续看看</button>
   </view>
-  <view wx:elif="{{access.authenticated}}" class="card">
-    <text class="title">{{access.user.email}}</text>
-    <text class="subtitle">{{access.canReadPrivate ? '已获得私密内容查看权限' : '仅能查看公开小记'}}</text>
-    <button class="btn secondary" loading="{{busy}}" bindtap="logout">退出登录</button>
+  <view wx:elif="{{access.authenticated}}" class="panel">
+    <view class="avatar">{{access.user.slot === 'jingjing' ? 'J' : 'L'}}</view>
+    <text class="section-title">{{access.user.email}}</text>
+    <view class="caption gap">
+      {{access.canReadPrivate ? '微信已绑定 · 按原站权限访问私密小记' : '账号已绑定，等待原站开通权限'}}
+    </view>
+    <button class="primary" bindtap="home">回到我们的时光集</button>
+    <button class="text-button logout" bindtap="logout" disabled="{{busy}}">退出此设备</button>
   </view>
-  <view wx:else class="card">
-    <text class="subtitle">用腾讯云版网站的邮箱和密码登录。</text>
-    <input placeholder="邮箱" value="{{email}}" maxlength="320" bindinput="email" />
-    <input placeholder="密码" value="{{password}}" password maxlength="256" bindinput="password" />
-    <button class="btn" loading="{{busy}}" disabled="{{busy}}" bindtap="login">登录</button>
+  <view wx:elif="{{binding}}" class="panel">
+    <text class="section-title">把微信和已有账号连起来</text>
+    <view class="caption gap">只需首次验证。以后使用微信登录，不会改变原网站资料和权限。</view>
+    <text class="label">腾讯云版网站邮箱</text>
+    <input class="field" value="{{email}}" placeholder="已开通的邮箱" bindinput="email"
+      maxlength="320" disabled="{{busy}}" />
+    <text class="label">网站密码</text>
+    <input class="field" value="{{password}}" placeholder="仅用于这次验证，不在本机保存"
+      bindinput="password" password maxlength="256" disabled="{{busy}}" />
+    <button class="primary gap" bindtap="bind" loading="{{busy}}" disabled="{{busy}}">
+      验证并绑定当前微信
+    </button>
+    <button class="text-button" bindtap="cancelBind" disabled="{{busy}}">返回微信登录</button>
   </view>
-  <text wx:if="{{error}}" class="error">{{error}}</text>
+  <view wx:else class="panel login-panel">
+    <view class="avatar">西</view>
+    <text class="section-title">翻开你们的手账</text>
+    <view class="caption gap">微信确认身份，已有账号决定权限。</view>
+    <checkbox-group bindchange="consent">
+      <label class="consent"><checkbox value="agree" checked="{{consent}}" color="#9c4a39" />
+        已阅读并同意账号与隐私说明</label>
+    </checkbox-group>
+    <button class="primary gap" bindtap="login" loading="{{busy}}" disabled="{{busy}}">
+      微信登录
+    </button>
+  </view>
+  <view wx:if="{{error}}" class="error panel">{{error}}</view>
+  <view class="rule"></view>
+  <button class="text-button" bindtap="privacy">账号与隐私说明 ↗</button>
+  <button class="text-button" bindtap="contract">微信小程序隐私保护指引 ↗</button>
+  <view class="caption fine-print">
+    账号邀请、停用和权限设置仍在网站管理。不自动注册，不按邮箱自动绑定。
+  </view>
 </view>

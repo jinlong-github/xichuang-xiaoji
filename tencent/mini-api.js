@@ -1,45 +1,61 @@
 import { ApiError, json, reject } from "../server/http.js";
 import { requireIdentity, session } from "../server/identity.js";
-import { dispatch } from "../server/router.js";
-import { issueSession, resolveSessionToken, revokeSession } from "./auth.js";
+import { listNotes, getNote, deleteNote } from "../server/notes.js";
+import { readPhoto } from "../server/photos.js";
+import { revokeSession } from "./auth.js";
+import { nativeIdentity } from "./mini/credentials.js";
+import { wechatLogin, bindWechat } from "./mini/login.js";
+import { saveNativeNote } from "./mini/notes.js";
+import { uploadPhoto, removeUpload, sweepUploads } from "./mini/uploads.js";
+import { requireAdmin } from "../server/identity.js";
 
-const resources = [
-  [/^\/api\/(?:session|notes)$/, ["GET"]],
-  [/^\/api\/notes\/(?:draft(?::|%3A))?[\w-]{1,100}$/i, ["PUT", "DELETE"]],
-  [/^\/api\/photos\/[\w-]+$/, ["GET", "HEAD"]],
-  [/^\/api\/room\/(?:dates|plans|game\/(?:gomoku|junqi))$/, ["GET", "PUT"]]
-];
-
-function miniToken(request) {
-  return /^Bearer ([\w-]{43})$/.exec(request.headers.get("Authorization") || "")?.[1];
-}
-
-function enforceNativeTransport(request) {
-  // Unlike browser sessions, credentials must be supplied explicitly on each request.
+function nativeRequest(request) {
   if (request.headers.get("X-Xichuang-Client") !== "miniprogram" ||
       request.headers.has("Cookie") || request.method === "OPTIONS") {
     reject(403, "请使用小程序客户端。");
   }
 }
 
+async function dispatch(request, env, access, path) {
+  const method = request.method;
+  if (path === "/session" && method === "GET") return json(access);
+  if (path === "/notes" && method === "GET") return listNotes(request, env, access, true);
+  const note = /^\/notes\/((?:draft(?::|%3A))?[\w-]{1,100})$/i.exec(path);
+  if (note) {
+    const id = decodeURIComponent(note[1]);
+    if (method === "GET") return getNote(env, access, id);
+    if (method === "PUT") return saveNativeNote(request, env, access, id);
+    if (method === "DELETE") return deleteNote(request, env, access, id);
+  }
+  const photo = /^\/photos\/([\w-]+)$/.exec(path);
+  if (photo && ["GET", "HEAD"].includes(method)) return readPhoto(request, env, access, photo[1]);
+  if (path === "/uploads" && method === "POST") return uploadPhoto(request, env, access);
+  const upload = /^\/uploads\/([\w-]+)$/.exec(path);
+  if (upload && method === "DELETE") return removeUpload(env, access, upload[1]);
+  if (path === "/maintenance/uploads" && method === "POST") {
+    requireAdmin(access);
+    await sweepUploads(env);
+    return json({ ok: true });
+  }
+  reject(404, "接口不存在。");
+}
+
 export async function handleMiniApi(request, env) {
   try {
-    enforceNativeTransport(request);
-    const path = new URL(request.url).pathname.replace(/^\/api\/mini\//, "/api/");
-    const method = request.method;
-    if (path === "/api/login" && method === "POST") {
-      return json(await issueSession(request, env.DB, true));
+    nativeRequest(request);
+    const path = new URL(request.url).pathname.slice("/api/mini".length);
+    if (request.method === "POST" && path === "/wechat/login") {
+      return await wechatLogin(request, env);
     }
-    const token = miniToken(request);
-    const scoped = { ...env, resolveIdentity: () => resolveSessionToken(env.DB, token, true) };
+    if (request.method === "POST" && path === "/wechat/bind") return await bindWechat(request, env);
+    const token = /^Bearer ([\w-]{43})$/.exec(request.headers.get("Authorization") || "")?.[1];
+    const scoped = { ...env, resolveIdentity: () =>
+      nativeIdentity(env.DB, token, env.wechatAppId || process.env.WECHAT_APPID) };
     const access = await session(request, scoped);
     requireIdentity(access);
-    if (path === "/api/logout" && method === "POST") {
+    if (path === "/logout" && request.method === "POST") {
       await revokeSession(env.DB, token, true);
       return json({ ok: true });
-    }
-    if (!resources.some(([pattern, methods]) => pattern.test(path) && methods.includes(method))) {
-      reject(404, "小程序未开放此接口。");
     }
     return await dispatch(request, scoped, access, path);
   } catch (error) {
