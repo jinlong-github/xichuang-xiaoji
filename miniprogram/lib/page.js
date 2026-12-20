@@ -15,9 +15,14 @@ function confirm(content, title = "请确认") {
 }
 function account() { wx.switchTab({ url: "/pages/account/index" }); }
 function open(id) { wx.navigateTo({ url: "/pages/detail/index?id=" + encodeURIComponent(id) }); }
+function photo(id, assetId, fromStory = false) {
+  if (!id || !assetId) return;
+  wx.navigateTo({ url: "/pages/photo/index?id=" + encodeURIComponent(id) +
+    "&photo=" + encodeURIComponent(assetId) + (fromStory ? "&fromStory=1" : "") });
+}
 function compose(id) {
   if (api.connected && !api.token()) return account();
   wx.navigateTo({ url: "/pages/editor/index" + (id ? "?id=" + encodeURIComponent(id) : "") });
 }
 function toast(title) { wx.showToast({ title, icon: "none" }); }
-module.exports = { busy, confirm, account, open, compose, toast };
+module.exports = { busy, confirm, account, open, photo, compose, toast };

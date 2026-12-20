@@ -1,14 +1,14 @@
-.masthead { display: flex; align-items: center; justify-content: space-between; }
-.seal { color: #a45b47; border: 2rpx solid #ac6954; padding: 7rpx 11rpx;
-  font-family: serif; font-size: 27rpx; line-height: 1.15; transform: rotate(5deg); }
-.demo { color: #9d8e7d; font-size: 21rpx; border-left: 3rpx solid #ccb39a;
-  padding-left: 14rpx; margin: 24rpx 0 0; }
-.searchbar { display: flex; align-items: center; gap: 16rpx; padding: 17rpx 22rpx;
-  background: #efe9de; border-radius: 15rpx; margin-top: 34rpx; }
-.searchbar input { flex: 1; min-width: 0; font-size: 25rpx; height: 45rpx; }
-.search-icon { color: #9e8169; font-size: 44rpx; line-height: 1; }
-.section-head { margin: 42rpx 0 24rpx; }
-.load { text-align: center; width: 100%; padding: 24rpx 0; }
-.end { display: block; text-align: center; color: #b4a797; font-size: 22rpx; margin-top: 40rpx; }
-.welcome { padding: 80rpx 0; }
-.welcome .caption { display: block; margin: 24rpx 0 50rpx; }
+.toolbar { min-height: 96rpx; margin-bottom: 12rpx; gap: 8rpx; }
+.toolbar-actions { gap: 8rpx; }
+.search-toggle { display: flex; align-items: center; justify-content: center; margin: 0;
+  width: 44px; height: 44px; background: transparent; color: #383331; padding: 0;
+  font-size: 42rpx; border-radius: 22rpx; }
+.search-icon { display: block; width: 30rpx; height: 30rpx; border: 3rpx solid currentColor;
+  border-radius: 50%; position: relative; margin: 0 7rpx 7rpx 0; }
+.search-icon::after { position: absolute; content: ''; width: 13rpx; height: 3rpx;
+  background: currentColor; right: -10rpx; bottom: -4rpx; transform: rotate(45deg); }
+.search-box { background: #f3eeec; border-radius: 18rpx; padding: 0 12rpx 0 24rpx;
+  margin: 0 0 20rpx; }
+.search-box input { flex: 1; min-width: 0; font-size: 28rpx; height: 88rpx; }
+.list-heading { padding: 23rpx 0 8rpx; border-top: 1rpx solid #e9e2df; }
+.load { width: 100%; text-align: center; }

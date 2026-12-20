@@ -1,7 +1,7 @@
 /* global Component */
 const { image } = require("../../lib/media");
 Component({
-  properties: { note: Object },
+  properties: { note: Object, featured: Boolean },
   data: { src: "", photoError: false },
   observers: {
     note(note) {

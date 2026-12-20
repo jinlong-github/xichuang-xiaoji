@@ -16,15 +16,38 @@ test("demo home and album expose actual native page flows, not a web-view", asyn
   const home = h.open("home");
   await home.reload();
   assert.equal(home.data.rows.length, 3);
+  assert.equal(home.data.featured.id, "sample-sea");
+  assert.equal(home.data.recent.length, 2);
+  home.toggleSearch();
+  assert.equal(home.data.searching, true);
   home.query({ detail: { value: "咖啡" } });
   await home.search();
   assert.equal(home.data.rows.length, 1);
+  assert.equal(home.data.featured, null);
+  assert.equal(home.data.recent[0].id, "sample-cafe");
   await home.clear();
+  assert.equal(home.data.searching, false);
   assert.equal(home.data.rows.length, 3);
   const album = h.open("album");
   await album.reload();
-  assert.equal(album.data.tiles.length, 4);
-  assert.ok(album.data.tiles.every(tile => tile.src.startsWith("/assets/")));
+  assert.equal(album.data.count, 4);
+  assert.equal(album.data.groups.length, 3);
+  assert.equal(album.data.groups[1].label, "2025 年 5 月");
+  const tiles = album.data.groups.flatMap(group => group.items);
+  assert.ok(tiles.every(tile => tile.src.startsWith("/assets/")));
+  let url;
+  h.wx.navigateTo = options => { url = options.url; };
+  album.open({ currentTarget: { dataset: { note: "sample-cafe", photo: "cups" } } });
+  assert.equal(url, "/pages/photo/index?id=sample-cafe&photo=cups");
+  const viewer = h.open("photo");
+  await viewer.onLoad({ id: "sample-cafe", photo: "cups" });
+  assert.equal(viewer.data.current, 1);
+  assert.equal(viewer.data.photos[1].src, "/assets/cups.jpg");
+  await viewer.swipe({ detail: { current: 0 } });
+  assert.equal(viewer.data.photos[0].src, "/assets/cafe.jpg");
+  viewer.story();
+  assert.equal(url, "/pages/detail/index?id=sample-cafe");
+  viewer.onUnload();
 });
 
 test("editor preserves imported Markdown and relative photos, removes only selected local refs",
@@ -169,4 +192,59 @@ test("feed cards omit full Markdown and large structured fields from setData pay
   assert.equal(result.fields, undefined);
   assert.equal(result.excerpt.length, 90);
   assert.ok(JSON.stringify(result).length < 1000);
+});
+
+test("quick editor accepts a sentence or photo without requiring title or place", async () => {
+  const h = harness(), model = h.load("lib/editor-model");
+  const { parseNote } = h.load("lib/shared/markdown");
+  const { beijingDay } = h.load("lib/shared/story-time");
+  const base = model.initial();
+  assert.equal(base.date, beijingDay());
+  const quick = model.payload({ ...base, mine: "楼下桂花开了。回来时再闻了一次。" }, []);
+  const note = parseNote(quick.path, quick.source);
+  assert.equal(note.title, "楼下桂花开了");
+  assert.equal(note.place, "");
+  assert.equal(quick.published, false);
+  const photo = model.payload(base, [{ id: "p", path: "one.jpg" }]);
+  assert.equal(parseNote(photo.path, photo.source).title, base.date + " 的小记");
+  const edited = model.initial({ title: "旧标题", date: base.date,
+    fields: { mine: "新正文。", yours: "另一段。" } });
+  const kept = model.payload(edited, []);
+  assert.equal(parseNote(kept.path, kept.source).title, "旧标题");
+  assert.equal(kept.fields.yours, "另一段。");
+  assert.throws(() => model.payload(base, []), /至少/);
+  const editor = h.open("editor");
+  assert.equal(editor.data.moreFields, false);
+  editor.toggleMore();
+  assert.equal(editor.data.moreFields, true);
+});
+
+test("photo viewer requests only originals with auth header and releases temp files", async () => {
+  const downloads = [], released = [];
+  const h = harness({ connected: true, wx: {
+    request({ success }) {
+      success({ statusCode: 200, data: { note: { id: "n", title: "note", assets: [
+        { id: "one", url: "/api/photos/one", thumbnail: "/api/photos/one?variant=thumb" },
+        { id: "two", url: "/api/photos/two", thumbnail: "/api/photos/two?variant=thumb" }
+      ] } } });
+    },
+    downloadFile({ url, header, success }) {
+      downloads.push({ url, header });
+      success({ statusCode: 200, tempFilePath: "/tmp/photo-" + downloads.length });
+    },
+    getFileSystemManager: () => ({ unlink({ filePath }) { released.push(filePath); } })
+  } });
+  h.load("lib/transport").store({ subject: "u", token: "header-secret",
+    expiresAt: Date.now() + 30000 });
+  const viewer = h.open("photo");
+  await viewer.onLoad({ id: "n", photo: "two" });
+  assert.equal(downloads.length, 1);
+  assert.equal(downloads[0].url, "https://journal.example/api/mini/photos/two");
+  assert.equal(downloads[0].header.Authorization, "Bearer header-secret");
+  await viewer.swipe({ detail: { current: 0 } });
+  assert.equal(downloads[1].url, "https://journal.example/api/mini/photos/one");
+  await viewer.swipe({ detail: { current: 1 } });
+  assert.equal(downloads.length, 2);
+  viewer.onUnload();
+  assert.deepEqual(released, ["/tmp/photo-1", "/tmp/photo-2"]);
 });

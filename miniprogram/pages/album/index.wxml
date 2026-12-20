@@ -1,33 +1,29 @@
-<view class="screen">
-  <text class="eyebrow">COLLECTING LITTLE MOMENTS</text>
-  <text class="display">照片里，
-都是好日子。</text>
-  <text class="caption">{{!connected ? '虚构示例 · ' : ''}}不用整理成故事，也值得被记住。</text>
-  <view class="rule"></view>
-  <view wx:if="{{locked}}" class="panel">
-    <text class="caption">照片仅对有权限的账号开放。</text>
-    <button class="primary" bindtap="account">微信登录</button>
+<view class="album-page">
+  <view class="album-head row between">
+    <view class="row"><text class="section-heading">所有照片</text>
+      <text wx:if="{{!connected}}" class="sample-label">示例</text></view>
+    <text wx:if="{{count}}" class="quiet">{{more ? '已加载 ' : ''}}{{count}} 张</text>
+  </view>
+  <view wx:if="{{locked}}" class="notice album-notice">
+    <text class="quiet">照片仅向有权限的账号开放。</text>
+    <button class="action-small" bindtap="account">微信登录</button>
   </view>
   <block wx:else>
-    <view class="row between album-head">
-      <text class="section-title">照片墙</text>
-      <text class="caption">已载入 {{tiles.length}} 张</text>
-    </view>
-    <view class="grid">
-      <view wx:for="{{tiles}}" wx:key="key" class="tile" bindtap="open" data-index="{{index}}">
-        <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" />
-        <text wx:else class="placeholder">{{item.failed ? '点按重试' : '正在洗印…'}}</text>
-        <view class="tile-copy">
-          <text>{{item.title}}</text>
-          <text class="tile-date">{{item.date}}</text>
-        </view>
+    <view class="month" wx:for="{{groups}}" wx:key="key" wx:for-item="month">
+      <text class="month-date">{{month.label}}</text>
+      <view class="grid">
+        <button class="tile" wx:for="{{month.items}}" wx:key="key" bindtap="open"
+          data-note="{{item.noteId}}" data-photo="{{item.asset.id}}" hover-class="press"
+          aria-label="{{month.label}}第 {{index + 1}} 张照片">
+          <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" lazy-load />
+          <text wx:elif="{{item.failed}}">查看原图</text>
+        </button>
       </view>
     </view>
-    <page-state loading="{{busy && !tiles.length}}" error="{{error}}"
-      empty="{{!busy && !error && !tiles.length}}" title="把今天拍下来"
-      hint="小记里的照片，会一起出现在这里。" bindretry="reload" />
-    <button wx:if="{{more && !error}}" class="text-button load" disabled="{{busy}}" bindtap="more">
-      {{busy ? '正在载入…' : '载入更多照片 ↓'}}
-    </button>
+    <page-state loading="{{busy && !count}}" error="{{error}}"
+      empty="{{!busy && !error && !count && !more}}" title="还没有照片"
+      hint="小记里的照片会显示在这里。" bindretry="reload" />
+    <button wx:if="{{more && !error}}" class="inline-action load" disabled="{{busy}}"
+      bindtap="more">{{busy ? '正在加载' : '加载更多照片'}}</button>
   </block>
 </view>

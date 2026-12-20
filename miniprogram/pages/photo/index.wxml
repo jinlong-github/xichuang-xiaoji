@@ -1,0 +1,23 @@
+<view class="viewer">
+  <block wx:if="{{photos.length}}">
+    <text class="counter">{{current + 1}} / {{photos.length}}</text>
+    <swiper current="{{current}}" bindchange="swipe" class="slides">
+      <swiper-item wx:for="{{photos}}" wx:key="id">
+        <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFit" bindtap="zoom" />
+        <view wx:else class="placeholder">
+          <button wx:if="{{item.failed}}" class="viewer-button" bindtap="retry"
+            data-index="{{index}}">重试这张照片</button>
+          <text wx:else>正在加载原图</text>
+        </view>
+      </swiper-item>
+    </swiper>
+    <view class="viewer-footer safe-bottom">
+      <text class="story-title">{{title}}</text>
+      <button class="viewer-button" bindtap="story">查看小记 ›</button>
+    </view>
+  </block>
+  <view wx:else class="placeholder">
+    <text>{{error || '正在加载照片'}}</text>
+    <button wx:if="{{error}}" class="viewer-button" bindtap="reload">重试</button>
+  </view>
+</view>

@@ -1,15 +1,22 @@
-.memory { background: #fffcf6; border: 1rpx solid #e7dfd3; border-radius: 18rpx;
-  overflow: hidden; margin: 0 0 28rpx; }
-.cover { height: 380rpx; position: relative; background: #e8e1d5; }
-.cover image { width: 100%; height: 100%; }
-.waiting { position: absolute; top: 45%; width: 100%; text-align: center;
-  color: #9b8a76; font-size: 24rpx; }
-.count { position: absolute; bottom: 20rpx; right: 20rpx; background: rgba(45,35,25,.5);
-  color: #fff; font-size: 20rpx; padding: 8rpx 14rpx; border-radius: 24rpx; }
-.copy { padding: 28rpx; }
-.meta { font-size: 20rpx; color: #a08c78; letter-spacing: 2rpx; }
-.title { display: block; font-family: Georgia, "Songti SC", serif; font-size: 39rpx;
-  color: #3c322a; margin: 13rpx 0; line-height: 1.4; }
-.excerpt { display: block; color: #8d8073; font-size: 25rpx; line-height: 1.65; }
-.footer { display: flex; justify-content: space-between; border-top: 1rpx solid #ede6da;
-  margin-top: 25rpx; padding-top: 20rpx; font-size: 20rpx; color: #9c4a39; }
+.memory { color: #252321; }
+.touched { opacity: .72; }
+.cover { position: relative; background: #eae2df; overflow: hidden; }
+.cover image { width: 100%; height: 100%; display: block; }
+.featured .cover { height: 50vw; max-height: 48vh; border-radius: 22rpx; }
+.featured .copy { padding: 20rpx 0 25rpx; }
+.copy { min-width: 0; }
+.meta, .title, .excerpt { display: block; overflow: hidden; white-space: nowrap;
+  text-overflow: ellipsis; }
+.meta { color: #71645f; font-size: 23rpx; line-height: 1.45; }
+.title { font-weight: 700; font-size: 32rpx; line-height: 1.42; margin: 5rpx 0; }
+.featured .title { font-size: 41rpx; }
+.excerpt { color: #645e59; font-size: 25rpx; line-height: 1.55; }
+.compact { display: flex; align-items: center; gap: 23rpx; padding: 16rpx 0;
+  min-height: 112rpx; border-bottom: 1rpx solid #e9e2df; }
+.compact .cover { width: 114rpx; height: 114rpx; flex-shrink: 0; border-radius: 14rpx; }
+.compact .copy { flex: 1; }
+.arrow { color: #756661; font-size: 40rpx; margin-left: auto; }
+.count { position: absolute; right: 16rpx; bottom: 16rpx; padding: 7rpx 15rpx;
+  color: #fff; background: rgba(29,22,24,.68); border-radius: 100rpx; font-size: 22rpx; }
+.waiting { position: absolute; inset: 0; display: flex; align-items: center;
+  justify-content: center; text-align: center; color: #685b55; font-size: 22rpx; }

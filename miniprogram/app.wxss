@@ -28,3 +28,19 @@ button[disabled] { opacity: .45; }
   padding: 20rpx; width: 100%; min-height: 80rpx; }
 textarea.field { height: 240rpx; line-height: 1.7; }
 .safe-bottom { padding-bottom: calc(24rpx + env(safe-area-inset-bottom)); }
+
+/* Shared native journal surfaces. */
+page { background: #fbfaf7; color: #252321; }
+.journal-page { padding: 14rpx 36rpx 46rpx; }
+.sample-label { padding: 5rpx 10rpx; border-radius: 8rpx;
+  color: #6e6560; background: #f2edeb; font-size: 21rpx; }
+.quiet { color: #6e6560; font-size: 25rpx; line-height: 1.55; }
+.section-heading { font-size: 32rpx; font-weight: 650; line-height: 1.35; }
+.action-small { color: #fff; background: #792746; border-radius: 24rpx; margin: 0;
+  font-size: 26rpx; font-weight: 600; padding: 0 26rpx; min-height: 44px; line-height: 44px; }
+.press { opacity: .7; }
+.inline-action { color: #792746; font-size: 26rpx; min-height: 88rpx; line-height: 88rpx;
+  background: transparent; padding: 0 14rpx; margin: 0; }
+.notice { border-top: 1rpx solid #e7dedb; padding: 36rpx 0; }
+.notice text { display: block; }
+.notice button { display: inline-block; margin-top: 20rpx; }

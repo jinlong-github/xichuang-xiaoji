@@ -11,7 +11,7 @@ const ui = require("../../lib/page");
 
 Page({
   data: { fields: null, photos: [], permissions: {}, draftStatus: "", progress: "", ready: false,
-    connected: api.connected, conflict: false, busy: false },
+    connected: api.connected, conflict: false, busy: false, moreFields: false },
   onLoad(query) {
     this.draftId = query.id || "new";
     ui.busy(this, async () => {
@@ -26,7 +26,8 @@ Page({
       this.original = original;
       const saved = drafts.read(this.draftId);
       const restore = saved && await ui.confirm("要恢复本机上次未发布的内容吗？", "找到一份草稿");
-      const fields = restore ? saved.fields : model.initial(original);
+      const fields = restore ? { ...saved.fields, originalTitle: original?.title || "" } :
+        model.initial(original);
       const photos = restore ? saved.photos : (original?.assets || []).map(asset => ({
         ...asset, key: asset.id
       }));
@@ -55,6 +56,7 @@ Page({
       } catch {}
     }));
   },
+  toggleMore() { this.setData({ moreFields: !this.data.moreFields }); },
   field(event) {
     const name = event.currentTarget.dataset.field;
     if (!["title", "date", "time", "place", "mine", "yours", "body", "tags"].includes(name)) return;
@@ -102,7 +104,7 @@ Page({
         photos => { this.setData({ photos }); this.stash(); });
       drafts.clear(this.draftId);
       this.finished = true;
-      ui.toast("已保存到你们的时光集");
+      ui.toast("小记已保存");
       wx.redirectTo({ url: "/pages/detail/index?id=" + encodeURIComponent(note.id) });
     });
   },

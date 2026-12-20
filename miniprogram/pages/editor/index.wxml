@@ -1,31 +1,21 @@
-<view class="screen editor">
-  <text class="eyebrow">A PAGE FOR US</text>
-  <text class="display">{{fields.revision ? '再添一笔回忆。' : '今天，想记住什么？'}}</text>
-  <text class="caption">{{draftStatus}}</text>
+<view class="journal-page editor">
   <page-state loading="{{busy && !ready}}" error="{{!ready ? error : ''}}" />
   <block wx:if="{{ready}}">
-    <input class="title-input" value="{{fields.title}}" placeholder="给这页回忆起个名字"
-      data-field="title" bindinput="field" maxlength="180" disabled="{{busy}}" />
-    <view class="metadata">
-      <picker mode="date" value="{{fields.date}}" data-field="date" bindchange="field">
-        <text>◷ {{fields.date}}</text>
-      </picker>
-      <picker mode="time" value="{{fields.time || '12:00'}}" data-field="time" bindchange="field">
-        <text>{{fields.time || '添加时间'}}</text>
+    <view class="compose-head row between">
+      <view class="row">
+        <text class="section-heading">照片</text>
+        <text class="quiet">{{photos.length}} / 8</text>
+      </view>
+      <picker mode="date" value="{{fields.date}}" data-field="date" bindchange="field"
+        disabled="{{busy}}">
+        <view class="date-chip">{{fields.date}} <text aria-hidden="true">⌄</text></view>
       </picker>
     </view>
-    <input class="place" value="{{fields.place}}" placeholder="⌖ 在什么地方？（可选）"
-      data-field="place" bindinput="field" maxlength="180" disabled="{{busy}}" />
-    <view class="rule"></view>
-    <view class="row between">
-      <text class="section-title">这一刻的照片</text>
-      <text class="caption">{{photos.length}} / 8</text>
-    </view>
-    <view class="photo-grid">
+    <view wx:if="{{photos.length || permissions.photosManage || !connected}}" class="photo-grid">
       <view class="photo-item" wx:for="{{photos}}" wx:key="key">
         <image wx:if="{{item.local || item.src}}" src="{{item.local || item.src}}"
           mode="aspectFill" />
-        <text wx:else class="placeholder">已有照片</text>
+        <text wx:else class="photo-placeholder">已有照片</text>
         <view class="photo-tools" wx:if="{{permissions.photosManage || !connected}}">
           <button wx:if="{{index > 0}}" data-index="{{index}}" catchtap="movePhoto"
             disabled="{{busy}}">前移</button>
@@ -33,46 +23,69 @@
         </view>
       </view>
       <button wx:if="{{photos.length < 8 && (permissions.photosManage || !connected)}}"
-        class="add-photo" bindtap="choose" disabled="{{busy}}">
-        <text class="plus">＋</text><text>选几张照片</text>
+        class="add-photo" bindtap="choose" disabled="{{busy}}" hover-class="press">
+        <text class="plus" aria-hidden="true">＋</text><text>添加照片</text>
       </button>
     </view>
-    <text class="caption">单张不超过 8 MiB，失败可继续上传；第一张是封面。</text>
-    <block wx:if="{{!fields.raw}}">
-      <text class="label">LONGLONG 的回忆</text>
-      <textarea class="field prose-input" placeholder="写下当时的心情，或者一个想记住的小细节…"
-        value="{{fields.mine}}" data-field="mine" bindinput="field" maxlength="100000"
-        disabled="{{busy}}" auto-height />
-      <text class="label">JINGJING 的回忆</text>
-      <textarea class="field prose-input" placeholder="也给另一种视角留一点位置。"
-        value="{{fields.yours}}" data-field="yours" bindinput="field" maxlength="100000"
-        disabled="{{busy}}" auto-height />
-    </block>
-    <block wx:else>
-      <text class="label">原始 Markdown 正文</text>
-      <text class="caption">这是导入的小记，保留原格式；已移除的配图引用会在保存时一并清理。</text>
-      <textarea class="field prose-input" value="{{fields.body}}" data-field="body"
-        bindinput="field" maxlength="100000" disabled="{{busy}}" auto-height />
-    </block>
-    <text class="label">标签 · 可选</text>
-    <input class="field" placeholder="用逗号分隔，比如：旅行，日常"
-      value="{{fields.tags}}" data-field="tags" bindinput="field" maxlength="500"
-      disabled="{{busy}}" />
-    <view class="privacy panel row between">
-      <view><text>{{fields.published ? '公开小记' : '只属于我们'}}</text>
-        <text class="caption">默认私密；公开后，站点访客也可能看到。</text></view>
-      <switch wx:if="{{permissions.notesPublish}}" checked="{{fields.published}}"
-        color="#9c4a39" bindchange="published" disabled="{{busy}}" />
+    <text wx:else class="quiet">当前账号没有配图权限。</text>
+    <view class="writing">
+      <block wx:if="{{!fields.raw}}">
+        <text class="section-heading">记一句</text>
+        <textarea class="prose-input quick" placeholder="今天发生了什么？" value="{{fields.mine}}"
+          aria-label="Longlong 的回忆" data-field="mine" bindinput="field" maxlength="100000"
+          disabled="{{busy}}" cursor-spacing="116" auto-height />
+      </block>
+      <block wx:else>
+        <text class="section-heading">原始 Markdown</text>
+        <text class="quiet field-hint">按原格式编辑；移除配图时只清理对应引用。</text>
+        <textarea class="prose-input" value="{{fields.body}}" data-field="body"
+          bindinput="field" maxlength="100000" disabled="{{busy}}"
+          cursor-spacing="116" auto-height />
+      </block>
     </view>
-    <text wx:if="{{conflict}}" class="error">
-      另一端已修改原小记。这份草稿未覆盖它，请先核对最新内容。
+    <button class="options-toggle" bindtap="toggleMore" hover-class="press">
+      <text>更多选项</text><text class="quiet">{{moreFields ? '收起 ⌃' : '标题、地点、双人回忆 ⌄'}}</text>
+    </button>
+    <view wx:if="{{moreFields}}" class="options">
+      <text class="label">标题</text>
+      <input class="field" value="{{fields.title}}" placeholder="不填则使用首句或日期"
+        aria-label="标题" data-field="title" bindinput="field" maxlength="180" disabled="{{busy}}" />
+      <text class="label">地点</text>
+      <input class="field" value="{{fields.place}}" placeholder="添加地点（可选）"
+        aria-label="地点" data-field="place" bindinput="field" maxlength="180" disabled="{{busy}}" />
+      <text class="label">时间</text>
+      <picker mode="time" value="{{fields.time || '12:00'}}" data-field="time" bindchange="field"
+        disabled="{{busy}}"><view class="field">{{fields.time || '添加时间（可选）'}}</view></picker>
+      <block wx:if="{{!fields.raw}}">
+        <text class="label">Jingjing 的回忆</text>
+        <textarea class="prose-input" placeholder="从另一边补一句或一段" value="{{fields.yours}}"
+          data-field="yours" bindinput="field" maxlength="100000" disabled="{{busy}}"
+          cursor-spacing="116" auto-height />
+      </block>
+      <text class="label">标签</text>
+      <input class="field" placeholder="用逗号分隔（可选）" value="{{fields.tags}}"
+        aria-label="标签" data-field="tags" bindinput="field" maxlength="500" disabled="{{busy}}" />
+      <button class="inline-action" bindtap="discard" disabled="{{busy}}">丢弃本机草稿</button>
+    </view>
+    <view class="visibility row between">
+      <view>
+        <text class="visibility-title">可见范围：{{fields.published ? '公开' : '私密'}}</text>
+        <text wx:if="{{permissions.notesPublish}}" class="quiet field-hint">
+          开启后，网站访客也可以看到。
+        </text>
+      </view>
+      <switch wx:if="{{permissions.notesPublish}}" checked="{{fields.published}}"
+        aria-label="向网站访客公开" color="#792746" bindchange="published" disabled="{{busy}}" />
+    </view>
+    <text wx:if="{{conflict}}" class="error-block">
+      另一端已修改小记。草稿仍在，请先核对最新内容。
     </text>
-    <text wx:if="{{error}}" class="error">{{error}}</text>
-    <text wx:if="{{busy}}" class="caption">{{progress}}</text>
-    <button class="text-button" bindtap="discard" disabled="{{busy}}">丢弃这份本机草稿</button>
+    <text wx:if="{{error}}" class="error-block">{{error}}</text>
     <view class="savebar safe-bottom">
-      <button class="primary" bindtap="submit" loading="{{busy}}" disabled="{{busy || conflict}}">
-        {{connected ? '保存这一页' : '示例模式 · 不上传'}}
+      <text class="quiet">{{busy && progress ? progress : draftStatus}}</text>
+      <button class="action-small" bindtap="submit" loading="{{busy}}"
+        disabled="{{busy || conflict || !connected}}">
+        {{connected ? '保存小记' : '示例不上传'}}
       </button>
     </view>
   </block>

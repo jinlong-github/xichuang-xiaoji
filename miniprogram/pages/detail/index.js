@@ -46,12 +46,9 @@ Page({
     }
   },
   swipe(event) { this.setData({ current: event.detail.current }); },
-  async preview(event) {
+  preview(event) {
     const index = Number(event.currentTarget.dataset.index);
-    try {
-      const url = await image(this.note.assets[index], true);
-      if (!this.closed) wx.previewImage({ urls: [url], current: url });
-    } catch (error) { ui.toast(error.message); }
+    ui.photo(this.id, this.note?.assets[index]?.id, true);
   },
   edit() { ui.compose(this.id); },
   async remove() {

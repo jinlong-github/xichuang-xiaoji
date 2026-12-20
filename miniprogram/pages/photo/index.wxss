@@ -1,0 +1,16 @@
+page { background: #181618; }
+.viewer { height: 100vh; display: flex; flex-direction: column;
+  color: #fff9f8; background: #181618; }
+.counter { text-align: center; display: block; padding: 18rpx 36rpx;
+  font-size: 26rpx; color: #f4e9ec; }
+.slides { flex: 1; min-height: 0; width: 100%; }
+.slides image { display: block; width: 100%; height: 100%; }
+.placeholder { flex: 1; height: 100%; display: flex; align-items: center;
+  justify-content: center; flex-direction: column; gap: 16rpx; color: #e2dadd; font-size: 27rpx; }
+.viewer-footer { display: flex; align-items: center; justify-content: space-between;
+  min-height: 106rpx; gap: 20rpx; padding-left: 36rpx; padding-right: 36rpx;
+  padding-top: 14rpx; border-top: 1rpx solid #453c40; }
+.story-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; font-size: 29rpx; }
+.viewer-button { color: #fff9f8; background: #3c3137; font-size: 26rpx;
+  border-radius: 24rpx; padding: 0 24rpx; margin: 0; min-height: 84rpx; line-height: 84rpx; }
