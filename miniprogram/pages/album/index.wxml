@@ -1,29 +1,45 @@
-<view class="album-page">
-  <view class="album-head row between">
-    <view class="row"><text class="section-heading">所有照片</text>
-      <text wx:if="{{!connected}}" class="sample-label">示例</text></view>
-    <text wx:if="{{count}}" class="quiet">{{more ? '已加载 ' : ''}}{{count}} 张</text>
+<image class="rose-paper" src="/assets/rose/paper.png" mode="scaleToFill" aria-hidden="true" />
+<view class="web-page">
+  <view class="web-masthead web-card">
+    <view class="row between">
+      <view class="web-brand"><image src="/assets/rose/brand.png" mode="aspectFit" />
+        <text>我们的时光集</text></view>
+      <button class="web-link" bindtap="account">{{locked ? '游客 · 登录' : '我的'}}</button>
+    </view>
+    <view class="web-tabs">
+      <button class="web-tab" bindtap="home">我们的小家</button>
+      <text class="web-tab active">心动相册</text>
+    </view>
   </view>
-  <view wx:if="{{locked}}" class="notice album-notice">
+  <view class="web-heading web-card">
+    <view class="web-heading-copy">
+      <text class="web-kicker">喜欢的瞬间，慢慢收藏</text>
+      <text class="web-title">心动相册</text>
+      <text class="quiet">一张照片，一段回忆。点开就能重温。</text>
+    </view>
+    <image src="/assets/rose/album-art.png" mode="aspectFit" aria-hidden="true" />
+  </view>
+  <view wx:if="{{locked}}" class="album-filter web-card">
     <text class="quiet">照片仅向有权限的账号开放。</text>
-    <button class="action-small" bindtap="account">微信登录</button>
+    <button class="web-button filled" bindtap="account">微信登录</button>
   </view>
   <block wx:else>
-    <view class="month" wx:for="{{groups}}" wx:key="key" wx:for-item="month">
-      <text class="month-date">{{month.label}}</text>
-      <view class="grid">
-        <button class="tile" wx:for="{{month.items}}" wx:key="key" bindtap="open"
-          data-note="{{item.noteId}}" data-photo="{{item.asset.id}}" hover-class="press"
-          aria-label="{{month.label}}第 {{index + 1}} 张照片">
-          <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" lazy-load />
-          <text wx:elif="{{item.failed}}">查看原图</text>
-        </button>
+    <view class="album-filter web-card">
+      <text class="quiet">搜索相册</text>
+      <view class="row">
+        <input placeholder="按标题或地点查找" value="{{query}}" bindinput="query"
+          bindconfirm="search" confirm-type="search" maxlength="120" />
+        <button wx:if="{{activeQuery}}" class="web-link" bindtap="clear">清除</button>
+        <button class="web-link" bindtap="search">搜索</button>
       </view>
+      <text class="quiet">{{!connected ? '示例照片 · ' : more ? '已加载 ' : ''}}{{count}} 张</text>
     </view>
+    <memory-card wx:for="{{portraits}}" wx:key="id" note="{{item}}" variant="polaroid"
+      sample="{{!connected}}" bindopen="open" bindstory="story" />
     <page-state loading="{{busy && !count}}" error="{{error}}"
       empty="{{!busy && !error && !count && !more}}" title="还没有照片"
       hint="小记里的照片会显示在这里。" bindretry="reload" />
-    <button wx:if="{{more && !error}}" class="inline-action load" disabled="{{busy}}"
+    <button wx:if="{{more && !error}}" class="web-button load" disabled="{{busy}}"
       bindtap="more">{{busy ? '正在加载' : '加载更多照片'}}</button>
   </block>
 </view>

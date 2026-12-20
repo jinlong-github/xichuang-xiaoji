@@ -1,45 +1,53 @@
-<view class="detail">
+<image class="rose-paper" src="/assets/rose/paper.png" mode="scaleToFill" aria-hidden="true" />
+<view class="web-page detail">
   <page-state loading="{{busy && !note}}" error="{{error}}" bindretry="reload" />
-  <block wx:if="{{note}}">
-    <view wx:if="{{photos.length}}" class="album">
+  <view wx:if="{{note}}" class="story-sheet">
+    <view wx:if="{{photos.length}}" class="story-plate">
       <swiper current="{{current}}" bindchange="swipe" class="photos">
         <swiper-item wx:for="{{photos}}" wx:key="id">
           <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFill" bindtap="preview"
             data-index="{{index}}" />
           <view wx:else class="missing" bindtap="preview" data-index="{{index}}">
-            {{item.failed ? '照片没有加载成功，点此重试' : '正在洗印这张回忆…'}}
+            {{item.failed ? '照片没有加载成功，点此重试' : '正在加载照片…'}}
           </view>
         </swiper-item>
       </swiper>
-      <view class="photo-counter">{{current + 1}} / {{photos.length}} · 点按看原图</view>
+      <view class="row between plate-caption">
+        <text class="quiet">{{note.place}}</text>
+        <text class="quiet">{{current + 1}} / {{photos.length}} · 点按看原图</text>
+      </view>
     </view>
-    <view class="screen">
-      <text class="eyebrow">{{note.date}} {{note.time}}</text>
-      <text class="display">{{note.title}}</text>
-      <view class="row between">
-        <text class="caption">⌖ {{note.place || '在一起的某个地方'}}</text>
+    <view class="story-copy">
+      <text class="web-kicker">OUR LOVE STORY</text>
+      <text class="web-title web-serif">{{note.title}}</text>
+      <view class="row between meta">
+        <text class="quiet">{{note.date}} {{note.time}}</text>
         <text class="pill">{{note.published ? '公开小记' : '只属于我们'}}</text>
       </view>
-      <view class="tags"><text wx:for="{{note.tags}}" wx:key="*this"># {{item}}</text></view>
-      <view class="rule"></view>
+      <view wx:if="{{note.tags.length}}" class="tags">
+        <text wx:for="{{note.tags}}" wx:key="*this"># {{item}}</text>
+      </view>
       <block wx:if="{{note.fields}}">
         <view class="voice" wx:if="{{note.fields.mine}}">
-          <text class="speaker">LONGLONG 的回忆</text>
+          <text class="speaker">longlong 的回忆</text>
           <text class="prose" selectable>{{note.fields.mine}}</text>
         </view>
         <view class="voice second" wx:if="{{note.fields.yours}}">
-          <text class="speaker">JINGJING 的回忆</text>
+          <text class="speaker">jingjing 的回忆</text>
           <text class="prose" selectable>{{note.fields.yours}}</text>
+        </view>
+        <view class="voice third" wx:if="{{note.after}}">
+          <text class="speaker">留给以后的我们</text>
+          <text class="prose" selectable>{{note.after}}</text>
         </view>
       </block>
       <text wx:else class="prose" selectable>{{note.body}}</text>
       <view class="row between actions" wx:if="{{canEdit || canDelete}}">
-        <button wx:if="{{canEdit}}" class="secondary" bindtap="edit">编辑这一页</button>
-        <button wx:if="{{canDelete}}" class="text-button" bindtap="remove" disabled="{{busy}}">
+        <button wx:if="{{canEdit}}" class="web-button" bindtap="edit">编辑小记</button>
+        <button wx:if="{{canDelete}}" class="web-link" bindtap="remove" disabled="{{busy}}">
           删除小记
         </button>
       </view>
-      <text class="end">把小事，写成我们的故事。</text>
     </view>
-  </block>
+  </view>
 </view>

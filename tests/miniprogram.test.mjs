@@ -11,42 +11,42 @@ test("native entrypoints, handlers, models, and syntax validate without a framew
   execFileSync(process.execPath, ["scripts/check-miniprogram.mjs"], { cwd: root });
 });
 
-test("demo home and album expose actual native page flows, not a web-view", async () => {
+test("web sample photos feed native dashboard, timeline and album, with separate story opening",
+  async () => {
   const h = harness();
   const home = h.open("home");
   await home.reload();
-  assert.equal(home.data.rows.length, 3);
-  assert.equal(home.data.featured.id, "sample-sea");
-  assert.equal(home.data.recent.length, 2);
-  home.toggleSearch();
-  assert.equal(home.data.searching, true);
-  home.query({ detail: { value: "咖啡" } });
+  assert.equal(home.data.rows.length, 8);
+  assert.equal(home.data.covers.map(item => item.id).join(","),
+    "sample-strawberry,sample-train,sample-tea,sample-rain");
+  assert.equal(home.data.recent.length, 3);
+  assert.equal(home.data.months[0].label, "2026 年 11 月");
+  home.axis();
+  assert.equal(home.data.axisOpen, true);
+  home.query({ detail: { value: "草莓留给你" } });
   await home.search();
   assert.equal(home.data.rows.length, 1);
-  assert.equal(home.data.featured, null);
-  assert.equal(home.data.recent[0].id, "sample-cafe");
+  assert.equal(home.data.recent[0].id, "sample-strawberry");
   await home.clear();
-  assert.equal(home.data.searching, false);
-  assert.equal(home.data.rows.length, 3);
+  assert.equal(home.data.rows.length, 8);
+
   const album = h.open("album");
   await album.reload();
-  assert.equal(album.data.count, 4);
-  assert.equal(album.data.groups.length, 3);
-  assert.equal(album.data.groups[1].label, "2025 年 5 月");
-  const tiles = album.data.groups.flatMap(group => group.items);
-  assert.ok(tiles.every(tile => tile.src.startsWith("/assets/")));
+  assert.equal(album.data.count, 8);
+  assert.equal(album.data.portraits[0].id, "sample-strawberry");
+  assert.ok(album.data.portraits.every(note => note.assets[0].local.startsWith("/assets/")));
   let url;
   h.wx.navigateTo = options => { url = options.url; };
-  album.open({ currentTarget: { dataset: { note: "sample-cafe", photo: "cups" } } });
-  assert.equal(url, "/pages/photo/index?id=sample-cafe&photo=cups");
+  album.open({ detail: { id: "sample-strawberry", photoId: "strawberry" } });
+  assert.equal(url, "/pages/photo/index?id=sample-strawberry&photo=strawberry");
   const viewer = h.open("photo");
-  await viewer.onLoad({ id: "sample-cafe", photo: "cups" });
-  assert.equal(viewer.data.current, 1);
-  assert.equal(viewer.data.photos[1].src, "/assets/cups.jpg");
-  await viewer.swipe({ detail: { current: 0 } });
+  await viewer.onLoad({ id: "sample-strawberry", photo: "strawberry" });
+  assert.equal(viewer.data.current, 0);
   assert.equal(viewer.data.photos[0].src, "/assets/cafe.jpg");
   viewer.story();
-  assert.equal(url, "/pages/detail/index?id=sample-cafe");
+  assert.equal(url, "/pages/detail/index?id=sample-strawberry");
+  album.story({ detail: { id: "sample-train" } });
+  assert.equal(url, "/pages/detail/index?id=sample-train");
   viewer.onUnload();
 });
 

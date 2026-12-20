@@ -2,49 +2,34 @@
 const api = require("../../lib/transport");
 const notes = require("../../lib/notes");
 const feed = require("../../lib/feed");
-const { image } = require("../../lib/media");
-const { sections } = require("../../lib/gallery");
 const ui = require("../../lib/page");
 
 Page({
-  data: { rows: [], groups: [], count: 0, query: "", connected: api.connected, busy: false },
+  data: { rows: [], portraits: [], query: "", activeQuery: "", count: 0,
+    connected: api.connected, busy: false },
   onShow() {
     if (this.scope !== api.token() || this.loadedVersion !== notes.changed() ||
-        !this.data.rows.length) return this.load(true);
-    return this.fill();
+        !this.data.rows.length) return this.reload();
   },
   onHide() { this.generation++; this.setData({ busy: false }); },
-  reload() { return this.load(true); },
+  reload() { return feed.load(this, true); },
   async onPullDownRefresh() {
     try { await this.reload(); } finally { wx.stopPullDownRefresh(); }
   },
-  onReachBottom() { if (this.data.more) return this.load(false); },
-  more() { return this.load(false); },
-  renderRows: sections,
-  async load(reset) {
-    const current = this.generation || 0;
-    if (this.data.busy && !reset) return;
-    await feed.load(this, reset);
-    if (this.generation === current + (reset ? 1 : 0)) await this.fill();
+  onReachBottom() { if (this.data.more) return this.more(); },
+  more() { return feed.load(this); },
+  renderRows(rows) {
+    const portraits = rows.filter(note => note.assets.length);
+    return { portraits, count: portraits.reduce((total,note) => total + note.assets.length, 0) };
   },
-  fill() {
-    const generation = this.generation;
-    return Promise.all(this.data.groups.flatMap((group, g) =>
-      group.items.map((tile, i) => this.thumbnail(tile, g, i, generation))));
+  query(event) { this.setData({ query: event.detail.value }); },
+  search() {
+    this.setData({ activeQuery: this.data.query.trim() });
+    return this.reload();
   },
-  async thumbnail(tile, g, i, generation) {
-    if (tile.src || tile.failed) return;
-    const prefix = "groups[" + g + "].items[" + i + "]";
-    try {
-      const src = await image(tile.asset);
-      if (generation === this.generation) this.setData({ [prefix + ".src"]: src });
-    } catch {
-      if (generation === this.generation) this.setData({ [prefix + ".failed"]: true });
-    }
-  },
-  open(event) {
-    const { note, photo } = event.currentTarget.dataset;
-    ui.photo(note, photo);
-  },
+  clear() { this.setData({ query: "", activeQuery: "" }); return this.reload(); },
+  home() { wx.switchTab({ url: "/pages/home/index" }); },
+  open(event) { ui.photo(event.detail.id, event.detail.photoId); },
+  story(event) { ui.open(event.detail.id); },
   account: ui.account
 });

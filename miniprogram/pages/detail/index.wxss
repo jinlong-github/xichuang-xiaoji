@@ -1,16 +1,23 @@
-.album { position: relative; }
-.photos { height: 700rpx; background: #e5ddce; }
-.photos image { width: 100%; height: 100%; }
-.missing { padding: 260rpx 30rpx; text-align: center; color: #9b866e; }
-.photo-counter { position: absolute; right: 26rpx; bottom: 28rpx;
-  background: rgba(35,30,22,.55); color: #fff6e9; border-radius: 30rpx;
-  font-size: 21rpx; padding: 12rpx 20rpx; }
-.tags { display: flex; gap: 18rpx; margin: 24rpx 0; color: #a0846b; font-size: 22rpx; }
-.voice { margin: 0 0 44rpx; padding-left: 26rpx; border-left: 3rpx solid #ac7159; }
-.voice.second { border-color: #a5a38b; }
-.speaker { display: block; color: #9c735e; font-size: 20rpx; letter-spacing: 2rpx;
-  margin-bottom: 18rpx; }
-.prose { display: block; white-space: pre-wrap; font-size: 30rpx; line-height: 1.9;
-  color: #51473d; word-break: break-all; }
-.actions { margin: 70rpx 0 30rpx; }
-.end { display: block; color: #b1a28e; text-align: center; font-size: 21rpx; margin: 50rpx 0; }
+.story-sheet { border: 1px solid #f1d7e1; border-radius: 44rpx; overflow: hidden;
+  background: #fffefd; box-shadow: 0 12px 34px #9e466016; }
+.story-plate { position: relative; background: #eaf4ed; padding: 32rpx; }
+.photos { height: 55vw; background: #ffe3ed; border: 7rpx solid #fffefd;
+  border-radius: 30rpx; overflow: hidden; }
+.photos image { display: block; width: 100%; height: 100%; }
+.missing { display: flex; align-items: center; justify-content: center;
+  height: 100%; text-align: center; color: #765968; padding: 20rpx; }
+.plate-caption { margin-top: 12rpx; flex-wrap: wrap; }
+.story-copy { padding: 30rpx 32rpx 40rpx; }
+.meta { flex-wrap: wrap; margin-bottom: 23rpx; }
+.tags { display: flex; flex-wrap: wrap; gap: 13rpx; margin: 14rpx 0 23rpx; color: #962451;
+  font-size: 23rpx; }
+.tags text { background: #ffe3ed; border-radius: 100rpx; padding: 5rpx 12rpx; }
+.voice { padding: 23rpx; margin: 15rpx 0; border: 1px solid #f1d7e1; border-radius: 24rpx;
+  background: #fff0f4; }
+.voice.second { background: #fff1e7; }
+.voice.third { background: #eaf4ed; }
+.speaker { display: block; color: #962451; font-size: 24rpx; font-weight: 650;
+  margin-bottom: 11rpx; }
+.prose { display: block; white-space: pre-wrap; font-size: 30rpx; line-height: 1.85;
+  color: #49313f; overflow-wrap: anywhere; }
+.actions { margin-top: 28rpx; }

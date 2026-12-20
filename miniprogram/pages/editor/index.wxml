@@ -1,6 +1,15 @@
-<view class="journal-page editor">
+<image class="rose-paper" src="/assets/rose/paper.png" mode="scaleToFill" aria-hidden="true" />
+<view class="web-page editor">
+  <view class="web-heading web-card">
+    <view class="web-heading-copy">
+      <text class="web-kicker">把此刻写进未来</text>
+      <text class="web-title">我们的书桌</text>
+      <text class="quiet">{{fields.revision ? '编辑小记' : '写下一篇新的小记'}}</text>
+    </view>
+    <image src="/assets/rose/desk-art.png" mode="aspectFit" aria-hidden="true" />
+  </view>
   <page-state loading="{{busy && !ready}}" error="{{!ready ? error : ''}}" />
-  <block wx:if="{{ready}}">
+  <view wx:if="{{ready}}" class="desk-form web-card">
     <view class="compose-head row between">
       <view class="row">
         <text class="section-heading">照片</text>
@@ -75,7 +84,7 @@
         </text>
       </view>
       <switch wx:if="{{permissions.notesPublish}}" checked="{{fields.published}}"
-        aria-label="向网站访客公开" color="#792746" bindchange="published" disabled="{{busy}}" />
+        aria-label="向网站访客公开" color="#ad2e63" bindchange="published" disabled="{{busy}}" />
     </view>
     <text wx:if="{{conflict}}" class="error-block">
       另一端已修改小记。草稿仍在，请先核对最新内容。
@@ -83,10 +92,10 @@
     <text wx:if="{{error}}" class="error-block">{{error}}</text>
     <view class="savebar safe-bottom">
       <text class="quiet">{{busy && progress ? progress : draftStatus}}</text>
-      <button class="action-small" bindtap="submit" loading="{{busy}}"
+      <button class="web-button filled" bindtap="submit" loading="{{busy}}"
         disabled="{{busy || conflict || !connected}}">
         {{connected ? '保存小记' : '示例不上传'}}
       </button>
     </view>
-  </block>
+  </view>
 </view>

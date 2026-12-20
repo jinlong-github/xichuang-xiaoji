@@ -1,7 +1,13 @@
-<view class="screen">
-  <text class="eyebrow">A LITTLE SPACE FOR TWO</text>
-  <text class="display">只属于我们。</text>
-  <text class="caption">同一份回忆，在手机和网站之间相遇。</text>
+<image class="rose-paper" src="/assets/rose/paper.png" mode="scaleToFill" aria-hidden="true" />
+<view class="web-page">
+  <view class="web-heading web-card">
+    <view class="web-heading-copy">
+      <text class="web-kicker">只属于我们的地方</text>
+      <text class="web-title">我的账号</text>
+      <text class="quiet">同一份回忆，在手机和网站之间相遇。</text>
+    </view>
+    <image src="/assets/rose/account-art.png" mode="aspectFit" aria-hidden="true" />
+  </view>
   <view wx:if="{{!connected}}" class="panel">
     <text class="section-title">正在翻阅示例手账</text>
     <view class="caption gap">这些照片和故事都是虚构示例，没有连接到你的账号或数据。</view>
@@ -35,7 +41,7 @@
     <text class="section-title">翻开你们的手账</text>
     <view class="caption gap">微信确认身份，已有账号决定权限。</view>
     <checkbox-group bindchange="consent">
-      <label class="consent"><checkbox value="agree" checked="{{consent}}" color="#9c4a39" />
+      <label class="consent"><checkbox value="agree" checked="{{consent}}" color="#ad2e63" />
         已阅读并同意账号与隐私说明</label>
     </checkbox-group>
     <button class="primary gap" bindtap="login" loading="{{busy}}" disabled="{{busy}}">

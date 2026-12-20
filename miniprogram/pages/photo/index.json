@@ -1,7 +1,7 @@
 {
   "navigationBarTitleText": "照片",
-  "navigationBarBackgroundColor": "#181618",
-  "navigationBarTextStyle": "white",
-  "backgroundColor": "#181618",
+  "navigationBarBackgroundColor": "#fff6f9",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#fff6f9",
   "disableScroll": true
 }

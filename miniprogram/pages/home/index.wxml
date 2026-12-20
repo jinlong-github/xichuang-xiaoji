@@ -1,38 +1,125 @@
-<view class="journal-page">
-  <view class="toolbar row between">
-    <view class="row"><text class="section-heading">时光</text>
-      <text wx:if="{{!connected}}" class="sample-label">示例</text></view>
-    <view class="row toolbar-actions">
-      <button wx:if="{{!locked}}" class="search-toggle" bindtap="toggleSearch"
-        aria-label="{{searching ? '关闭搜索' : '搜索小记'}}" hover-class="press">
-        <view wx:if="{{!searching}}" class="search-icon"></view><text wx:else>×</text>
-      </button>
-      <button wx:if="{{permission.notesCreate || !connected}}" class="action-small"
-        bindtap="compose" hover-class="press">＋ 写小记</button>
+<image class="rose-paper" src="/assets/rose/paper.png" mode="scaleToFill" aria-hidden="true" />
+<view class="web-page">
+  <view class="web-masthead web-card">
+    <view class="row between">
+      <view class="web-brand"><image src="/assets/rose/brand.png" mode="aspectFit" />
+        <text>我们的时光集</text></view>
+      <button class="web-link" bindtap="account">{{locked ? '游客 · 登录' : '我的'}}</button>
+    </view>
+    <view class="web-tabs">
+      <button class="web-tab {{!axisOpen ? 'active' : ''}}" bindtap="top">我们的小家</button>
+      <button class="web-tab {{axisOpen ? 'active' : ''}}" bindtap="axis">时光轴</button>
+      <button class="web-tab" bindtap="album">心动相册</button>
     </view>
   </view>
-  <view wx:if="{{locked}}" class="notice">
-    <text class="section-heading">登录查看小记</text>
-    <text class="quiet">用微信登录后查看有权限的照片和小记。</text>
-    <button class="action-small" bindtap="account">微信登录</button>
+  <view class="hero web-card">
+    <image class="hero-hearts" src="/assets/rose/paper.png" mode="scaleToFill"
+      aria-hidden="true" />
+    <view class="hero-content">
+      <view class="portrait">
+        <image src="/assets/rose/couple-portrait.webp" mode="aspectFill"
+          aria-label="樱花下相依的虚构成年情侣" />
+        <text class="portrait-tag">原创虚构人物 · 恋爱场景</text>
+      </view>
+      <view class="hero-copy">
+        <text class="hero-kicker">♡　CHAPTER ONE · US</text>
+        <view class="names"><text class="name"><text class="initial longlong">L</text>longlong</text>
+          <text class="accent">♡</text><text class="name">
+          <text class="initial">J</text>jingjing</text></view>
+        <view class="hero-title web-serif">
+          <text>这个小小的世界，</text><text class="accent hero-emphasis">刚好有我们。</text>
+        </view>
+        <text class="hero-intro">窗外是万家灯火，窗里是我们的日常。把喜欢，慢慢过成生活。</text>
+        <view class="hero-actions row">
+          <button class="web-button filled" bindtap="stories">翻开我们的故事</button>
+          <button class="web-link" bindtap="axis">查看时光轴</button>
+          <button wx:if="{{permission.notesCreate || !connected}}" class="web-button"
+            bindtap="compose">记录此刻</button>
+        </view>
+        <view class="love-clock">
+          <view class="row"><text class="clock-heart">♥</text><text>从相遇到现在</text></view>
+          <view class="clock-grid">
+            <view wx:for="{{clock}}" wx:key="name" class="clock-cell">
+              <text>{{item.value}}</text><text>{{item.name}}</text>
+            </view>
+          </view>
+          <text class="clock-start">故事开始于 {{startLabel}}　北京时间</text>
+        </view>
+      </view>
+    </view>
   </view>
-  <block wx:else>
-    <view wx:if="{{searching}}" class="search-box row">
-      <input placeholder="搜索标题、地点或正文" value="{{query}}" bindinput="query"
-        bindconfirm="search" confirm-type="search" maxlength="120" focus="{{searching}}" />
-      <button class="inline-action" bindtap="search">搜索</button>
+  <view class="feature-grid">
+    <button class="feature-card web-card" bindtap="album">
+      <image src="/assets/rose/album.png" mode="aspectFit" />
+      <text>心动相册</text><text>把每一次心动，装进照片里。</text>
+    </button>
+    <button wx:if="{{permission.notesCreate || !connected}}" class="feature-card web-card"
+      bindtap="compose">
+      <image src="/assets/rose/write.png" mode="aspectFit" />
+      <text>写下此刻</text><text>收藏此刻的一点点日常。</text>
+    </button>
+    <button wx:else class="feature-card web-card" bindtap="axis">
+      <image src="/assets/rose/axis.png" mode="aspectFit" />
+      <text>我们的时光轴</text><text>每一件小事，都值得记得。</text>
+    </button>
+  </view>
+  <view id="home-dashboard">
+    <view wx:if="{{locked}}" class="dashboard-card web-card">
+      <text class="section-heading">登录查看小记</text>
+      <text class="quiet display-line">用微信登录后查看有权限的照片和小记。</text>
+      <button class="web-button filled" bindtap="account">微信登录</button>
     </view>
-    <memory-card wx:if="{{featured}}" note="{{featured}}" featured="{{true}}" bindopen="open" />
-    <view wx:if="{{recent.length}}" class="list-heading row between">
-      <text class="section-heading">{{activeQuery ? '搜索结果' : '最近小记'}}</text>
+    <block wx:else>
+      <view class="dashboard-card web-card">
+        <view class="row between">
+          <text class="section-heading">最近回忆</text>
+          <button class="web-link" bindtap="album">查看全部 ›</button>
+        </view>
+        <view class="dash-photos">
+          <memory-card wx:for="{{covers}}" wx:key="id" note="{{item}}" variant="tile"
+            sample="{{!connected}}" bindopen="open" />
+        </view>
+        <text class="quiet">{{!connected ? '标记为示例的故事与配图均为虚构' : '最近收藏的照片'}}</text>
+      </view>
+      <view class="dashboard-card web-card">
+        <view class="row between">
+          <text class="section-heading">我们的时光轴</text>
+          <button class="web-link" bindtap="axis">完整时光轴 ›</button>
+        </view>
+        <view class="short-axis">
+          <memory-card wx:for="{{recent}}" wx:key="id" note="{{item}}"
+            sample="{{!connected}}" bindopen="open" />
+        </view>
+        <button class="web-button center" bindtap="axis">故事还在继续 ♡</button>
+      </view>
+    </block>
+  </view>
+  <view wx:if="{{axisOpen}}" id="memory-timeline">
+    <text class="web-kicker">每一件小事，都值得记得</text>
+    <view class="row between">
+      <text class="web-title">我们的时光轴</text>
+      <button wx:if="{{permission.notesCreate || !connected}}" class="web-link"
+        bindtap="compose">写下今天</button>
     </view>
-    <memory-card wx:for="{{recent}}" wx:key="id" note="{{item}}" bindopen="open" />
-    <page-state loading="{{busy && !rows.length}}" error="{{error}}"
-      empty="{{!busy && !error && !rows.length}}"
-      title="{{activeQuery ? '没有匹配的小记' : '还没有小记'}}"
-      hint="{{activeQuery ? '试试另一个关键词。' : '照片或一句话，都可以记下来。'}}"
-      bindretry="reload" />
-    <button wx:if="{{more && !error}}" class="inline-action load" disabled="{{busy}}"
-      bindtap="more">{{busy ? '正在加载' : '加载更多'}}</button>
-  </block>
+    <view wx:if="{{!locked}}" class="search-box web-card row">
+      <input placeholder="找一段回忆…" value="{{query}}" bindinput="query"
+        bindconfirm="search" confirm-type="search" maxlength="120" />
+      <button wx:if="{{activeQuery}}" class="web-link" bindtap="clear">清除</button>
+      <button class="web-link" bindtap="search">搜索</button>
+    </view>
+    <view class="full-axis" wx:if="{{months.length}}">
+      <view wx:for="{{months}}" wx:key="key" wx:for-item="month">
+        <text class="month">{{month.label}}</text>
+        <memory-card wx:for="{{month.notes}}" wx:key="id" note="{{item}}" variant="axis"
+          sample="{{!connected}}" bindopen="open" />
+      </view>
+    </view>
+    <button wx:if="{{more && !error}}" class="web-button center" disabled="{{busy}}"
+      bindtap="more">{{busy ? '正在加载' : '加载更多回忆'}}</button>
+  </view>
+  <page-state wx:if="{{!locked}}" loading="{{busy && !rows.length}}" error="{{error}}"
+    empty="{{!busy && !error && !rows.length}}"
+    title="{{activeQuery ? '没有匹配的小记' : '还没有小记'}}"
+    hint="{{activeQuery ? '试试另一个关键词。' : '照片或一句话，都可以记下来。'}}"
+    bindretry="reload" />
 </view>

@@ -1,7 +1,7 @@
 /* global Component */
 const { image } = require("../../lib/media");
 Component({
-  properties: { note: Object, featured: Boolean },
+  properties: { note: Object, variant: String, sample: Boolean },
   data: { src: "", photoError: false },
   observers: {
     note(note) {
@@ -23,6 +23,10 @@ Component({
         if (generation === this.version) this.setData({ photoError: true });
       }
     },
-    open() { this.triggerEvent("open", { id: this.data.note.id }); }
+    open() {
+      const { id, assets } = this.data.note;
+      this.triggerEvent("open", { id, photoId: assets?.[0]?.id });
+    },
+    story() { this.triggerEvent("story", { id: this.data.note.id }); }
   }
 });

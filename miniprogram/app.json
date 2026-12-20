@@ -9,26 +9,26 @@
   ],
   "window": {
     "navigationBarTitleText": "西窗小记",
-    "navigationBarBackgroundColor": "#fbfaf7",
+    "navigationBarBackgroundColor": "#fff6f9",
     "navigationBarTextStyle": "black",
-    "backgroundColor": "#fbfaf7",
+    "backgroundColor": "#fff6f9",
     "backgroundTextStyle": "dark"
   },
   "tabBar": {
-    "color": "#6e6865",
-    "selectedColor": "#792746",
+    "color": "#765968",
+    "selectedColor": "#ad2e63",
     "borderStyle": "white",
-    "backgroundColor": "#fbfaf7",
+    "backgroundColor": "#fffefd",
     "list": [
       {
         "pagePath": "pages/home/index",
-        "text": "时光",
+        "text": "我们的小家",
         "iconPath": "assets/tabs/time-off.png",
         "selectedIconPath": "assets/tabs/time-on.png"
       },
       {
         "pagePath": "pages/album/index",
-        "text": "相册",
+        "text": "心动相册",
         "iconPath": "assets/tabs/album-off.png",
         "selectedIconPath": "assets/tabs/album-on.png"
       },
@@ -41,7 +41,8 @@
     ]
   },
   "usingComponents": {
-    "page-state": "/components/state/index"
+    "page-state": "/components/state/index",
+    "memory-card": "/components/memory-card/index"
   },
   "sitemapLocation": "sitemap.json"
 }
