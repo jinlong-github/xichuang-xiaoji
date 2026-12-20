@@ -10,7 +10,7 @@ function assign(object, key, value) {
   for (const part of parts.slice(0, -1)) current = current[part];
   current[parts.at(-1)] = value;
 }
-export function harness({ connected = false, wx = {}, overrides = {} } = {}) {
+export function harness({ connected = false, wx = {}, overrides = {}, runtime = {} } = {}) {
   const storage = new Map(), modules = new Map();
   let page;
   const api = { getStorageSync: key => storage.get(key),
@@ -32,7 +32,7 @@ export function harness({ connected = false, wx = {}, overrides = {} } = {}) {
     modules.set(filename, module);
     const context = { module, exports: module.exports, wx: api,
       Page: definition => { page = definition; }, App() {}, Component() {},
-      console, setTimeout, clearTimeout, URLSearchParams, Uint8Array, ArrayBuffer };
+      console, setTimeout, clearTimeout, URLSearchParams, Uint8Array, ArrayBuffer, ...runtime };
     context.require = request => load(path.relative(root, path.resolve(path.dirname(filename),
       request)));
     vm.runInNewContext(fs.readFileSync(filename, "utf8"), context, { filename });
