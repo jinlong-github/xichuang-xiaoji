@@ -1,0 +1,39 @@
+/* Shared mobile controls. Visual icons remain small inside a full touch target. */
+.ui-action { box-sizing: border-box; display: inline-flex; align-items: center;
+  justify-content: center; gap: 6px; flex: 0 0 auto; max-width: 100%; min-height: 44px;
+  margin: 0; padding: 8px 15px; border: 1px solid transparent; border-radius: 24px;
+  font-size: 14px; font-weight: 600; line-height: 1.35; white-space: normal; text-align: center;
+  color: #962451; background: transparent; }
+.ui-action::after { border: 0; }
+.ui-action.is-primary { color: #fffefd; background: #ad2e63; border-color: #ad2e63; }
+.ui-action.is-secondary { background: #fffefd; border-color: #edcbd8; }
+.ui-action.is-text { padding-inline: 8px; font-weight: 500; }
+.ui-action.is-danger { color: #8e4c55; }
+.ui-action.is-icon { width: 44px; min-width: 44px; padding: 0; }
+.ui-action.is-block { width: 100%; }
+.ui-action[disabled] { opacity: .48; }
+.ui-action:focus-visible { outline: 2px solid #ad2e63; outline-offset: 2px; }
+.ui-hover, .ui-action.button-hover { opacity: .72; }
+.ui-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.ui-standalone { display: flex; width: fit-content; margin-inline: auto; }
+
+.ui-icon { display: inline-block; position: relative; flex: none; width: 15px; height: 15px; }
+.ui-icon.search { width: 13px; height: 13px; border: 1.6px solid currentColor;
+  border-radius: 50%; margin: 0 3px 3px 0; }
+.ui-icon.search::after { content: ''; position: absolute; width: 6px; height: 1.6px;
+  border-radius: 2px; background: currentColor; bottom: -3px; right: -5px;
+  transform: rotate(45deg); }
+.ui-icon.close::before, .ui-icon.close::after { content: ''; position: absolute; left: 7px;
+  width: 1.6px; height: 15px; border-radius: 2px; background: currentColor;
+  transform: rotate(45deg); }
+.ui-icon.close::after { transform: rotate(-45deg); }
+.ui-icon.chevron { width: 7px; height: 7px; border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg); margin-bottom: 4px; }
+.ui-icon.chevron.up { transform: rotate(225deg); margin-bottom: 0; }
+.ui-icon.chevron.right { transform: rotate(-45deg); margin-bottom: 0; }
+
+.search-controls { display: flex; align-items: center; gap: 2px; padding: 0 2px 0 12px;
+  border: 1px solid #f1d7e1; border-radius: 14px; background: #fffefd; min-width: 0; }
+.search-controls input { flex: 1; min-width: 0; height: 44px; color: #49313f; font-size: 14px; }
+.search-controls .is-icon { border-radius: 12px; }

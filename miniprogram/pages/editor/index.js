@@ -11,7 +11,8 @@ const ui = require("../../lib/page");
 
 Page({
   data: { fields: null, photos: [], permissions: {}, draftStatus: "", progress: "", ready: false,
-    connected: api.connected, conflict: false, busy: false, moreFields: false },
+    connected: api.connected, conflict: false, busy: false, moreFields: false,
+    selectedPhoto: -1, keyboardOpen: false },
   onLoad(query) {
     this.draftId = query.id || "new";
     ui.busy(this, async () => {
@@ -38,7 +39,10 @@ Page({
       await this.previews();
     });
   },
-  onHide() { if (this.data.ready && !this.finished) this.stash(); },
+  onHide() {
+    this.dismissKeyboard();
+    if (this.data.ready && !this.finished) this.stash();
+  },
   onUnload() { this.closed = true; if (this.data.ready && !this.finished) this.stash(); },
   stash() {
     if (api.connected && api.scope() !== this.subject) return;
@@ -67,7 +71,17 @@ Page({
     this.setData({ "fields.published": event.detail.value });
     this.stash();
   },
+  canManagePhotos() { return !api.connected || Boolean(this.data.permissions.photosManage); },
+  selectPhoto(event) {
+    const index = Number(event.currentTarget.dataset.index);
+    if (!this.data.busy && this.canManagePhotos() && this.data.photos[index]) {
+      this.setData({ selectedPhoto: index });
+    }
+  },
+  keyboard(event) { this.setData({ keyboardOpen: event.detail.height > 0 }); },
+  dismissKeyboard() { this.setData({ keyboardOpen: false }); },
   choose() {
+    if (!this.canManagePhotos()) return;
     return ui.busy(this, async () => {
       const count = 8 - this.data.photos.length;
       if (count <= 0) throw Error("每篇最多放 8 张照片。");
@@ -76,23 +90,28 @@ Page({
       this.stash();
     });
   },
-  async removePhoto(event) {
-    const index = Number(event.currentTarget.dataset.index);
+  removePhoto() {
+    const index = this.data.selectedPhoto;
     const photo = this.data.photos[index];
-    if (!photo || !await ui.confirm("保存后，这张照片会从小记中移除。", "移除配图？")) return;
-    this.setData({ photos: this.data.photos.filter((_, i) => i !== index) });
-    this.stash();
-    if (photo.local) media.remove(photo.local);
-    if (photo.upload) {
-      api.request("/uploads/" + photo.upload.id, { method: "DELETE" }).catch(() => {});
-    }
+    if (!photo || !this.canManagePhotos()) return;
+    return ui.busy(this, async () => {
+      if (!await ui.confirm("保存后，这张照片会从小记中移除。", "移除配图？")) return;
+      const photos = this.data.photos.filter((_, i) => i !== index);
+      this.setData({ photos, selectedPhoto: Math.min(index, photos.length - 1) });
+      this.stash();
+      if (photo.local) media.remove(photo.local);
+      if (photo.upload) {
+        api.request("/uploads/" + photo.upload.id, { method: "DELETE" }).catch(() => {});
+      }
+    });
   },
-  movePhoto(event) {
-    const index = Number(event.currentTarget.dataset.index);
-    if (index < 1) return;
+  movePhoto() {
+    const index = this.data.selectedPhoto;
+    if (this.data.busy || !this.canManagePhotos() || index < 1 || !this.data.photos[index]) return;
     const photos = [...this.data.photos];
     [photos[index - 1], photos[index]] = [photos[index], photos[index - 1]];
-    this.setData({ photos }); this.stash();
+    this.setData({ photos, selectedPhoto: index - 1 });
+    this.stash();
   },
   async submit() {
     if (!api.connected) return ui.toast("示例草稿仅保存在本机，连接服务器后才能发布。");

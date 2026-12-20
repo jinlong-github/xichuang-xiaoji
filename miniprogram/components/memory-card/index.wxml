@@ -5,17 +5,22 @@
   <text class="tile-name">{{note.place || note.title}}</text>
 </view>
 <view wx:elif="{{variant === 'polaroid'}}" class="album-card">
-  <view class="polaroid-photo" bindtap="open" hover-class="touched">
+  <view class="polaroid-photo" bindtap="open" hover-class="touched" aria-role="button"
+    aria-label="查看原图">
     <image wx:if="{{src}}" src="{{src}}" mode="aspectFill" />
     <text wx:elif="{{photoError}}" class="waiting" catchtap="load">重试照片</text>
     <text wx:if="{{note.assets.length > 1}}" class="photo-count">{{note.assets.length}} 张</text>
   </view>
-  <view class="album-copy" bindtap="story" hover-class="touched">
+  <view class="album-copy">
     <view class="photo-date-row"><text class="dateline">{{note.date}}</text>
       <text wx:if="{{sample}}" class="sample-inline">示例故事</text></view>
     <text class="album-title">{{note.title}}</text>
     <text wx:if="{{note.place}}" class="album-place">{{note.place}}</text>
-    <text class="album-heart">♡ <text>查看小记</text></text>
+    <view class="album-actions">
+      <button class="ui-action is-text" bindtap="story" hover-class="ui-hover">
+        查看小记<view class="ui-icon chevron right" aria-hidden="true"></view>
+      </button>
+    </view>
   </view>
 </view>
 <view wx:else class="event {{variant === 'axis' ? 'full' : ''}}" bindtap="open"

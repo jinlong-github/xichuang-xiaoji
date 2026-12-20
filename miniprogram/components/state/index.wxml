@@ -2,5 +2,6 @@
   <text class="symbol">{{loading ? '◌' : error ? '…' : '✧'}}</text>
   <text class="title">{{loading ? '正在翻开回忆' : error ? '稍等一下' : title}}</text>
   <text class="hint">{{error || hint}}</text>
-  <button wx:if="{{error}}" bindtap="retry">重新试试</button>
+  <button wx:if="{{error}}" class="ui-action is-secondary retry" bindtap="retry"
+    hover-class="ui-hover">重试</button>
 </view>

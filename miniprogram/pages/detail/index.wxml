@@ -42,11 +42,14 @@
         </view>
       </block>
       <text wx:else class="prose" selectable>{{note.body}}</text>
-      <view class="row between actions" wx:if="{{canEdit || canDelete}}">
-        <button wx:if="{{canEdit}}" class="web-button" bindtap="edit">编辑小记</button>
-        <button wx:if="{{canDelete}}" class="web-link" bindtap="remove" disabled="{{busy}}">
-          删除小记
+      <view class="actions" wx:if="{{canEdit}}">
+        <button class="ui-action is-secondary" bindtap="edit" hover-class="ui-hover">
+          编辑小记
         </button>
+      </view>
+      <view class="danger-zone" wx:if="{{canDelete}}">
+        <button class="ui-action is-text is-danger" bindtap="remove" disabled="{{busy}}"
+          hover-class="ui-hover">删除小记</button>
       </view>
     </view>
   </view>

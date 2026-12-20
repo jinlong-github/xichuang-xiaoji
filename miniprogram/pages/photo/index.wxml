@@ -5,7 +5,7 @@
       <swiper-item wx:for="{{photos}}" wx:key="id">
         <image wx:if="{{item.src}}" src="{{item.src}}" mode="aspectFit" bindtap="zoom" />
         <view wx:else class="placeholder">
-          <button wx:if="{{item.failed}}" class="viewer-button" bindtap="retry"
+          <button wx:if="{{item.failed}}" class="ui-action is-secondary" bindtap="retry"
             data-index="{{index}}">重试这张照片</button>
           <text wx:else>正在加载原图</text>
         </view>
@@ -13,11 +13,13 @@
     </swiper>
     <view class="viewer-footer safe-bottom">
       <text class="story-title">{{title}}</text>
-      <button class="viewer-button" bindtap="story">查看小记 ›</button>
+      <button class="ui-action is-secondary" bindtap="story" hover-class="ui-hover">
+        查看小记<view class="ui-icon chevron right" aria-hidden="true"></view>
+      </button>
     </view>
   </block>
   <view wx:else class="placeholder">
     <text>{{error || '正在加载照片'}}</text>
-    <button wx:if="{{error}}" class="viewer-button" bindtap="reload">重试</button>
+    <button wx:if="{{error}}" class="ui-action is-secondary" bindtap="reload">重试</button>
   </view>
 </view>

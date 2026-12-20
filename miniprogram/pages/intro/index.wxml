@@ -12,7 +12,8 @@
     <view class="veil"></view>
   </view>
   <view class="skip-bar" style="padding-top:{{top}}px">
-    <button class="skip-button" bindtap="enter" hover-class="intro-pressed">跳过动画</button>
+    <button class="ui-action is-secondary skip-button" bindtap="enter"
+      hover-class="intro-pressed">跳过动画</button>
   </view>
   <view class="intro-copy">
     <text class="intro-eyebrow">LONGLONG &amp; JINGJING</text>
@@ -23,7 +24,7 @@
   </view>
   <view class="enter-bar">
     <view class="intro-seal" aria-hidden="true"><text>♥</text></view>
-    <button class="enter-button" bindtap="enter" hover-class="intro-pressed">
+    <button class="ui-action is-primary enter-button" bindtap="enter" hover-class="intro-pressed">
       {{navigationError ? '重试进入' : '进入我们的故事'}}
     </button>
   </view>

@@ -8,11 +8,8 @@ page { background: #fff6f9; }
 .placeholder { flex: 1; height: 100%; display: flex; align-items: center;
   justify-content: center; flex-direction: column; gap: 16rpx; color: #765968; font-size: 27rpx; }
 .viewer-footer { display: flex; align-items: center; justify-content: space-between;
-  min-height: 106rpx; gap: 20rpx; padding-left: 36rpx; padding-right: 36rpx;
+  min-height: 106rpx; gap: 8px; padding-left: 14px; padding-right: 14px;
   padding-top: 14rpx; border-top: 1rpx solid #f1d7e1; }
 .story-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis;
   white-space: nowrap; font-size: 29rpx; }
-.viewer-button { color: #49313f; background: #ffe3ed; font-size: 26rpx;
-  border-radius: 24rpx; padding: 0 24rpx; margin: 0; min-height: 84rpx; line-height: 84rpx; }
-
 .viewer-footer { background: #fffefd; }

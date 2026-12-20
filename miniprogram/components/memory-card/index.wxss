@@ -1,3 +1,5 @@
+@import "../../styles/actions.wxss";
+
 .touched { opacity: .73; }
 .dashboard-photo { position: relative; width: 100%; height: 42vw; max-height: 430rpx;
   border-radius: 20rpx; overflow: hidden; background: #ffe3ed; }
@@ -31,8 +33,7 @@
   font-weight: 700; font-size: 36rpx; line-height: 1.5;
   margin-top: 10rpx; overflow-wrap: anywhere; }
 .album-place { color: #765968; display: block; font-size: 27rpx; margin-top: 4rpx; }
-.album-heart { color: #ad2e63; font-size: 35rpx; display: block; text-align: right; }
-.album-heart text { font-size: 24rpx; }
+.album-actions { display: flex; justify-content: flex-end; margin-top: 3px; }
 .event { padding: 0 0 13rpx 44rpx; position: relative; }
 .event::before { position: absolute; content: ''; height: 1px; width: 30rpx; left: 14rpx;
   top: calc(50% - 6rpx); background: #d88da7; }
@@ -61,6 +62,7 @@
 .full .story-copy { padding: 13rpx 5rpx 5rpx; }
 .full .story-title { font-size: 33rpx; }
 .full .story-excerpt { -webkit-line-clamp: 2; }
-.axis-foot { display: flex; justify-content: space-between; gap: 12rpx; border-top: 1px dashed #f1d7e1;
+.axis-foot { display: flex; justify-content: space-between; gap: 12rpx;
+  border-top: 1px dashed #f1d7e1;
   margin-top: 8rpx; padding-top: 8rpx; color: #765968; font-size: 22rpx; }
 .axis-foot text:last-child { color: #ad2e63; flex-shrink: 0; }

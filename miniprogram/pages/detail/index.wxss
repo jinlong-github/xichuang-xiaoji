@@ -21,3 +21,6 @@
 .prose { display: block; white-space: pre-wrap; font-size: 30rpx; line-height: 1.85;
   color: #49313f; overflow-wrap: anywhere; }
 .actions { margin-top: 28rpx; }
+
+.danger-zone { display: flex; justify-content: flex-end; margin-top: 24rpx;
+  border-top: 1px solid #f1d7e1; padding-top: 8rpx; }

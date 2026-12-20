@@ -5,7 +5,10 @@ const home = "/pages/home/index";
 function topOffset() {
   try {
     const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync?.();
-    return (info?.statusBarHeight || 24) + 8;
+    const status = info?.statusBarHeight || 24;
+    const capsule = wx.getMenuButtonBoundingClientRect?.();
+    return capsule?.height > 0 && capsule.top >= status ?
+      Math.max(status, Math.round(capsule.top + (capsule.height - 44) / 2)) : status + 8;
   } catch { return 32; }
 }
 

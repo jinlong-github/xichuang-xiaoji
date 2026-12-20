@@ -1,6 +1,4 @@
 .album-filter { padding: 20rpx 23rpx; margin: 18rpx 0 24rpx; border-radius: 27rpx; }
-.album-filter input { flex: 1; min-width: 0; height: 44px; color: #49313f;
-  padding: 0 15rpx; border: 1px solid #f1d7e1; border-radius: 19rpx; background: #fff6f9; }
 .album-filter > .quiet:last-child { display: block; margin-top: 10rpx; }
-.album-filter .row { margin-top: 6rpx; }
+.album-filter .search-controls { margin: 8rpx 0; }
 .load { display: block; width: fit-content; margin: 0 auto; }

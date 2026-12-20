@@ -4,12 +4,13 @@
     <view class="row between">
       <view class="web-brand"><image src="/assets/rose/brand.png" mode="aspectFit" />
         <text>我们的时光集</text></view>
-      <button class="web-link" bindtap="account">{{locked ? '游客 · 登录' : '我的'}}</button>
+      <button class="ui-action is-text masthead-account"
+        bindtap="account">{{locked ? '游客 · 登录' : '我的'}}</button>
     </view>
     <view class="web-tabs">
-      <button class="web-tab {{!axisOpen ? 'active' : ''}}" bindtap="top">我们的小家</button>
-      <button class="web-tab {{axisOpen ? 'active' : ''}}" bindtap="axis">时光轴</button>
-      <button class="web-tab" bindtap="album">心动相册</button>
+      <button class="ui-action web-tab {{!axisOpen ? 'active' : ''}}" bindtap="top">我们的小家</button>
+      <button class="ui-action web-tab {{axisOpen ? 'active' : ''}}" bindtap="axis">时光轴</button>
+      <button class="ui-action web-tab" bindtap="album">心动相册</button>
     </view>
   </view>
   <view class="hero web-card">
@@ -23,18 +24,21 @@
       </view>
       <view class="hero-copy">
         <text class="hero-kicker">♡　CHAPTER ONE · US</text>
-        <view class="names"><text class="name"><text class="initial longlong">L</text>longlong</text>
+        <view class="names">
+          <text class="name"><text class="initial longlong">L</text>longlong</text>
           <text class="accent">♡</text><text class="name">
           <text class="initial">J</text>jingjing</text></view>
         <view class="hero-title web-serif">
           <text>这个小小的世界，</text><text class="accent hero-emphasis">刚好有我们。</text>
         </view>
         <text class="hero-intro">窗外是万家灯火，窗里是我们的日常。把喜欢，慢慢过成生活。</text>
-        <view class="hero-actions row">
-          <button class="web-button filled" bindtap="stories">翻开我们的故事</button>
-          <button class="web-link" bindtap="axis">查看时光轴</button>
-          <button wx:if="{{permission.notesCreate || !connected}}" class="web-button"
-            bindtap="compose">记录此刻</button>
+        <view class="hero-actions ui-actions">
+          <button wx:if="{{permission.notesCreate || !connected}}" class="ui-action is-primary"
+            bindtap="compose" hover-class="ui-hover">写小记</button>
+          <button class="ui-action {{permission.notesCreate || !connected ?
+            'is-secondary' : 'is-primary'}}" bindtap="stories" hover-class="ui-hover">
+            翻开我们的故事
+          </button>
         </view>
         <view class="love-clock">
           <view class="row"><text class="clock-heart">♥</text><text>从相遇到现在</text></view>
@@ -53,12 +57,7 @@
       <image src="/assets/rose/album.png" mode="aspectFit" />
       <text>心动相册</text><text>把每一次心动，装进照片里。</text>
     </button>
-    <button wx:if="{{permission.notesCreate || !connected}}" class="feature-card web-card"
-      bindtap="compose">
-      <image src="/assets/rose/write.png" mode="aspectFit" />
-      <text>写下此刻</text><text>收藏此刻的一点点日常。</text>
-    </button>
-    <button wx:else class="feature-card web-card" bindtap="axis">
+    <button class="feature-card web-card" bindtap="axis">
       <image src="/assets/rose/axis.png" mode="aspectFit" />
       <text>我们的时光轴</text><text>每一件小事，都值得记得。</text>
     </button>
@@ -67,13 +66,13 @@
     <view wx:if="{{locked}}" class="dashboard-card web-card">
       <text class="section-heading">登录查看小记</text>
       <text class="quiet display-line">用微信登录后查看有权限的照片和小记。</text>
-      <button class="web-button filled" bindtap="account">微信登录</button>
+      <button class="ui-action is-primary" bindtap="account">微信登录</button>
     </view>
     <block wx:else>
       <view class="dashboard-card web-card">
         <view class="row between">
           <text class="section-heading">最近回忆</text>
-          <button class="web-link" bindtap="album">查看全部 ›</button>
+          <button class="ui-action is-text" bindtap="album">查看全部 ›</button>
         </view>
         <view class="dash-photos">
           <memory-card wx:for="{{covers}}" wx:key="id" note="{{item}}" variant="tile"
@@ -84,13 +83,13 @@
       <view class="dashboard-card web-card">
         <view class="row between">
           <text class="section-heading">我们的时光轴</text>
-          <button class="web-link" bindtap="axis">完整时光轴 ›</button>
+          <button class="ui-action is-text" bindtap="axis">完整时光轴 ›</button>
         </view>
         <view class="short-axis">
           <memory-card wx:for="{{recent}}" wx:key="id" note="{{item}}"
             sample="{{!connected}}" bindopen="open" />
         </view>
-        <button class="web-button center" bindtap="axis">故事还在继续 ♡</button>
+        <text class="story-ending">故事还在继续 ♡</text>
       </view>
     </block>
   </view>
@@ -98,14 +97,20 @@
     <text class="web-kicker">每一件小事，都值得记得</text>
     <view class="row between">
       <text class="web-title">我们的时光轴</text>
-      <button wx:if="{{permission.notesCreate || !connected}}" class="web-link"
+      <button wx:if="{{permission.notesCreate || !connected}}" class="ui-action is-text"
         bindtap="compose">写下今天</button>
     </view>
-    <view wx:if="{{!locked}}" class="search-box web-card row">
+    <view wx:if="{{!locked}}" class="search-controls">
       <input placeholder="找一段回忆…" value="{{query}}" bindinput="query"
-        bindconfirm="search" confirm-type="search" maxlength="120" />
-      <button wx:if="{{activeQuery}}" class="web-link" bindtap="clear">清除</button>
-      <button class="web-link" bindtap="search">搜索</button>
+        bindconfirm="search" confirm-type="search" maxlength="120" aria-label="找一段回忆…" />
+      <button wx:if="{{query || activeQuery}}" class="ui-action is-icon is-text"
+        bindtap="clear" aria-label="清除搜索" hover-class="ui-hover">
+        <view class="ui-icon close" aria-hidden="true"></view>
+      </button>
+      <button class="ui-action is-icon is-text" bindtap="search"
+        aria-label="搜索" hover-class="ui-hover">
+        <view class="ui-icon search" aria-hidden="true"></view>
+      </button>
     </view>
     <view class="full-axis" wx:if="{{months.length}}">
       <view wx:for="{{months}}" wx:key="key" wx:for-item="month">
@@ -114,7 +119,7 @@
           sample="{{!connected}}" bindopen="open" />
       </view>
     </view>
-    <button wx:if="{{more && !error}}" class="web-button center" disabled="{{busy}}"
+    <button wx:if="{{more && !error}}" class="ui-action is-secondary center" disabled="{{busy}}"
       bindtap="more">{{busy ? '正在加载' : '加载更多回忆'}}</button>
   </view>
   <page-state wx:if="{{!locked}}" loading="{{busy && !rows.length}}" error="{{error}}"

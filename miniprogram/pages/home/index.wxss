@@ -25,7 +25,7 @@
 .hero-emphasis::after { content: ''; position: absolute; bottom: -9rpx; left: 0;
   width: 74%; height: 16rpx; border-top: 2px solid #ad2e6366; border-radius: 50%; }
 .hero-intro { color: #765968; display: block; line-height: 1.85; font-size: max(15px, 30rpx); }
-.hero-actions { flex-wrap: wrap; gap: 15rpx; margin: 22rpx 0 19rpx; }
+.hero-actions { margin: 26rpx 0 22rpx; }
 .love-clock { background: #fffefdcc; border: 1px solid #f1d7e1; border-radius: 43rpx;
   padding: 21rpx; font-size: 27rpx; font-weight: 700; }
 .clock-heart { display: inline-block; background: #ffe3ed; color: #ad2e63;
@@ -57,6 +57,6 @@
 .month { display: inline-block; color: #962451; background: #ffe3ed;
   font-size: 26rpx; font-weight: 650; border-radius: 100rpx; margin: 1rpx 0 14rpx 40rpx;
   padding: 8rpx 23rpx; }
-.search-box { padding: 0 19rpx; border-radius: 28rpx; }
-.search-box input { flex: 1; min-width: 0; height: 44px; font-size: 29rpx; }
-.center { display: block; width: fit-content; margin: 10rpx auto 0; }
+.story-ending { display: block; margin-top: 12rpx; text-align: center;
+  color: #765968; font-size: 23rpx; }
+.center { display: flex; width: fit-content; margin: 14rpx auto 0; }

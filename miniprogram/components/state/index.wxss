@@ -1,7 +1,7 @@
+@import "../../styles/actions.wxss";
+
 .state { text-align: center; padding: 60rpx 30rpx; }
-.symbol { display: block; font-size: 70rpx; color: #b38769; line-height: 1.3; }
-.title { display: block; font-size: 31rpx; color: #654c3f; margin: 16rpx 0; }
-.hint { display: block; font-size: 24rpx; color: #998b7b; line-height: 1.7; }
-button { color: #9c4a39; background: #eee4d5; font-size: 25rpx; margin-top: 20rpx;
-  border-radius: 30rpx; padding: 0 32rpx; display: inline-block; }
-button::after { border: none; }
+.symbol { display: block; font-size: 70rpx; color: #ad2e63; line-height: 1.3; }
+.title { display: block; font-size: 31rpx; color: #49313f; margin: 16rpx 0; }
+.hint { display: block; font-size: 24rpx; color: #765968; line-height: 1.7; }
+.retry.ui-action { margin: 12px auto 0; }

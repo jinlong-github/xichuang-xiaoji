@@ -17,82 +17,114 @@
       </view>
       <picker mode="date" value="{{fields.date}}" data-field="date" bindchange="field"
         disabled="{{busy}}">
-        <view class="date-chip">{{fields.date}} <text aria-hidden="true">⌄</text></view>
+        <view class="ui-action is-secondary date-chip">{{fields.date}}
+          <view class="ui-icon chevron" aria-hidden="true"></view>
+        </view>
       </picker>
     </view>
     <view wx:if="{{photos.length || permissions.photosManage || !connected}}" class="photo-grid">
-      <view class="photo-item" wx:for="{{photos}}" wx:key="key">
+      <button class="photo-item {{selectedPhoto === index ? 'selected' : ''}}
+        {{connected && !permissions.photosManage ? 'read-only' : ''}}"
+        wx:for="{{photos}}" wx:key="key" data-index="{{index}}" bindtap="selectPhoto"
+        aria-label="{{'第 ' + (index + 1) + ' 张照片'}}"
+        aria-pressed="{{selectedPhoto === index}}"
+        disabled="{{busy || (connected && !permissions.photosManage)}}">
         <image wx:if="{{item.local || item.src}}" src="{{item.local || item.src}}"
           mode="aspectFill" />
         <text wx:else class="photo-placeholder">已有照片</text>
-        <view class="photo-tools" wx:if="{{permissions.photosManage || !connected}}">
-          <button wx:if="{{index > 0}}" data-index="{{index}}" catchtap="movePhoto"
-            disabled="{{busy}}">前移</button>
-          <button data-index="{{index}}" catchtap="removePhoto" disabled="{{busy}}">移除</button>
-        </view>
-      </view>
+        <text class="photo-index">{{index + 1}}</text>
+      </button>
       <button wx:if="{{photos.length < 8 && (permissions.photosManage || !connected)}}"
-        class="add-photo" bindtap="choose" disabled="{{busy}}" hover-class="press">
+        class="add-photo" bindtap="choose" disabled="{{busy}}" hover-class="ui-hover">
         <text class="plus" aria-hidden="true">＋</text><text>添加照片</text>
       </button>
     </view>
     <text wx:else class="quiet">当前账号没有配图权限。</text>
+    <view wx:if="{{photos.length && (permissions.photosManage || !connected)}}" class="photo-bar">
+      <view wx:if="{{selectedPhoto >= 0}}" class="photo-selection">
+        <text class="quiet">选中第 {{selectedPhoto + 1}} 张</text>
+        <view class="ui-actions">
+          <button class="ui-action is-secondary" bindtap="movePhoto"
+            disabled="{{busy || selectedPhoto === 0}}" hover-class="ui-hover">前移一位</button>
+          <button class="ui-action is-text is-danger" bindtap="removePhoto"
+            disabled="{{busy}}" hover-class="ui-hover">移除</button>
+        </view>
+      </view>
+      <text wx:else class="quiet">点选照片可排序或移除</text>
+    </view>
     <view class="writing">
       <block wx:if="{{!fields.raw}}">
         <text class="section-heading">记一句</text>
         <textarea class="prose-input quick" placeholder="今天发生了什么？" value="{{fields.mine}}"
-          aria-label="Longlong 的回忆" data-field="mine" bindinput="field" maxlength="100000"
+          aria-label="Longlong 的回忆" data-field="mine" bindinput="field"
+          bindkeyboardheightchange="keyboard" bindblur="dismissKeyboard"
+          maxlength="100000"
           disabled="{{busy}}" cursor-spacing="116" auto-height />
       </block>
       <block wx:else>
         <text class="section-heading">原始 Markdown</text>
         <text class="quiet field-hint">按原格式编辑；移除配图时只清理对应引用。</text>
         <textarea class="prose-input" value="{{fields.body}}" data-field="body"
-          bindinput="field" maxlength="100000" disabled="{{busy}}"
+          bindinput="field"
+          bindkeyboardheightchange="keyboard" bindblur="dismissKeyboard"
+          maxlength="100000" disabled="{{busy}}"
           cursor-spacing="116" auto-height />
       </block>
     </view>
-    <button class="options-toggle" bindtap="toggleMore" hover-class="press">
-      <text>更多选项</text><text class="quiet">{{moreFields ? '收起 ⌃' : '标题、地点、双人回忆 ⌄'}}</text>
+    <button class="ui-action is-text options-toggle" bindtap="toggleMore" hover-class="ui-hover"
+      aria-expanded="{{moreFields}}">
+      <text class="option-label">更多选项</text>
+      <text class="quiet options-hint">{{moreFields ? '收起' : '标题、地点、双人回忆'}}</text>
+      <view class="ui-icon chevron {{moreFields ? 'up' : ''}}" aria-hidden="true"></view>
     </button>
     <view wx:if="{{moreFields}}" class="options">
       <text class="label">标题</text>
       <input class="field" value="{{fields.title}}" placeholder="不填则使用首句或日期"
-        aria-label="标题" data-field="title" bindinput="field" maxlength="180" disabled="{{busy}}" />
+        aria-label="标题" data-field="title" bindinput="field"
+          bindkeyboardheightchange="keyboard" bindblur="dismissKeyboard"
+          maxlength="180" disabled="{{busy}}" />
       <text class="label">地点</text>
       <input class="field" value="{{fields.place}}" placeholder="添加地点（可选）"
-        aria-label="地点" data-field="place" bindinput="field" maxlength="180" disabled="{{busy}}" />
+        aria-label="地点" data-field="place" bindinput="field"
+          bindkeyboardheightchange="keyboard" bindblur="dismissKeyboard"
+          maxlength="180" disabled="{{busy}}" />
       <text class="label">时间</text>
       <picker mode="time" value="{{fields.time || '12:00'}}" data-field="time" bindchange="field"
         disabled="{{busy}}"><view class="field">{{fields.time || '添加时间（可选）'}}</view></picker>
       <block wx:if="{{!fields.raw}}">
         <text class="label">Jingjing 的回忆</text>
         <textarea class="prose-input" placeholder="从另一边补一句或一段" value="{{fields.yours}}"
-          data-field="yours" bindinput="field" maxlength="100000" disabled="{{busy}}"
+          data-field="yours" bindinput="field"
+          bindkeyboardheightchange="keyboard" bindblur="dismissKeyboard"
+          maxlength="100000" disabled="{{busy}}"
           cursor-spacing="116" auto-height />
       </block>
       <text class="label">标签</text>
       <input class="field" placeholder="用逗号分隔（可选）" value="{{fields.tags}}"
-        aria-label="标签" data-field="tags" bindinput="field" maxlength="500" disabled="{{busy}}" />
-      <button class="inline-action" bindtap="discard" disabled="{{busy}}">丢弃本机草稿</button>
+        aria-label="标签" data-field="tags" bindinput="field"
+          bindkeyboardheightchange="keyboard" bindblur="dismissKeyboard"
+          maxlength="500" disabled="{{busy}}" />
+      <button class="ui-action is-text is-danger discard-action" bindtap="discard"
+        disabled="{{busy}}">丢弃本机草稿</button>
     </view>
-    <view class="visibility row between">
-      <view>
+    <label class="visibility row between" for="publish-switch">
+      <view class="visibility-copy">
         <text class="visibility-title">可见范围：{{fields.published ? '公开' : '私密'}}</text>
         <text wx:if="{{permissions.notesPublish}}" class="quiet field-hint">
           开启后，网站访客也可以看到。
         </text>
       </view>
-      <switch wx:if="{{permissions.notesPublish}}" checked="{{fields.published}}"
-        aria-label="向网站访客公开" color="#ad2e63" bindchange="published" disabled="{{busy}}" />
-    </view>
+      <switch wx:if="{{permissions.notesPublish}}" id="publish-switch"
+        checked="{{fields.published}}" aria-label="向网站访客公开" color="#ad2e63"
+        bindchange="published" disabled="{{busy}}" />
+    </label>
     <text wx:if="{{conflict}}" class="error-block">
       另一端已修改小记。草稿仍在，请先核对最新内容。
     </text>
     <text wx:if="{{error}}" class="error-block">{{error}}</text>
-    <view class="savebar safe-bottom">
-      <text class="quiet">{{busy && progress ? progress : draftStatus}}</text>
-      <button class="web-button filled" bindtap="submit" loading="{{busy}}"
+    <view wx:if="{{!keyboardOpen}}" class="savebar">
+      <text class="quiet save-status">{{busy && progress ? progress : draftStatus}}</text>
+      <button class="ui-action is-primary save-action" bindtap="submit" loading="{{busy}}"
         disabled="{{busy || conflict || !connected}}">
         {{connected ? '保存小记' : '示例不上传'}}
       </button>
